@@ -862,13 +862,16 @@
       return lastIndex * lineHeight + fontSize * 0.78 + glyphBottom;
     }
 
-    function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
-      if (!text.trim() || boxWidth <= 8 || boxHeight <= 4) {
-        return { fontSize: 16, lineItems: [] };
+    // মাঝখানের লাইন (mid) এর সাথে ঠিক লেগে থাকার জন্য সর্বোচ্চ ফিট সাইজ বের করা:
+    // শেষ লাইনের নিচের প্রান্ত mid লাইনকে ছুঁলেই থামবে ও সাথে সাথে রিফিট/চেঞ্জ হবে
+    function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
+      const availHeight = Math.max(4, lineY - textBoxTop);
+      if (!text.trim() || boxWidth <= 8 || availHeight <= 4) {
+        return { fontSize: 14, lineItems: [], snappedLineY: lineY };
       }
 
       const safeWidth = Math.max(8, boxWidth - 2);
-      const safeHeight = Math.max(4, boxHeight);
+      const safeHeight = availHeight;
 
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight * 1.15));
@@ -899,7 +902,15 @@
         }
       }
 
-      return { fontSize: bestSize, lineItems: bestItems };
+      // লেখার শেষ প্রান্ত ঠিক মাঝখানের লাইনেই (কোনো ফাঁক ছাড়া) লেগে থাকবে
+      const finalBottom = textBoxTop + getLastLineGlyphBottom(
+        bestItems.map((it) => it.text),
+        bestSize,
+        fontFamily
+      );
+      const snappedLineY = bestItems.length > 0 ? Math.min(lineY, Math.round(finalBottom)) : lineY;
+
+      return { fontSize: bestSize, lineItems: bestItems, snappedLineY };
     }
 
     // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া:
@@ -911,7 +922,6 @@
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       measureCtx.textBaseline = "top";
 
-      // ফন্টের মাত্রার ওপরে ই-কার/ঈ-কারের চূড়া ও নিচের অক্ষর-সীমান্ত মেপে নেওয়া
       const baseRef = measureCtx.measureText("কখগঘ");
       const ikarRef = measureCtx.measureText("কি কী");
       const matraLineOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
@@ -919,7 +929,6 @@
         matraLineOffset,
         ikarRef.actualBoundingBoxAscent !== undefined ? ikarRef.actualBoundingBoxAscent : fontSize * 0.04
       );
-      // ই-কার / ঈ-কারের মাথার অর্ধেক পর্যন্ত
       const topRatioOffset = (ikarTipOffset + matraLineOffset) * 0.5;
       const bodyDescent = Math.max(
         baseRef.actualBoundingBoxDescent || fontSize * 0.78,
@@ -1393,22 +1402,24 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও সিলেক্ট করা অংশগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
+      // Main Text (TXT): মাঝখানের লাইন (mid) এর সাথে লেগে থাকবে ও লেগে গেলে সাথে সাথে রিফিট/চেঞ্জ হবে
       const textBoxLeft = left;
       const topPad = 10;
-      const midGap = 0;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
 
-      if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
-        const { fontSize, lineItems } = fitTextInBox(
+      let activeMidY = mid;
+
+      if (rawText.trim() && textBoxWidth > 0 && mid > textBoxTop + 4) {
+        const { fontSize, lineItems, snappedLineY } = fitTextToLine(
           rawText,
           textBoxWidth,
-          textBoxHeight,
+          textBoxTop,
+          mid,
           mainFont
         );
+        activeMidY = snappedLineY;
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
         const layers = doubleLayerChk.checked ? 2 : 1;
@@ -1477,10 +1488,10 @@
         }
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) কে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // Sub Text (SUB-TXT): মাঝখানের লাইনকে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid;
+      const subStartY = activeMidY;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -1552,8 +1563,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, mid);
-        ctx.lineTo(CANVAS_W, mid);
+        ctx.moveTo(0, activeMidY);
+        ctx.lineTo(CANVAS_W, activeMidY);
         ctx.stroke();
         ctx.restore();
       }
