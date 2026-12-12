@@ -409,17 +409,31 @@
         <label for="subTextInput">Sub Text Content</label>
         <textarea id="subTextInput" class="sub-txt"></textarea>
       </div>
-      <div class="group">
-        <label for="subFontSelect">Sub Font (SUB-FOT)</label>
-        <select id="subFontSelect">
-          <option value='"Kalpurush"'>Kalpurush</option>
-          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-          <option value='"Shurjobold"'>Shurjobold</option>
-          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-        </select>
+      <div class="row">
+        <div class="col-half">
+          <label for="subFontSelect">Up Line Font</label>
+          <select id="subFontSelect">
+            <option value='"Kalpurush"'>Kalpurush</option>
+            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+            <option value='"Shurjobold"'>Shurjobold</option>
+            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+          </select>
+        </div>
+        <div class="col-half">
+          <label for="subDownFontSelect">Down Line Font</label>
+          <select id="subDownFontSelect">
+            <option value='"Kalpurush"'>Kalpurush</option>
+            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+            <option value='"Shurjobold"'>Shurjobold</option>
+            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+          </select>
+        </div>
       </div>
       <div class="row">
         <div class="col-half">
@@ -629,6 +643,7 @@
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
     const subFontSelect = document.getElementById("subFontSelect");
+    const subDownFontSelect = document.getElementById("subDownFontSelect");
     const fontSelect = document.getElementById("fontSelect");
     const quoteFontSelect = document.getElementById("quoteFontSelect");
     const quoteSlider = document.getElementById("quoteSlider");
@@ -687,8 +702,8 @@
     bgImg.onload = () => render();
 
     let logo2Img = null;
-    let logoCustomPos = null; // { x, y } when dragged by user
-    let currentLogoRect = null; // { x, y, w, h } in canvas coords
+    let logoCustomPos = null;
+    let currentLogoRect = null;
     let draggingLogo = false;
     let logoDragOffset = { x: 0, y: 0 };
 
@@ -1322,19 +1337,27 @@
       );
     }
 
-    function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
-      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").filter((p) => p.trim() !== "");
+    function buildSubTextLines(text, maxWidth, size1, size2, upFontFamily, downFontFamily) {
+      // নিচের বা মাঝের খালি লাইন/স্পেস বাদ দিয়ে শুধু বাস্তব টেক্সট থাকা লাইনগুলো নেওয়া হবে
+      const paragraphs = text
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map((p) => p.trim())
+        .filter((p) => p !== "");
       if (!paragraphs.length) return [];
 
       const result = [];
       let lineIndex = 0;
 
       for (const para of paragraphs) {
-        const curSize = lineIndex === 0 ? size1 : size2;
-        const wrapped = wrapLines(para, maxWidth, curSize, fontFamily);
+        const initialSize = lineIndex === 0 ? size1 : size2;
+        const initialFont = lineIndex === 0 ? upFontFamily : downFontFamily;
+        const wrapped = wrapLines(para, maxWidth, initialSize, initialFont);
         for (const wLine of wrapped) {
+          if (!wLine.trim()) continue;
           const appliedSize = lineIndex === 0 ? size1 : size2;
-          result.push({ text: wLine, size: appliedSize });
+          const appliedFont = lineIndex === 0 ? upFontFamily : downFontFamily;
+          result.push({ text: wLine, size: appliedSize, fontFamily: appliedFont });
           lineIndex++;
         }
       }
@@ -1534,7 +1557,8 @@
       const { left, right, top, bottom, mid } = getMargins();
       const mainFont = fontSelect.value;
       const quoteFont = quoteFontSelect.value;
-      const subFont = subFontSelect.value;
+      const subUpFont = subFontSelect.value;
+      const subDownFont = subDownFontSelect.value;
 
       // নতুন লোগো (LOGO 2): পুরো ক্যানভাসের স্কেল ও অনুপাত ধরে সাইজ হিসাব হবে; টেনে ডান-বাম বা উপর-নিচে সরানো যাবে
       currentLogoRect = null;
@@ -1646,7 +1670,14 @@
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
         const pad = 6;
         const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
-        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subFont);
+        const subLines = buildSubTextLines(
+          rawSubText,
+          innerMaxW,
+          subSize1,
+          subSize2,
+          subUpFont,
+          subDownFont
+        );
 
         if (subLines.length > 0) {
           let maxAdvanceW = 0;
@@ -1655,7 +1686,7 @@
 
           for (let i = 0; i < subLines.length; i++) {
             const item = subLines[i];
-            measureCtx.font = `normal ${item.size}px ${subFont}`;
+            measureCtx.font = `normal ${item.size}px ${item.fontFamily}`;
             const advanceW = measureCtx.measureText(item.text).width;
             if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
 
@@ -1665,6 +1696,7 @@
             lineEntries.push({
               text: item.text,
               size: item.size,
+              fontFamily: item.fontFamily,
               baseAscent,
               baseGlyphH,
               offsetY: runningY
@@ -1688,7 +1720,7 @@
           ctx.textBaseline = "alphabetic";
 
           for (const entry of lineEntries) {
-            ctx.font = `normal ${entry.size}px ${subFont}`;
+            ctx.font = `normal ${entry.size}px ${entry.fontFamily}`;
             ctx.fillText(entry.text, subStartX + pad, subStartY + pad + entry.offsetY + entry.baseAscent);
           }
           ctx.restore();
@@ -1740,6 +1772,33 @@
           ctx.stroke();
         }
         ctx.restore();
+      }
+    }
+
+    function updateCanvasCursorAt(pos) {
+      if (draggingLogo) {
+        canvas.style.cursor = "grabbing";
+        return;
+      }
+      if (lassoActive) {
+        canvas.style.cursor = "crosshair";
+        return;
+      }
+      const hovered = hitTestGuide(pos);
+      if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
+        canvas.style.cursor = "ns-resize";
+      } else if (hovered === "left" || hovered === "right") {
+        canvas.style.cursor = "ew-resize";
+      } else if (hitTestLogo(pos)) {
+        canvas.style.cursor = "grab";
+      } else if (
+        cachedMainLayout &&
+        (isPointOverMainText(pos, cachedMainLayout) ||
+          findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
+      ) {
+        canvas.style.cursor = "text";
+      } else {
+        canvas.style.cursor = "default";
       }
     }
 
@@ -1808,6 +1867,7 @@
 
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
+    subDownFontSelect.addEventListener("change", render);
     subSizeSlider.addEventListener("input", () => {
       syncMarginLabels();
       render();
@@ -1879,21 +1939,12 @@
         return;
       }
 
-      const hovered = hitTestGuide(pos);
-      if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
-        canvas.style.cursor = "ns-resize";
-      } else if (hovered === "left" || hovered === "right") {
-        canvas.style.cursor = "ew-resize";
-      } else if (hitTestLogo(pos)) {
-        canvas.style.cursor = "grab";
-      } else if (
-        cachedMainLayout &&
-        (isPointOverMainText(pos, cachedMainLayout) ||
-          findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
-      ) {
-        canvas.style.cursor = "text";
-      } else {
-        canvas.style.cursor = "default";
+      updateCanvasCursorAt(pos);
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      if (!draggingLogo) {
+        canvas.style.cursor = lassoActive ? "crosshair" : "default";
       }
     });
 
@@ -1970,7 +2021,14 @@
     window.addEventListener("mouseup", (e) => {
       if (draggingLogo) {
         draggingLogo = false;
-        canvas.style.cursor = "default";
+        const rect = canvas.getBoundingClientRect();
+        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
+        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (insideX && insideY) {
+          updateCanvasCursorAt(getCanvasCoords(e));
+        } else {
+          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+        }
       }
       draggingGuide = null;
 
