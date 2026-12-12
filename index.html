@@ -759,7 +759,6 @@
     }
 
     // হাইলাইট বক্সের লেখা থেকে প্রতিটি আলাদা শব্দ/অংশ সংগ্রহ করা
-    // (নতুন লাইন বা কমা দিয়ে আলাদা করা অংশ, এবং তার ভেতরে একাধিক শব্দ থাকলে প্রতিটি শব্দও আলাদা করে রাখা হয়)
     function extractHighlightTokens(highlightRaw) {
       const trimmed = highlightRaw.trim();
       if (!trimmed) return [];
@@ -778,7 +777,6 @@
         }
       }
 
-      // বড় অংশ আগে যাতে overlap থাকলে পূর্ণ অংশ ঠিকভাবে ধরা যায়
       return Array.from(tokenSet).sort((a, b) => b.length - a.length);
     }
 
@@ -787,7 +785,6 @@
       const matches = [];
       if (!line || !token) return matches;
 
-      // ১. সরাসরি substring ম্যাচ
       let pos = 0;
       while (pos <= line.length - token.length) {
         const idx = line.indexOf(token, pos);
@@ -797,7 +794,6 @@
       }
       if (matches.length > 0) return matches;
 
-      // ২. একাধিক স্পেস নর্মালাইজ করে ম্যাচ
       let normLine = "";
       const normToOrig = [];
       let prevSpace = false;
@@ -833,9 +829,8 @@
       return matches;
     }
 
-    // প্রতিটি লাইনের কোন কোন অংশ হাইলাইট হবে তা বের করা
-    // (প্যারা বা অংশ লাইন ভেঙে পরের লাইনে গেলে যেটুকু যে লাইনে আছে সেভাবেই আলাদা সেগমেন্ট তৈরি হয়)
-    function buildHighlightSegments(lines, highlightRaw) {
+    // প্রতিটি লাইনের হাইলাইটেড রেঞ্জগুলো বের করা এবং কোনো স্পেস বা সামান্য গ্যাপ থাকলে তা জুড়ে একটানা করা
+    function buildMergedHighlightSegments(lines, highlightRaw) {
       const tokens = extractHighlightTokens(highlightRaw);
       if (!tokens.length || !lines.length) return [];
 
@@ -845,23 +840,32 @@
         const line = lines[lineIdx];
         if (!line) continue;
 
-        const lineRanges = [];
-
+        const ranges = [];
         for (const token of tokens) {
           const hits = findTokenMatchesInLine(line, token);
           for (const hit of hits) {
-            const covered = lineRanges.some(
-              (r) => hit.start >= r.start && hit.end <= r.end
-            );
-            if (!covered) {
-              lineRanges.push({ start: hit.start, end: hit.end });
-            }
+            ranges.push({ start: hit.start, end: hit.end });
           }
         }
 
-        lineRanges.sort((a, b) => a.start - b.start);
+        if (!ranges.length) continue;
 
-        for (const r of lineRanges) {
+        ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+
+        // একই লাইনে দুটি ম্যাচের মাঝে শুধু স্পেস বা সামান্য গ্যাপ থাকলে একসাথে জুড়ে দেওয়া
+        const merged = [{ start: ranges[0].start, end: ranges[0].end }];
+        for (let i = 1; i < ranges.length; i++) {
+          const prev = merged[merged.length - 1];
+          const cur = ranges[i];
+          const gapText = line.slice(prev.end, cur.start);
+          if (cur.start <= prev.end || /^\s*$/.test(gapText)) {
+            prev.end = Math.max(prev.end, cur.end);
+          } else {
+            merged.push({ start: cur.start, end: cur.end });
+          }
+        }
+
+        for (const r of merged) {
           segments.push({
             lineIndex: lineIdx,
             prefix: line.slice(0, r.start),
@@ -1100,7 +1104,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও নির্ধারিত শব্দ/অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
+      // Main Text (TXT) ও স্পেস ছাড়া একটানা হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 0;
@@ -1119,7 +1123,7 @@
         );
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
-        const hltSegments = buildHighlightSegments(lines, rawHlt);
+        const hltSegments = buildMergedHighlightSegments(lines, rawHlt);
         const layers = doubleLayerChk.checked ? 2 : 1;
 
         // ১. মেইন টেক্সট আঁকা
@@ -1138,7 +1142,7 @@
         }
         ctx.restore();
 
-        // ২. যে শব্দ বা অংশগুলো হাইলাইট বক্সে আছে, প্রতিটি লাইনে সেগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
+        // ২. প্রতিটি হাইলাইট সেগমেন্টের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড (মাঝখানের স্পেসসহ) ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
         if (hltSegments.length > 0) {
           ctx.save();
           measureCtx.font = `normal ${fontSize}px ${mainFont}`;
