@@ -764,50 +764,68 @@
       const mMatra = measureCtx.measureText("ক");
       const mBase = measureCtx.measureText("ন");
       const matraTop = -(mMatra.actualBoundingBoxAscent || fontSize * 0.72);
-      const coreTop = Math.round(matraTop - fontSize * 0.03);
+      const coreTop = Math.round(matraTop - fontSize * 0.08);
       const coreBottom = Math.round(mBase.actualBoundingBoxDescent || fontSize * 0.16);
       return { coreTop, coreBottom };
     }
 
-    function normalizeForMatch(str) {
-      return str.replace(/\s+/g, " ").trim();
+    // প্রতিটি লাইনে শুধু পুরো ফ্রেজ/অংশটি একসাথে মিললে তার আসল শুরু ও শেষ ইন্ডেক্স বের করা
+    function findExactPhraseInLine(line, phrase) {
+      if (!line || !phrase) return null;
+
+      // সরাসরি হুবহু ম্যাচ
+      const directIdx = line.indexOf(phrase);
+      if (directIdx !== -1) {
+        return { start: directIdx, end: directIdx + phrase.length };
+      }
+
+      // একাধিক স্পেসকে এক স্পেসে নর্মালাইজ করে আসল ক্যারেক্টার পজিশন ম্যাপ করা
+      let normLine = "";
+      const normToOrig = [];
+      let prevWasSpace = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (/\s/.test(ch)) {
+          if (!prevWasSpace && normLine.length > 0) {
+            normLine += " ";
+            normToOrig.push(i);
+            prevWasSpace = true;
+          }
+        } else {
+          normLine += ch;
+          normToOrig.push(i);
+          prevWasSpace = false;
+        }
+      }
+
+      const normPhrase = phrase.trim().replace(/\s+/g, " ");
+      if (!normPhrase) return null;
+
+      const matchIdx = normLine.indexOf(normPhrase);
+      if (matchIdx === -1) return null;
+
+      const start = normToOrig[matchIdx];
+      const lastNormCharIdx = matchIdx + normPhrase.length - 1;
+      const end = normToOrig[lastNormCharIdx] + 1;
+      return { start, end };
     }
 
-    // মেইন লেখার কোন অংশটুকু হাইলাইট বক্সে দেওয়া হয়েছে তা খুঁজে বের করা
     function findHighlightRangesInLines(lines, highlightQuery) {
-      const cleanQuery = normalizeForMatch(highlightQuery);
+      const cleanQuery = highlightQuery.replace(/\s+/g, " ").trim();
       if (!cleanQuery || !lines.length) return [];
 
       const ranges = [];
-      const queryTokens = cleanQuery.split(" ").filter(Boolean);
+      const queryLines = cleanQuery.split(/\n+/).map((s) => s.trim()).filter(Boolean);
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         if (!line) continue;
 
-        let searchFrom = 0;
-        while (searchFrom < line.length) {
-          const idx = line.indexOf(cleanQuery, searchFrom);
-          if (idx === -1) break;
-          ranges.push({ lineIndex: i, start: idx, end: idx + cleanQuery.length });
-          searchFrom = idx + cleanQuery.length;
-        }
-
-        if (queryTokens.length > 1) {
-          for (const tok of queryTokens) {
-            if (tok.length < 2) continue;
-            let tFrom = 0;
-            while (tFrom < line.length) {
-              const idx = line.indexOf(tok, tFrom);
-              if (idx === -1) break;
-              const overlaps = ranges.some(
-                (r) => r.lineIndex === i && !(idx + tok.length <= r.start || idx >= r.end)
-              );
-              if (!overlaps) {
-                ranges.push({ lineIndex: i, start: idx, end: idx + tok.length });
-              }
-              tFrom = idx + tok.length;
-            }
+        for (const q of queryLines) {
+          const hit = findExactPhraseInLine(line, q);
+          if (hit) {
+            ranges.push({ lineIndex: i, start: hit.start, end: hit.end });
           }
         }
       }
@@ -1064,7 +1082,7 @@
         const { coreTop, coreBottom } = getConsonantCoreMetrics(fontSize, mainFont);
         const hltRanges = findHighlightRangesInLines(lines, rawHltQuery);
 
-        // ১. হাইলাইট অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (ই-কার, ঈ-কার, ঐ-কার ও নিচের উ-কার/চিহ্ন বাদ দিয়ে মূল বডি অনুযায়ী)
+        // ১. হাইলাইট অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (শুধু পুরো ম্যাচ হওয়া অংশ, ওপরের দিক আরেকটু ওপরে ও নিচের দিক ঠিক রেখে)
         if (hltRanges.length > 0) {
           ctx.save();
           ctx.fillStyle = "#ffd600";
