@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1000x1080 Hard-Edge AI BG Remover + Lasso</title>
+  <title>1000x1080 Canvas Layout & BG Remover</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -49,20 +52,29 @@
       cursor: crosshair;
     }
     .panel {
-      width: 280px;
-      min-width: 280px;
+      width: 300px;
+      min-width: 300px;
       background: #1e1e2d;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       border-left: 1px solid #303048;
       overflow-y: auto;
+    }
+    .box {
+      background: #171724;
+      border: 1px solid #2d2d44;
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
     label {
       font-size: 12px;
@@ -71,15 +83,24 @@
       display: flex;
       justify-content: space-between;
     }
-    input[type="file"], select {
+    input[type="file"], select, textarea {
       width: 100%;
-      height: 36px;
-      padding: 4px 6px;
       border-radius: 6px;
       border: 1px solid #444;
       background: #151521;
       color: #fff;
       font-size: 12px;
+    }
+    input[type="file"], select {
+      height: 34px;
+      padding: 4px 6px;
+    }
+    textarea {
+      min-height: 76px;
+      padding: 8px;
+      resize: vertical;
+      font-family: inherit;
+      line-height: 1.4;
     }
     input[type="range"] {
       width: 100%;
@@ -132,38 +153,88 @@
   </div>
 
   <div class="panel">
-    <div class="group">
-      <label for="imgInput">ছবি নির্বাচন করুন</label>
-      <input type="file" id="imgInput" accept="image/*" />
+    <!-- ১. ব্যাকগ্রাউন্ড বক্স -->
+    <div class="box">
+      <div class="group">
+        <label for="bgInput">ব্যাকগ্রাউন্ড</label>
+        <input type="file" id="bgInput" accept="image/*" />
+      </div>
     </div>
 
-    <div class="group">
-      <label>
-        <span>Edge Trim:</span>
-        <span id="trimVal">2 px</span>
-      </label>
-      <input type="range" id="trimSlider" min="0" max="15" value="2" />
+    <!-- ২. টেক্সট বক্স -->
+    <div class="box">
+      <div class="group">
+        <label for="textInput">টেক্সট</label>
+        <textarea id="textInput" placeholder="এখানে লেখা দিন..."></textarea>
+      </div>
     </div>
 
-    <div class="group">
-      <label>
-        <span>Hard Cut Threshold:</span>
-        <span id="threshVal">140</span>
-      </label>
-      <input type="range" id="threshSlider" min="30" max="230" value="140" />
+    <!-- ৩. বাংলা ফন্ট বক্স -->
+    <div class="box">
+      <div class="group">
+        <label for="fontSelect">বাংলা ফন্ট</label>
+        <select id="fontSelect">
+          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
+          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
+          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
+          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
+          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
+          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
+          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
+        </select>
+      </div>
     </div>
 
-    <div class="group">
-      <label><span>পলিগোনাল লেসো টুল</span></label>
-      <button class="btn-tool" id="toggleLassoBtn" disabled>Lasso টুল: বন্ধ</button>
-      <select id="lassoActionMode" disabled>
-        <option value="remove-inside">পলিগনের ভেতরের অংশ মুছুন</option>
-        <option value="keep-inside">শুধু পলিগনের ভেতরের অংশ রাখুন</option>
-      </select>
-      <div class="row">
-        <button class="btn-action" id="undoLassoBtn" disabled>Undo</button>
-        <button class="btn-action" id="clearLassoBtn" disabled>বাতিল</button>
-        <button class="btn-cut" id="applyLassoBtn" disabled>কাটুন</button>
+    <!-- মার্জিন ও মাঝের লাইন -->
+    <div class="box">
+      <div class="group">
+        <label><span>উপরের মার্জিন</span><span id="mTopVal">80 px</span></label>
+        <input type="range" id="mTopSlider" min="0" max="400" value="80" />
+      </div>
+      <div class="group">
+        <label><span>নিচের মার্জিন</span><span id="mBottomVal">80 px</span></label>
+        <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
+      </div>
+      <div class="group">
+        <label><span>বামের মার্জিন</span><span id="mLeftVal">70 px</span></label>
+        <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
+      </div>
+      <div class="group">
+        <label><span>ডানের মার্জিন</span><span id="mRightVal">70 px</span></label>
+        <input type="range" id="mRightSlider" min="0" max="350" value="70" />
+      </div>
+      <div class="group">
+        <label><span>মাঝের লাইন (Y)</span><span id="midLineVal">420 px</span></label>
+        <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+      </div>
+    </div>
+
+    <!-- সাবজেক্ট ব্যাকগ্রাউন্ড রিমুভার ও লেসো টুল -->
+    <div class="box">
+      <div class="group">
+        <label for="imgInput">সাবজেক্ট ছবি</label>
+        <input type="file" id="imgInput" accept="image/*" />
+      </div>
+      <div class="group">
+        <label><span>Edge Trim</span><span id="trimVal">2 px</span></label>
+        <input type="range" id="trimSlider" min="0" max="15" value="2" />
+      </div>
+      <div class="group">
+        <label><span>Hard Cut Threshold</span><span id="threshVal">140</span></label>
+        <input type="range" id="threshSlider" min="30" max="230" value="140" />
+      </div>
+      <div class="group">
+        <label><span>পলিগোনাল লেসো টুল</span></label>
+        <button class="btn-tool" id="toggleLassoBtn" disabled>Lasso টুল: বন্ধ</button>
+        <select id="lassoActionMode" disabled>
+          <option value="remove-inside">পলিগনের ভেতরের অংশ মুছুন</option>
+          <option value="keep-inside">শুধু পলিগনের ভেতরের অংশ রাখুন</option>
+        </select>
+        <div class="row">
+          <button class="btn-action" id="undoLassoBtn" disabled>Undo</button>
+          <button class="btn-action" id="clearLassoBtn" disabled>বাতিল</button>
+          <button class="btn-cut" id="applyLassoBtn" disabled>কাটুন</button>
+        </div>
       </div>
     </div>
   </div>
@@ -176,6 +247,22 @@
 
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
+
+    const bgInput = document.getElementById("bgInput");
+    const textInput = document.getElementById("textInput");
+    const fontSelect = document.getElementById("fontSelect");
+
+    const mTopSlider = document.getElementById("mTopSlider");
+    const mBottomSlider = document.getElementById("mBottomSlider");
+    const mLeftSlider = document.getElementById("mLeftSlider");
+    const mRightSlider = document.getElementById("mRightSlider");
+    const midLineSlider = document.getElementById("midLineSlider");
+
+    const mTopVal = document.getElementById("mTopVal");
+    const mBottomVal = document.getElementById("mBottomVal");
+    const mLeftVal = document.getElementById("mLeftVal");
+    const mRightVal = document.getElementById("mRightVal");
+    const midLineVal = document.getElementById("midLineVal");
 
     const imgInput = document.getElementById("imgInput");
     const trimSlider = document.getElementById("trimSlider");
@@ -191,7 +278,6 @@
 
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
-
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
 
@@ -210,6 +296,10 @@
     maskCanvas.height = CANVAS_H;
     const maskCtx = maskCanvas.getContext("2d");
 
+    const measureCanvas = document.createElement("canvas");
+    const measureCtx = measureCanvas.getContext("2d");
+
+    let bgImg = null;
     let model = null;
     let processor = null;
     let hasImage = false;
@@ -218,6 +308,100 @@
     let lassoActive = false;
     let lassoPoints = [];
     let lassoMousePos = null;
+
+    function getMargins() {
+      const top = parseInt(mTopSlider.value, 10) || 0;
+      const bottom = parseInt(mBottomSlider.value, 10) || 0;
+      const left = parseInt(mLeftSlider.value, 10) || 0;
+      const right = parseInt(mRightSlider.value, 10) || 0;
+
+      const minMid = Math.min(CANVAS_H - 40, top + 30);
+      const maxMid = Math.max(minMid + 20, CANVAS_H - bottom - 30);
+      let mid = parseInt(midLineSlider.value, 10) || 420;
+      if (mid < minMid) mid = minMid;
+      if (mid > maxMid) mid = maxMid;
+
+      return { top, bottom, left, right, mid };
+    }
+
+    function wrapLines(text, maxWidth, fontSize, fontFamily) {
+      measureCtx.font = `bold ${fontSize}px ${fontFamily}`;
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+      const lines = [];
+
+      for (const para of paragraphs) {
+        if (para === "") {
+          lines.push("");
+          continue;
+        }
+        const words = para.split(/\s+/).filter(Boolean);
+        let current = "";
+
+        for (const word of words) {
+          const test = current ? current + " " + word : word;
+          if (measureCtx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            if (current) {
+              lines.push(current);
+              current = word;
+            } else {
+              let chunk = "";
+              for (const ch of word) {
+                const tChunk = chunk + ch;
+                if (measureCtx.measureText(tChunk).width <= maxWidth) {
+                  chunk = tChunk;
+                } else {
+                  if (chunk) lines.push(chunk);
+                  chunk = ch;
+                }
+              }
+              current = chunk;
+            }
+          }
+        }
+        if (current) lines.push(current);
+      }
+
+      return lines;
+    }
+
+    function fitTextInBox(text, boxLeft, boxTop, boxWidth, boxHeight, fontFamily) {
+      if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
+        return { fontSize: 16, lines: [] };
+      }
+
+      let low = 12;
+      let high = Math.max(16, Math.floor(boxHeight));
+      let bestSize = low;
+      let bestLines = wrapLines(text, boxWidth, low, fontFamily);
+
+      while (low <= high) {
+        const midSize = Math.floor((low + high) / 2);
+        const lines = wrapLines(text, boxWidth, midSize, fontFamily);
+        const lineHeight = midSize * 1.25;
+        const totalHeight = lines.length * lineHeight;
+
+        let fitsWidth = true;
+        measureCtx.font = `bold ${midSize}px ${fontFamily}`;
+        for (const ln of lines) {
+          if (measureCtx.measureText(ln).width > boxWidth) {
+            fitsWidth = false;
+            break;
+          }
+        }
+
+        if (fitsWidth && totalHeight <= boxHeight) {
+          bestSize = midSize;
+          bestLines = lines;
+          low = midSize + 1;
+        } else {
+          high = midSize - 1;
+        }
+      }
+
+      return { fontSize: bestSize, lines: bestLines };
+    }
 
     function getFittedRect(imgW, imgH) {
       const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
@@ -323,7 +507,6 @@
 
     function applyLassoPolygon() {
       if (!hasImage || lassoPoints.length < 3) return;
-
       const mode = lassoActionMode.value;
 
       [rawAlphaCtx, maskCtx].forEach((mCtx) => {
@@ -368,20 +551,68 @@
 
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      if (!hasImage) return;
 
-      const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = CANVAS_W;
-      tempCanvas.height = CANVAS_H;
-      const tCtx = tempCanvas.getContext("2d");
+      if (bgImg) {
+        const scale = Math.max(CANVAS_W / bgImg.width, CANVAS_H / bgImg.height);
+        const drawW = bgImg.width * scale;
+        const drawH = bgImg.height * scale;
+        const dx = (CANVAS_W - drawW) / 2;
+        const dy = (CANVAS_H - drawH) / 2;
+        ctx.drawImage(bgImg, dx, dy, drawW, drawH);
+      }
 
-      tCtx.imageSmoothingEnabled = false;
-      tCtx.drawImage(origCanvas, 0, 0);
-      tCtx.globalCompositeOperation = "destination-in";
-      tCtx.drawImage(maskCanvas, 0, 0);
+      if (hasImage) {
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = CANVAS_W;
+        tempCanvas.height = CANVAS_H;
+        const tCtx = tempCanvas.getContext("2d");
 
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(tempCanvas, 0, 0);
+        tCtx.imageSmoothingEnabled = false;
+        tCtx.drawImage(origCanvas, 0, 0);
+        tCtx.globalCompositeOperation = "destination-in";
+        tCtx.drawImage(maskCanvas, 0, 0);
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tempCanvas, 0, 0);
+      }
+
+      const { left, right, top, mid } = getMargins();
+      const textBoxLeft = left;
+      const textBoxTop = top;
+      const textBoxWidth = Math.max(0, CANVAS_W - left - right);
+      const textBoxHeight = Math.max(0, mid - top);
+
+      const selectedFont = fontSelect.value;
+      const rawText = textInput.value;
+
+      if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
+        const { fontSize, lines } = fitTextInBox(
+          rawText,
+          textBoxLeft,
+          textBoxTop,
+          textBoxWidth,
+          textBoxHeight,
+          selectedFont
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(textBoxLeft, textBoxTop, textBoxWidth, textBoxHeight);
+        ctx.clip();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.font = `bold ${fontSize}px ${selectedFont}`;
+
+        const lineHeight = fontSize * 1.25;
+        let curY = textBoxTop;
+        for (const line of lines) {
+          ctx.fillText(line, textBoxLeft, curY);
+          curY += lineHeight;
+        }
+        ctx.restore();
+      }
 
       if (lassoActive && lassoPoints.length > 0) {
         ctx.save();
@@ -410,6 +641,38 @@
         ctx.restore();
       }
     }
+
+    function syncMarginLabels() {
+      const m = getMargins();
+      mTopVal.textContent = m.top + " px";
+      mBottomVal.textContent = m.bottom + " px";
+      mLeftVal.textContent = m.left + " px";
+      mRightVal.textContent = m.right + " px";
+      midLineVal.textContent = m.mid + " px";
+    }
+
+    bgInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        bgImg = img;
+        URL.revokeObjectURL(url);
+        render();
+      };
+      img.src = url;
+    });
+
+    textInput.addEventListener("input", render);
+    fontSelect.addEventListener("change", render);
+
+    [mTopSlider, mBottomSlider, mLeftSlider, mRightSlider, midLineSlider].forEach((sl) => {
+      sl.addEventListener("input", () => {
+        syncMarginLabels();
+        render();
+      });
+    });
 
     canvas.addEventListener("mousemove", (e) => {
       if (!hasImage || !lassoActive) return;
@@ -576,6 +839,7 @@
       img.src = imgUrl;
     });
 
+    syncMarginLabels();
     render();
   </script>
 </body>
