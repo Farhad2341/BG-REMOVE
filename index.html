@@ -858,15 +858,17 @@
       return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text);
     }
 
+    // শেষ লাইনের নিচের প্রান্ত যাতে মাঝখানের লাইন (mid) এর সাথে একদম লেগে থাকে
     function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
       if (!lines.length) return 0;
       const lineHeight = fontSize * LINE_GAP_RATIO;
       const lastIndex = lines.length - 1;
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
-      const lastText = lines[lastIndex] || "আ";
+      measureCtx.textBaseline = "top";
+      const lastText = lines[lastIndex] || "কখগঘ";
       const metrics = measureCtx.measureText(lastText);
-      const glyphBottom = metrics.actualBoundingBoxDescent || fontSize * 0.22;
-      return lastIndex * lineHeight + fontSize * 0.78 + glyphBottom;
+      const descent = metrics.actualBoundingBoxDescent || fontSize * 0.78;
+      return lastIndex * lineHeight + descent;
     }
 
     function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
@@ -922,7 +924,8 @@
         return null;
       }
 
-      const key = `${rawText}|||${left}|${right}|${top}|${mid}|${mainFont}`;
+      const hltKey = highlightRanges.map((r) => `${r.start}-${r.end}`).join(",");
+      const key = `${rawText}|||${left}|${right}|${top}|${mid}|${mainFont}|||${hltKey}`;
       if (key === cachedLayoutKey && cachedMainLayout) {
         return cachedMainLayout;
       }
@@ -1072,6 +1075,7 @@
       });
       others.sort((a, b) => a.start - b.start);
       highlightRanges = others;
+      invalidateMainLayoutCache();
       render();
     }
 
@@ -1098,6 +1102,7 @@
     clearAllHighlightsBtn.addEventListener("click", () => {
       highlightRanges = [];
       hideHighlightPopover();
+      invalidateMainLayoutCache();
       render();
     });
 
@@ -1111,6 +1116,7 @@
     removeHighlightBtn.addEventListener("click", () => {
       if (targetHighlightIdToRemove !== null) {
         highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
+        invalidateMainLayoutCache();
         render();
       }
       hideHighlightPopover();
@@ -1441,13 +1447,39 @@
       const rawText = textInput.value;
       const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
 
-      // মেইন টেক্সটের শেষ লাইনের নিচের প্রান্ত ও মাঝখানের লাইনের পজিশন যেন হাইলাইট থাকলেও না বদলায়
-      let guideMidY = mid;
-
       if (layout && layout.lineItems.length > 0) {
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
 
+        // ১. আগে সব হাইলাইটের হলুদ ব্যাকগ্রাউন্ড আঁকা হবে যাতে টেক্সট ও হাইলাইট একই স্তরে থাকে
+        for (const hr of highlightRanges) {
+          const segs = rangeToLineSegments(hr.start, hr.end, layout);
+          if (!segs.length) continue;
+
+          ctx.save();
+          ctx.fillStyle = "#ffd600";
+          for (const seg of segs) {
+            ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
+          }
+          ctx.restore();
+        }
+
+        // ২. লাইভ সিলেকশন প্রিভিউ ব্যাকগ্রাউন্ড
+        if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
+          const s = Math.min(canvasSelAnchor, canvasSelFocus);
+          const e = Math.max(canvasSelAnchor, canvasSelFocus);
+          const previewSegs = rangeToLineSegments(s, e, layout);
+          if (previewSegs.length > 0) {
+            ctx.save();
+            ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
+            for (const seg of previewSegs) {
+              ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
+            }
+            ctx.restore();
+          }
+        }
+
+        // ৩. মেইন টেক্সট একবারেই আঁকা হবে
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
@@ -1462,46 +1494,12 @@
           }
         }
         ctx.restore();
-
-        for (const hr of highlightRanges) {
-          const segs = rangeToLineSegments(hr.start, hr.end, layout);
-          if (!segs.length) continue;
-
-          ctx.save();
-          for (const seg of segs) {
-            ctx.fillStyle = "#ffd600";
-            ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-
-            ctx.fillStyle = "#000000";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "top";
-            ctx.font = `normal ${fontSize}px ${mainFont}`;
-            for (let layer = 0; layer < layers; layer++) {
-              ctx.fillText(seg.text, seg.x, seg.yTop);
-            }
-          }
-          ctx.restore();
-        }
-
-        if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
-          const s = Math.min(canvasSelAnchor, canvasSelFocus);
-          const e = Math.max(canvasSelAnchor, canvasSelFocus);
-          const previewSegs = rangeToLineSegments(s, e, layout);
-          if (previewSegs.length > 0) {
-            ctx.save();
-            for (const seg of previewSegs) {
-              ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
-              ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-            }
-            ctx.restore();
-          }
-        }
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইন (guideMidY) এর সাথে একদম লেগে থাকবে
+      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) এর সাথে ঠিক লেগে থাকবে, কোনো ফাঁক নেই
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = guideMidY;
+      const subStartY = mid;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -1559,7 +1557,7 @@
         }
       }
 
-      // MRG মার্জিন ও মাঝের লাইন (guideMidY)
+      // MRG মার্জিন ও মাঝের লাইন (mid)
       if (showMarginsChk.checked) {
         ctx.save();
         ctx.strokeStyle = "#000000";
@@ -1573,8 +1571,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, guideMidY);
-        ctx.lineTo(CANVAS_W, guideMidY);
+        ctx.moveTo(0, mid);
+        ctx.lineTo(CANVAS_W, mid);
         ctx.stroke();
         ctx.restore();
       }
