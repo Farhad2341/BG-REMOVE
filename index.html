@@ -466,7 +466,7 @@
       </div>
       <div class="group">
         <label><span>Logo Size (L-SZ)</span><span id="logoSizeVal">250 px</span></label>
-        <input type="range" id="logoSizeSlider" min="24" max="360" value="250" />
+        <input type="range" id="logoSizeSlider" min="250" max="600" value="250" />
       </div>
     </div>
 
@@ -511,6 +511,10 @@
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
 
+    // Canvas Texturizer parameters: Canvas, Scaling 92, Relief 3, Light Bottom
+    const CANVAS_TEX_SCALING = 92;
+    const CANVAS_TEX_RELIEF = 3;
+
     const INITIAL_MARGINS = {
       top: 120,
       bottom: 80,
@@ -531,46 +535,72 @@
       return img;
     }
 
-    function createHighlightTexturePattern() {
+    // Photoshop Texturizer style: Canvas | Scaling 92 | Relief 3 | Light Bottom
+    function createPhotoshopCanvasTexturePattern() {
+      const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
+      const cell = Math.max(4, Math.round(8 * scaleFactor));
+      const tileW = cell * 4;
+      const tileH = cell * 4;
+
       const tile = document.createElement("canvas");
-      tile.width = 16;
-      tile.height = 16;
+      tile.width = tileW;
+      tile.height = tileH;
       const tCtx = tile.getContext("2d");
 
+      // বেস হলুদ রঙ
       tCtx.fillStyle = "#ffd600";
-      tCtx.fillRect(0, 0, 16, 16);
+      tCtx.fillRect(0, 0, tileW, tileH);
 
-      // সূক্ষ্ম টেক্সচার বুনন (Canvas / Grain / Relief)
-      tCtx.strokeStyle = "rgba(165, 115, 0, 0.22)";
-      tCtx.lineWidth = 1;
-      for (let x = 0; x < 16; x += 4) {
-        tCtx.beginPath();
-        tCtx.moveTo(x + 0.5, 0);
-        tCtx.lineTo(x + 0.5, 16);
-        tCtx.stroke();
-      }
-      for (let y = 0; y < 16; y += 4) {
-        tCtx.beginPath();
-        tCtx.moveTo(0, y + 0.5);
-        tCtx.lineTo(16, y + 0.5);
-        tCtx.stroke();
-      }
+      // Height map for Canvas weave (warp & weft threads)
+      const hData = new Float32Array(tileW * tileH);
+      for (let y = 0; y < tileH; y++) {
+        const rowCell = Math.floor(y / cell);
+        const yInCell = (y % cell) / cell;
+        const threadCurveY = Math.sin(yInCell * Math.PI);
 
-      // হালকা বাম্প/গ্রেইন ডট
-      const dots = [
-        [2, 2, "rgba(255, 250, 175, 0.35)"],
-        [6, 3, "rgba(130, 85, 0, 0.18)"],
-        [10, 2, "rgba(255, 250, 175, 0.28)"],
-        [14, 6, "rgba(130, 85, 0, 0.20)"],
-        [3, 10, "rgba(255, 250, 175, 0.30)"],
-        [11, 11, "rgba(130, 85, 0, 0.18)"],
-        [7, 14, "rgba(255, 250, 175, 0.25)"]
-      ];
-      for (const [dx, dy, col] of dots) {
-        tCtx.fillStyle = col;
-        tCtx.fillRect(dx, dy, 1.5, 1.5);
+        for (let x = 0; x < tileW; x++) {
+          const colCell = Math.floor(x / cell);
+          const xInCell = (x % cell) / cell;
+          const threadCurveX = Math.sin(xInCell * Math.PI);
+
+          const isHorizontalThread = ((rowCell + colCell) & 1) === 0;
+          const weaveVal = isHorizontalThread
+            ? threadCurveY * (0.78 + 0.22 * threadCurveX)
+            : threadCurveX * (0.78 + 0.22 * threadCurveY);
+
+          hData[y * tileW + x] = weaveVal;
+        }
       }
 
+      // Light direction = Bottom (0, +1) -> dH / dy determines lit vs shadow slope
+      const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.42;
+      const imgData = tCtx.getImageData(0, 0, tileW, tileH);
+      const px = imgData.data;
+
+      for (let y = 0; y < tileH; y++) {
+        const yPrev = (y - 1 + tileH) % tileH;
+        const yNext = (y + 1) % tileH;
+        for (let x = 0; x < tileW; x++) {
+          const dySlope = (hData[yNext * tileW + x] - hData[yPrev * tileW + x]) * 0.5;
+          const lightDelta = dySlope * reliefStrength;
+
+          const idx = (y * tileW + x) * 4;
+          if (lightDelta >= 0) {
+            // নিচ থেকে আলো: উঁচু অংশে উজ্জ্বল আভা
+            px[idx] = Math.min(255, Math.round(px[idx] + lightDelta * 140));
+            px[idx + 1] = Math.min(255, Math.round(px[idx + 1] + lightDelta * 125));
+            px[idx + 2] = Math.min(255, Math.round(px[idx + 2] + lightDelta * 70));
+          } else {
+            // ছায়ার ঢাল: গাঢ় রিলিফ শ্যাডো
+            const shade = Math.min(0.65, -lightDelta * 1.4);
+            px[idx] = Math.max(0, Math.round(px[idx] * (1 - shade)));
+            px[idx + 1] = Math.max(0, Math.round(px[idx + 1] * (1 - shade)));
+            px[idx + 2] = Math.max(0, Math.round(px[idx + 2] * (1 - shade)));
+          }
+        }
+      }
+
+      tCtx.putImageData(imgData, 0, 0);
       return ctx.createPattern(tile, "repeat");
     }
 
@@ -638,7 +668,7 @@
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
 
-    const highlightTexturePattern = createHighlightTexturePattern();
+    const highlightCanvasTexture = createPhotoshopCanvasTexturePattern();
 
     const origCanvas = document.createElement("canvas");
     origCanvas.width = CANVAS_W;
@@ -1489,7 +1519,7 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // লোগো: বাম ও ডান মার্জিনের মাঝে এবং উপরের মার্জিনের কিছুটা ওপরে; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
+      // লোগো: ডিফল্ট ২৫০ বা তার চেয়ে বড় হলেও নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
         const desiredSize = parseInt(logoSizeSlider.value, 10) || 250;
         const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
@@ -1547,21 +1577,9 @@
           if (!segs.length) continue;
 
           ctx.save();
-          ctx.fillStyle = highlightTexturePattern || "#ffd600";
+          ctx.fillStyle = highlightCanvasTexture || "#ffd600";
           for (const seg of segs) {
             ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-            ctx.strokeStyle = "rgba(255, 252, 190, 0.45)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(seg.bgLeft, seg.bgTop + 0.5);
-            ctx.lineTo(seg.bgLeft + seg.bgWidth, seg.bgTop + 0.5);
-            ctx.stroke();
-
-            ctx.strokeStyle = "rgba(125, 80, 0, 0.35)";
-            ctx.beginPath();
-            ctx.moveTo(seg.bgLeft, seg.bgTop + seg.bgHeight - 0.5);
-            ctx.lineTo(seg.bgLeft + seg.bgWidth, seg.bgTop + seg.bgHeight - 0.5);
-            ctx.stroke();
           }
           ctx.restore();
         }
