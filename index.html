@@ -9,6 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet" />
   <style>
     @font-face {
+      font-family: "Bensen";
+      src: local("Bensen"), local("Bensen Unicode"), local("Bensen Bold"), local("BensenBold");
+      font-display: swap;
+    }
+    @font-face {
       font-family: "Shorif Jonota Unicode";
       src: local("Shorif Jonota Unicode"), local("ShorifJonotaUnicode"), local("Shorif Jonota");
       font-display: swap;
@@ -163,6 +168,31 @@
       width: 100%;
       accent-color: #4caf50;
       cursor: pointer;
+    }
+    .scale-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .scale-control input[type="range"] {
+      flex: 1;
+    }
+    .btn-step {
+      flex: 0 0 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+      background: #2b2b40;
+      border: 1px solid #444466;
+      color: #ffffff;
+      border-radius: 5px;
+    }
+    .btn-step:hover {
+      background: #3a3a54;
     }
     .row {
       display: flex;
@@ -368,6 +398,7 @@
             <option value='"Kalpurush"'>Kalpurush</option>
             <option value='"Shurjobold"'>Shurjobold</option>
             <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Bensen"'>Bensen</option>
             <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
             <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
             <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
@@ -400,6 +431,7 @@
           <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
           <option value='"Shurjobold"'>Shurjobold</option>
           <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+          <option value='"Bensen"'>Bensen</option>
           <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
           <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
           <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
@@ -421,6 +453,7 @@
             <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
             <option value='"Shurjobold"'>Shurjobold</option>
             <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Bensen"'>Bensen</option>
             <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
             <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
             <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
@@ -433,6 +466,7 @@
             <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
             <option value='"Shurjobold"'>Shurjobold</option>
             <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Bensen"'>Bensen</option>
             <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
             <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
             <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
@@ -483,8 +517,12 @@
         <input type="file" id="logo2Input" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Scale</span><span id="logo2ScaleVal">90%</span></label>
-        <input type="range" id="logo2ScaleSlider" min="10" max="300" value="90" />
+        <label><span>Logo Scale</span><span id="logo2ScaleVal">20%</span></label>
+        <div class="scale-control">
+          <button type="button" class="btn-step" id="logoScaleDecBtn" title="Decrease by 1%">−</button>
+          <input type="range" id="logo2ScaleSlider" min="1" max="300" step="1" value="20" />
+          <button type="button" class="btn-step" id="logoScaleIncBtn" title="Increase by 1%">+</button>
+        </div>
       </div>
     </div>
 
@@ -526,6 +564,7 @@
     const SUB_MID_GAP = 14;
     const LOGO_TOP_OFFSET = 14;
     const BANGLA_QUOTE = "“";
+    const COMMA_FONT = '"Bensen"';
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
 
@@ -632,6 +671,8 @@
     const logo2Input = document.getElementById("logo2Input");
     const logo2ScaleSlider = document.getElementById("logo2ScaleSlider");
     const logo2ScaleVal = document.getElementById("logo2ScaleVal");
+    const logoScaleDecBtn = document.getElementById("logoScaleDecBtn");
+    const logoScaleIncBtn = document.getElementById("logoScaleIncBtn");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
@@ -703,11 +744,71 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
+    // কমা `,` এর জন্য আলাদা ফন্ট (Bensen) ব্যবহার করে টেক্সট মাপা ও আঁকার সহায়ক ফাংশন
+    function splitTextByComma(str) {
+      const runs = [];
+      let buf = "";
+      let bufIsComma = false;
+
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        const isComma = ch === ",";
+        if (buf === "") {
+          buf = ch;
+          bufIsComma = isComma;
+        } else if (isComma === bufIsComma) {
+          buf += ch;
+        } else {
+          runs.push({ text: buf, isComma: bufIsComma });
+          buf = ch;
+          bufIsComma = isComma;
+        }
+      }
+      if (buf !== "") {
+        runs.push({ text: buf, isComma: bufIsComma });
+      }
+      return runs;
+    }
+
+    function measureTextWithCommaFont(str, fontSize, baseFontFamily) {
+      if (!str) return 0;
+      if (!str.includes(",")) {
+        measureCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
+        return measureCtx.measureText(str).width;
+      }
+      const runs = splitTextByComma(str);
+      let total = 0;
+      for (const r of runs) {
+        measureCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
+        total += measureCtx.measureText(r.text).width;
+      }
+      return total;
+    }
+
+    function drawTextWithCommaFont(targetCtx, str, x, y, fontSize, baseFontFamily, baseline = "top") {
+      if (!str) return;
+      if (!str.includes(",")) {
+        targetCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
+        targetCtx.textBaseline = baseline;
+        targetCtx.fillText(str, x, y);
+        return;
+      }
+      const runs = splitTextByComma(str);
+      let curX = x;
+      targetCtx.textBaseline = baseline;
+      for (const r of runs) {
+        const activeFont = r.isComma ? COMMA_FONT : baseFontFamily;
+        targetCtx.font = `normal ${fontSize}px ${activeFont}`;
+        targetCtx.fillText(r.text, curX, y);
+        curX += targetCtx.measureText(r.text).width;
+      }
+    }
+
     let bgImg = createDefaultWhiteBg();
     bgImg.onload = () => render();
 
     let logo2Img = null;
-    let logoTrimmedCanvas = null; // শুধুমাত্র নন-এম্পটি লোগো অংশের ক্যানভাস
+    let logoTrimmedCanvas = null;
     let logoCustomPos = null;
     let currentLogoRect = null;
     let draggingLogo = false;
@@ -738,7 +839,6 @@
     let cachedMainLayout = null;
 
     function sanitizePastedText(str) {
-      // লেখার সাথে থাকা /, *, ;, > চিহ্নগুলো বাদ দিয়ে পরিষ্কার লেখা রাখবে
       return str.replace(/[/*;>]/g, "");
     }
 
@@ -922,6 +1022,25 @@
       }
     });
 
+    function setLogoScaleValue(nextVal) {
+      const minV = parseInt(logo2ScaleSlider.min, 10) || 1;
+      const maxV = parseInt(logo2ScaleSlider.max, 10) || 300;
+      const clamped = Math.max(minV, Math.min(maxV, Math.round(nextVal)));
+      logo2ScaleSlider.value = String(clamped);
+      syncMarginLabels();
+      render();
+    }
+
+    logoScaleDecBtn.addEventListener("click", () => {
+      const cur = parseInt(logo2ScaleSlider.value, 10) || 20;
+      setLogoScaleValue(cur - 1);
+    });
+
+    logoScaleIncBtn.addEventListener("click", () => {
+      const cur = parseInt(logo2ScaleSlider.value, 10) || 20;
+      setLogoScaleValue(cur + 1);
+    });
+
     function getMargins() {
       const top = parseInt(mTopSlider.value, 10) || 0;
       const bottom = parseInt(mBottomSlider.value, 10) || 0;
@@ -933,7 +1052,6 @@
     }
 
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
-      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       const raw = text.replace(/\r\n/g, "\n");
       const lines = [];
 
@@ -973,13 +1091,13 @@
 
           for (const tok of tokens) {
             const testStr = currentStr ? currentStr + " " + tok.word : tok.word;
-            if (measureCtx.measureText(testStr).width <= maxWidth) {
+            if (measureTextWithCommaFont(testStr, fontSize, fontFamily) <= maxWidth) {
               currentTokens.push(tok);
               currentStr = testStr;
             } else {
               if (currentTokens.length > 0) {
                 flushTokens();
-                if (measureCtx.measureText(tok.word).width <= maxWidth) {
+                if (measureTextWithCommaFont(tok.word, fontSize, fontFamily) <= maxWidth) {
                   currentTokens.push(tok);
                   currentStr = tok.word;
                 } else {
@@ -988,7 +1106,7 @@
                   for (let i = 0; i < tok.word.length; i++) {
                     const ch = tok.word[i];
                     const tChunk = chunkStr + ch;
-                    if (measureCtx.measureText(tChunk).width <= maxWidth) {
+                    if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
                       if (!chunkStr) chunkStart = tok.start + i;
                       chunkStr = tChunk;
                     } else {
@@ -1017,7 +1135,7 @@
                 for (let i = 0; i < tok.word.length; i++) {
                   const ch = tok.word[i];
                   const tChunk = chunkStr + ch;
-                  if (measureCtx.measureText(tChunk).width <= maxWidth) {
+                  if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
                     if (!chunkStr) chunkStart = tok.start + i;
                     chunkStr = tChunk;
                   } else {
@@ -1086,9 +1204,8 @@
         const totalHeight = getLastLineGlyphBottom(plainLines, midSize, fontFamily);
 
         let fitsWidth = true;
-        measureCtx.font = `normal ${midSize}px ${fontFamily}`;
         for (const ln of plainLines) {
-          if (measureCtx.measureText(ln).width > safeWidth) {
+          if (measureTextWithCommaFont(ln, midSize, fontFamily) > safeWidth) {
             fitsWidth = false;
             break;
           }
@@ -1163,8 +1280,6 @@
         ikarRef.actualBoundingBoxAscent !== undefined ? ikarRef.actualBoundingBoxAscent : fontSize * 0.04
       );
       const topRatioOffset = (ikarTipOffset + matraLineOffset) * 0.5;
-
-      // স্থির বেস-বটম: উ-কার (ু), ঊ-কার (ূ), ঋ-কার (ৃ)-এর কারণে নিচে হাইলাইট বড় হবে না
       const fixedLineDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
 
       const segments = [];
@@ -1183,8 +1298,8 @@
         const segText = item.text.slice(localStart, localEnd);
         if (!segText) continue;
 
-        const prefixW = prefixText ? measureCtx.measureText(prefixText).width : 0;
-        const segW = measureCtx.measureText(segText).width;
+        const prefixW = prefixText ? measureTextWithCommaFont(prefixText, fontSize, fontFamily) : 0;
+        const segW = measureTextWithCommaFont(segText, fontSize, fontFamily);
         const x = textBoxLeft + prefixW;
         const lineTop = textBoxTop + i * lineHeight;
 
@@ -1350,14 +1465,13 @@
         return item ? item.start : 0;
       }
 
-      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       const relX = Math.max(0, Math.min(textBoxWidth, pos.x - textBoxLeft));
 
       let bestIdx = 0;
       let bestDist = Infinity;
 
       for (let i = 0; i <= item.text.length; i++) {
-        const w = measureCtx.measureText(item.text.slice(0, i)).width;
+        const w = measureTextWithCommaFont(item.text.slice(0, i), fontSize, fontFamily);
         const d = Math.abs(w - relX);
         if (d < bestDist) {
           bestDist = d;
@@ -1371,14 +1485,13 @@
     function isPointOverMainText(pos, layout) {
       if (!layout || !layout.lineItems.length) return false;
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
-      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
 
       for (let i = 0; i < lineItems.length; i++) {
         const item = lineItems[i];
         if (!item.text) continue;
         const lineTop = textBoxTop + i * lineHeight;
         const lineBottom = lineTop + lineHeight;
-        const lineW = measureCtx.measureText(item.text).width;
+        const lineW = measureTextWithCommaFont(item.text, fontSize, fontFamily);
 
         if (
           pos.y >= lineTop - fontSize * 0.05 &&
@@ -1542,7 +1655,6 @@
       const hitDist = 18;
       const candidates = [];
 
-      // LOCK চালু থাকলে মাঝের লাইন (mid) বাদে বাকি মার্জিনগুলো কোনো রেস্পোন্স করবে না
       if (!locked) {
         candidates.push(
           { name: "top", d: Math.abs(pos.y - top) },
@@ -1652,7 +1764,7 @@
       // লোগো (LOGO 2): ফাঁকা অংশ বাদ দিয়ে শুধুমাত্র দৃশ্যমান অংশের বাউন্ডিং বক্স ব্যবহার হবে
       currentLogoRect = null;
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
-        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 90) / 100;
+        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
         const canvasFitScale = Math.min(CANVAS_W / logoTrimmedCanvas.width, CANVAS_H / logoTrimmedCanvas.height);
 
         const logoW = Math.max(8, Math.round(logoTrimmedCanvas.width * canvasFitScale * scaleMult));
@@ -1734,13 +1846,11 @@
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.font = `normal ${fontSize}px ${mainFont}`;
 
         for (let layer = 0; layer < layers; layer++) {
           let curY = textBoxTop;
           for (const item of lineItems) {
-            ctx.fillText(item.text, textBoxLeft, curY);
+            drawTextWithCommaFont(ctx, item.text, textBoxLeft, curY, fontSize, mainFont, "top");
             curY += lineHeight;
           }
         }
@@ -1775,8 +1885,7 @@
 
           for (let i = 0; i < subLines.length; i++) {
             const item = subLines[i];
-            measureCtx.font = `normal ${item.size}px ${item.fontFamily}`;
-            const advanceW = measureCtx.measureText(item.text).width;
+            const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
             if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
 
             const baseGlyphH = Math.round(item.size * 1.02);
@@ -1806,11 +1915,17 @@
 
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "left";
-          ctx.textBaseline = "alphabetic";
 
           for (const entry of lineEntries) {
-            ctx.font = `normal ${entry.size}px ${entry.fontFamily}`;
-            ctx.fillText(entry.text, subStartX + pad, subStartY + pad + entry.offsetY + entry.baseAscent);
+            drawTextWithCommaFont(
+              ctx,
+              entry.text,
+              subStartX + pad,
+              subStartY + pad + entry.offsetY + entry.baseAscent,
+              entry.size,
+              entry.fontFamily,
+              "alphabetic"
+            );
           }
           ctx.restore();
         }
