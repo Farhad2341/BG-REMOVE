@@ -104,6 +104,12 @@
       display: flex;
       gap: 6px;
     }
+    .col-half {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
     button {
       flex: 1;
       padding: 8px 9px;
@@ -196,6 +202,16 @@
         <label for="subTextInput">SUB-TXT</label>
         <textarea id="subTextInput" class="sub-txt"></textarea>
       </div>
+      <div class="row">
+        <div class="col-half">
+          <label><span>S-SZ</span><span id="subSizeVal">28</span></label>
+          <input type="range" id="subSizeSlider" min="12" max="90" value="28" />
+        </div>
+        <div class="col-half">
+          <label><span>S-L2</span><span id="subLine2Val">24</span></label>
+          <input type="range" id="subLine2Slider" min="12" max="90" value="24" />
+        </div>
+      </div>
     </div>
 
     <div class="box">
@@ -285,11 +301,16 @@
 
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
+    const LINE_GAP_RATIO = 1.16;
 
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
     const subTextInput = document.getElementById("subTextInput");
+    const subSizeSlider = document.getElementById("subSizeSlider");
+    const subSizeVal = document.getElementById("subSizeVal");
+    const subLine2Slider = document.getElementById("subLine2Slider");
+    const subLine2Val = document.getElementById("subLine2Val");
     const fontSelect = document.getElementById("fontSelect");
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
@@ -410,7 +431,7 @@
       return lines;
     }
 
-    function fitTextInBox(text, boxWidth, boxHeight, fontFamily, maxAllowedSize = null) {
+    function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
       if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
         return { fontSize: 16, lines: [] };
       }
@@ -419,16 +440,14 @@
       const safeHeight = Math.max(10, boxHeight - 4);
 
       let low = 10;
-      let high = maxAllowedSize
-        ? Math.max(low, Math.min(Math.floor(safeHeight), maxAllowedSize))
-        : Math.max(16, Math.floor(safeHeight));
+      let high = Math.max(16, Math.floor(safeHeight));
       let bestSize = low;
       let bestLines = wrapLines(text, safeWidth, low, fontFamily);
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
         const lines = wrapLines(text, safeWidth, midSize, fontFamily);
-        const lineHeight = midSize * 1.38;
+        const lineHeight = midSize * LINE_GAP_RATIO;
         const totalHeight = lines.length * lineHeight;
 
         let fitsWidth = true;
@@ -450,6 +469,25 @@
       }
 
       return { fontSize: bestSize, lines: bestLines };
+    }
+
+    function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").filter((p) => p.trim() !== "");
+      if (!paragraphs.length) return [];
+
+      const result = [];
+      let lineIndex = 0;
+
+      for (const para of paragraphs) {
+        const curSize = lineIndex === 0 ? size1 : size2;
+        const wrapped = wrapLines(para, maxWidth, curSize, fontFamily);
+        for (const wLine of wrapped) {
+          const appliedSize = lineIndex === 0 ? size1 : size2;
+          result.push({ text: wLine, size: appliedSize });
+          lineIndex++;
+        }
+      }
+      return result;
     }
 
     function getFittedRect(imgW, imgH) {
@@ -645,7 +683,7 @@
       const { left, right, top, bottom, mid } = getMargins();
       const selectedFont = fontSelect.value;
 
-      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে (y = top) এবং বাম মার্জিনের সাথে লেগে থাকবে
+      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
@@ -658,11 +696,12 @@
       ctx.fillText('"', left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // প্রধান টেক্সট: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর, কাটাকাটা ছাড়া অটো-ফিট
+      // প্রধান টেক্সট: উপরের মার্জিন থেকে সামান্য নিচে, আদর্শ লাইন স্পেস ও কাটাকাটা ছাড়া অটো-ফিট
       const textBoxLeft = left;
-      const textBoxTop = top;
+      const topPad = 10;
+      const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const textBoxHeight = Math.max(0, mid - top);
+      const textBoxHeight = Math.max(0, mid - textBoxTop);
       const rawText = textInput.value;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
@@ -679,60 +718,59 @@
         ctx.textBaseline = "top";
         ctx.font = `normal ${fontSize}px ${selectedFont}`;
 
-        const lineHeight = fontSize * 1.38;
-        let curY = textBoxTop + 2;
+        const lineHeight = fontSize * LINE_GAP_RATIO;
+        let curY = textBoxTop;
         for (const line of lines) {
-          ctx.fillText(line, textBoxLeft + 2, curY);
+          ctx.fillText(line, textBoxLeft, curY);
           curY += lineHeight;
         }
         ctx.restore();
       }
 
-      // SUB-TXT: মাঝের লাইনের নিচে ও বাম মার্জিন ধরে, পেছনে গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // SUB-TXT: মাঝের লাইনের নিচে ও বাম মার্জিন ধরে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা, ১ম ও ২য় লাইনের আলাদা সাইজ
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = mid + 8;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
+      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
+      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
 
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const { fontSize, lines } = fitTextInBox(
-          rawSubText,
-          subMaxWidth,
-          subMaxHeight,
-          selectedFont,
-          36
-        );
-
         const padX = 12;
         const padY = 8;
-        const lineHeight = fontSize * 1.35;
+        const innerMaxW = Math.max(10, subMaxWidth - padX * 2);
+        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, selectedFont);
 
-        measureCtx.font = `normal ${fontSize}px ${selectedFont}`;
-        let maxLineW = 0;
-        for (const ln of lines) {
-          const w = measureCtx.measureText(ln).width;
-          if (w > maxLineW) maxLineW = w;
+        if (subLines.length > 0) {
+          let maxLineW = 0;
+          let totalH = 0;
+          for (const item of subLines) {
+            measureCtx.font = `normal ${item.size}px ${selectedFont}`;
+            const w = measureCtx.measureText(item.text).width;
+            if (w > maxLineW) maxLineW = w;
+            totalH += item.size * LINE_GAP_RATIO;
+          }
+
+          const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + padX * 2));
+          const bgH = Math.min(subMaxHeight, Math.ceil(totalH + padY * 2));
+
+          ctx.save();
+          ctx.fillStyle = "#8b0000";
+          ctx.fillRect(subStartX, subStartY, bgW, bgH);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+
+          let curY = subStartY + padY;
+          for (const item of subLines) {
+            ctx.font = `normal ${item.size}px ${selectedFont}`;
+            ctx.fillText(item.text, subStartX + padX, curY);
+            curY += item.size * LINE_GAP_RATIO;
+          }
+          ctx.restore();
         }
-
-        const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + padX * 2));
-        const bgH = Math.min(subMaxHeight, Math.ceil(lines.length * lineHeight + padY * 2));
-
-        ctx.save();
-        ctx.fillStyle = "#8b0000";
-        ctx.fillRect(subStartX, subStartY, bgW, bgH);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.font = `normal ${fontSize}px ${selectedFont}`;
-
-        let curY = subStartY + padY;
-        for (const line of lines) {
-          ctx.fillText(line, subStartX + padX, curY);
-          curY += lineHeight;
-        }
-        ctx.restore();
       }
 
       // MRG টিক থাকলে ৪ মার্জিন ও মাঝের লাইন কালো রঙে দেখা যাবে
@@ -791,6 +829,8 @@
       mRightVal.textContent = m.right + " px";
       midLineVal.textContent = m.mid + " px";
       quoteVal.textContent = quoteSlider.value + " px";
+      subSizeVal.textContent = subSizeSlider.value;
+      subLine2Val.textContent = subLine2Slider.value;
     }
 
     bgInput.addEventListener("change", (e) => {
@@ -809,6 +849,14 @@
     showMarginsChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
     subTextInput.addEventListener("input", render);
+    subSizeSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      render();
+    });
+    subLine2Slider.addEventListener("input", () => {
+      syncMarginLabels();
+      render();
+    });
     fontSelect.addEventListener("change", render);
     quoteSlider.addEventListener("input", () => {
       syncMarginLabels();
