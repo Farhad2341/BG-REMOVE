@@ -448,7 +448,7 @@
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল: ব্যাকগ্রাউন্ড, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
+  <!-- ডান প্যানেল: ব্যাকগ্রাউন্ড, সাবজেক্ট ইমেজ, লোগো ও কাটআউট টুলস -->
   <div class="panel right">
     <div class="box">
       <div class="box-title">Images</div>
@@ -459,6 +459,14 @@
       <div class="group">
         <label for="imgInput">Subject Image (SUB)</label>
         <input type="file" id="imgInput" accept="image/*" />
+      </div>
+      <div class="group">
+        <label for="logoInput">Logo Image (LOGO)</label>
+        <input type="file" id="logoInput" accept="image/*" />
+      </div>
+      <div class="group">
+        <label><span>Logo Size (L-SZ)</span><span id="logoSizeVal">96 px</span></label>
+        <input type="range" id="logoSizeSlider" min="24" max="280" value="96" />
       </div>
     </div>
 
@@ -497,6 +505,8 @@
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
+    const SUB_MID_GAP = 14;
+    const LOGO_TOP_OFFSET = 18;
     const BANGLA_QUOTE = "“";
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
@@ -532,6 +542,9 @@
     const quoteArrow = document.getElementById("quoteArrow");
 
     const bgInput = document.getElementById("bgInput");
+    const logoInput = document.getElementById("logoInput");
+    const logoSizeSlider = document.getElementById("logoSizeSlider");
+    const logoSizeVal = document.getElementById("logoSizeVal");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
@@ -602,6 +615,8 @@
 
     let bgImg = createDefaultWhiteBg();
     bgImg.onload = () => render();
+
+    let logoImg = null;
 
     let model = null;
     let processor = null;
@@ -858,7 +873,6 @@
       return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text);
     }
 
-    // শেষ লাইনের নিচের প্রান্ত যাতে মাঝখানের লাইন (mid) এর সাথে একদম লেগে থাকে
     function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
       if (!lines.length) return 0;
       const lineHeight = fontSize * LINE_GAP_RATIO;
@@ -1430,6 +1444,29 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
+      // লোগো: ডান মার্জিনকে ধরে এবং উপরের মার্জিনের কিছুটা ওপরে থাকবে
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+        const logoSize = parseInt(logoSizeSlider.value, 10) || 96;
+        const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+        let logoW = logoSize;
+        let logoH = logoSize;
+        if (aspect >= 1) {
+          logoW = logoSize;
+          logoH = Math.max(8, Math.round(logoSize / aspect));
+        } else {
+          logoH = logoSize;
+          logoW = Math.max(8, Math.round(logoSize * aspect));
+        }
+        const rightMarginX = CANVAS_W - right;
+        const logoX = rightMarginX - logoW;
+        const logoY = Math.max(0, top - logoH - LOGO_TOP_OFFSET);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+        ctx.restore();
+      }
+
       // বাংলা কোটেশন মার্ক ( “ )
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
       ctx.save();
@@ -1451,7 +1488,6 @@
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
 
-        // ১. আগে সব হাইলাইটের হলুদ ব্যাকগ্রাউন্ড আঁকা হবে যাতে টেক্সট ও হাইলাইট একই স্তরে থাকে
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
@@ -1464,7 +1500,6 @@
           ctx.restore();
         }
 
-        // ২. লাইভ সিলেকশন প্রিভিউ ব্যাকগ্রাউন্ড
         if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
           const s = Math.min(canvasSelAnchor, canvasSelFocus);
           const e = Math.max(canvasSelAnchor, canvasSelFocus);
@@ -1479,7 +1514,6 @@
           }
         }
 
-        // ৩. মেইন টেক্সট একবারেই আঁকা হবে
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
@@ -1496,10 +1530,10 @@
         ctx.restore();
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) এর সাথে ঠিক লেগে থাকবে, কোনো ফাঁক নেই
+      // Sub Text (SUB-TXT): মাঝখানের লাইনের সামান্য নিচে (SUB_MID_GAP) থাকবে
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid;
+      const subStartY = mid + SUB_MID_GAP;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -1615,6 +1649,7 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
+      logoSizeVal.textContent = logoSizeSlider.value + " px";
     }
 
     bgInput.addEventListener("change", (e) => {
@@ -1629,6 +1664,24 @@
         render();
       };
       img.src = url;
+    });
+
+    logoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        logoImg = img;
+        URL.revokeObjectURL(url);
+        render();
+      };
+      img.src = url;
+    });
+
+    logoSizeSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      render();
     });
 
     showMarginsChk.addEventListener("change", render);
