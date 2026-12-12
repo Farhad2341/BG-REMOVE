@@ -461,12 +461,12 @@
         <input type="file" id="imgInput" accept="image/*" />
       </div>
       <div class="group">
-        <label for="logoInput">Logo Image (LOGO)</label>
-        <input type="file" id="logoInput" accept="image/*" />
+        <label for="logo2Input">Logo Image (LOGO 2)</label>
+        <input type="file" id="logo2Input" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Size Boost</span><span id="logoBoostVal">100%</span></label>
-        <input type="range" id="logoBoostSlider" min="100" max="300" value="100" />
+        <label><span>Logo Scale</span><span id="logo2ScaleVal">100%</span></label>
+        <input type="range" id="logo2ScaleSlider" min="100" max="300" value="100" />
       </div>
     </div>
 
@@ -610,9 +610,9 @@
     const quoteArrow = document.getElementById("quoteArrow");
 
     const bgInput = document.getElementById("bgInput");
-    const logoInput = document.getElementById("logoInput");
-    const logoBoostSlider = document.getElementById("logoBoostSlider");
-    const logoBoostVal = document.getElementById("logoBoostVal");
+    const logo2Input = document.getElementById("logo2Input");
+    const logo2ScaleSlider = document.getElementById("logo2ScaleSlider");
+    const logo2ScaleVal = document.getElementById("logo2ScaleVal");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
@@ -686,7 +686,7 @@
     let bgImg = createDefaultWhiteBg();
     bgImg.onload = () => render();
 
-    let logoImg = null;
+    let logo2Img = null;
 
     let model = null;
     let processor = null;
@@ -1514,15 +1514,15 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // লোগো: লোগোর নিজস্ব সাইজ * স্কেল; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
-      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-        const boostMult = (parseInt(logoBoostSlider.value, 10) || 100) / 100;
+      // নতুন লোগো (LOGO 2): লোগোর নিজস্ব সাইজ * স্কেল; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
+      if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
+        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 100) / 100;
         const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
         const availTopH = Math.max(8, maxBottomY);
         const availHorizW = Math.max(8, CANVAS_W - left - right);
 
-        let logoW = Math.max(8, Math.round(logoImg.naturalWidth * boostMult));
-        let logoH = Math.max(8, Math.round(logoImg.naturalHeight * boostMult));
+        let logoW = Math.max(8, Math.round(logo2Img.naturalWidth * scaleMult));
+        let logoH = Math.max(8, Math.round(logo2Img.naturalHeight * scaleMult));
 
         const fitScale = Math.min(1, availTopH / logoH, availHorizW / logoW);
         logoW = Math.max(8, Math.round(logoW * fitScale));
@@ -1534,7 +1534,7 @@
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(logoImg, logoX, logoY, logoW, logoH);
+        ctx.drawImage(logo2Img, logoX, logoY, logoW, logoH);
         ctx.restore();
       }
 
@@ -1720,7 +1720,7 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
-      logoBoostVal.textContent = logoBoostSlider.value + "%";
+      logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
     }
 
     bgInput.addEventListener("change", (e) => {
@@ -1737,20 +1737,20 @@
       img.src = url;
     });
 
-    logoInput.addEventListener("change", (e) => {
+    logo2Input.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        logoImg = img;
+        logo2Img = img;
         URL.revokeObjectURL(url);
         render();
       };
       img.src = url;
     });
 
-    logoBoostSlider.addEventListener("input", () => {
+    logo2ScaleSlider.addEventListener("input", () => {
       syncMarginLabels();
       render();
     });
