@@ -73,6 +73,28 @@
       border-bottom: 1px solid #26263a;
       padding-bottom: 4px;
     }
+    .box-title.collapsible {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .box-title.collapsible:hover {
+      color: #ffffff;
+    }
+    .box-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .box.collapsed .box-body {
+      display: none;
+    }
+    .box.collapsed .box-title.collapsible {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
     .group {
       display: flex;
       flex-direction: column;
@@ -207,31 +229,36 @@
 
   <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
   <div class="panel left">
-    <div class="box">
-      <div class="box-title">Margins & Guides</div>
-      <label class="chk-row">
-        <input type="checkbox" id="showMarginsChk" checked />
-        <span>Show Margin Lines (MRG)</span>
-      </label>
-      <div class="group">
-        <label><span>Top Margin</span><span id="mTopVal">120 px</span></label>
-        <input type="range" id="mTopSlider" min="0" max="400" value="120" />
+    <div class="box" id="marginBox">
+      <div class="box-title collapsible" id="marginToggleBtn">
+        <span>Margins & Guides</span>
+        <span id="marginArrow">▾</span>
       </div>
-      <div class="group">
-        <label><span>Bottom Margin</span><span id="mBottomVal">80 px</span></label>
-        <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
-      </div>
-      <div class="group">
-        <label><span>Left Margin</span><span id="mLeftVal">70 px</span></label>
-        <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
-      </div>
-      <div class="group">
-        <label><span>Right Margin</span><span id="mRightVal">70 px</span></label>
-        <input type="range" id="mRightSlider" min="0" max="350" value="70" />
-      </div>
-      <div class="group">
-        <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
-        <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+      <div class="box-body">
+        <label class="chk-row">
+          <input type="checkbox" id="showMarginsChk" checked />
+          <span>Show Margin Lines (MRG)</span>
+        </label>
+        <div class="group">
+          <label><span>Top Margin</span><span id="mTopVal">120 px</span></label>
+          <input type="range" id="mTopSlider" min="0" max="400" value="120" />
+        </div>
+        <div class="group">
+          <label><span>Bottom Margin</span><span id="mBottomVal">80 px</span></label>
+          <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
+        </div>
+        <div class="group">
+          <label><span>Left Margin</span><span id="mLeftVal">70 px</span></label>
+          <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
+        </div>
+        <div class="group">
+          <label><span>Right Margin</span><span id="mRightVal">70 px</span></label>
+          <input type="range" id="mRightSlider" min="0" max="350" value="70" />
+        </div>
+        <div class="group">
+          <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
+          <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+        </div>
       </div>
     </div>
 
@@ -367,6 +394,10 @@
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
 
+    const marginBox = document.getElementById("marginBox");
+    const marginToggleBtn = document.getElementById("marginToggleBtn");
+    const marginArrow = document.getElementById("marginArrow");
+
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
@@ -441,6 +472,11 @@
     let lassoMousePos = null;
 
     let draggingGuide = null;
+
+    marginToggleBtn.addEventListener("click", () => {
+      const isCollapsed = marginBox.classList.toggle("collapsed");
+      marginArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
 
     function getMargins() {
       const top = parseInt(mTopSlider.value, 10) || 0;
@@ -753,17 +789,14 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // Quote (" ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে, নিজস্ব Q-FNT দিয়ে
+      // Quote (" ): নির্বাচিত Q-FNT এর আসল কোটেশনমার্ক গ্লিফ সরাসরি আঁকা হবে, উপরের মার্জিনের ঠিক ওপরে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.font = `normal ${quoteSize}px ${quoteFont}`;
-      const qMetrics = ctx.measureText('"');
-      const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
-      const qDescent = qMetrics.actualBoundingBoxDescent || 0;
-      ctx.fillText('"', left + qLeftOffset, top - qDescent);
+      ctx.textBaseline = "bottom";
+      ctx.font = `${quoteSize}px ${quoteFont}`;
+      ctx.fillText('"', left, top);
       ctx.restore();
 
       // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে, TXT-SZ ও বক্স ফিট অনুযায়ী
@@ -799,7 +832,7 @@
         ctx.restore();
       }
 
-      // Sub Text (SUB-TXT): লেখার চারদিক থেকে একদম টাইট ও সমান ব্যাকগ্রাউন্ড (#8b0000) ও সাদা লেখা (#ffffff)
+      // Sub Text (SUB-TXT): ই-কার/ঈ-কার/কার-চিহ্নে ব্যাকগ্রাউন্ড বড় হবে না; মূল ফন্ট সাইজ অনুযায়ী স্থির বক্স
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = mid + 8;
@@ -814,50 +847,36 @@
         const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subFont);
 
         if (subLines.length > 0) {
-          let minLeftBound = Infinity;
-          let maxRightBound = -Infinity;
+          let maxAdvanceW = 0;
           const lineEntries = [];
           let runningY = 0;
 
           for (let i = 0; i < subLines.length; i++) {
             const item = subLines[i];
             measureCtx.font = `normal ${item.size}px ${subFont}`;
-            const metrics = measureCtx.measureText(item.text);
+            const advanceW = measureCtx.measureText(item.text).width;
+            if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
 
-            const leftBearing = metrics.actualBoundingBoxLeft !== undefined
-              ? -metrics.actualBoundingBoxLeft
-              : 0;
-            const rightBearing = metrics.actualBoundingBoxRight !== undefined
-              ? metrics.actualBoundingBoxRight
-              : metrics.width;
-
-            if (leftBearing < minLeftBound) minLeftBound = leftBearing;
-            if (rightBearing > maxRightBound) maxRightBound = rightBearing;
-
-            const ascent = metrics.actualBoundingBoxAscent || item.size * 0.78;
-            const descent = metrics.actualBoundingBoxDescent || item.size * 0.22;
-            const glyphHeight = ascent + descent;
+            // কার-চিহ্ন (ই-কার, ঈ-কার, রেফ ইত্যাদি) দিলে যেন বক্সের উচ্চতা না বাড়ে, তাই স্থির ফন্ট সাইজ ভিত্তিক উচ্চতা
+            const baseGlyphH = Math.round(item.size * 1.02);
+            const baseAscent = Math.round(item.size * 0.8);
 
             lineEntries.push({
               text: item.text,
               size: item.size,
-              ascent,
-              glyphHeight,
+              baseAscent,
+              baseGlyphH,
               offsetY: runningY
             });
 
-            runningY += glyphHeight + Math.max(2, Math.round(item.size * 0.1));
+            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
           }
 
-          if (!Number.isFinite(minLeftBound)) minLeftBound = 0;
-          if (!Number.isFinite(maxRightBound)) maxRightBound = 0;
-
-          const tightTextWidth = Math.max(1, maxRightBound - minLeftBound);
           const lastEntry = lineEntries[lineEntries.length - 1];
-          const tightTextHeight = Math.max(1, lastEntry.offsetY + lastEntry.glyphHeight);
+          const fixedTextHeight = Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH);
 
-          const bgW = Math.min(subMaxWidth, Math.ceil(tightTextWidth + pad * 2));
-          const bgH = Math.min(subMaxHeight, Math.ceil(tightTextHeight + pad * 2));
+          const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
+          const bgH = Math.min(subMaxHeight, Math.ceil(fixedTextHeight + pad * 2));
 
           ctx.save();
           ctx.fillStyle = "#8b0000";
@@ -867,10 +886,9 @@
           ctx.textAlign = "left";
           ctx.textBaseline = "alphabetic";
 
-          const drawBaseX = subStartX + pad - minLeftBound;
           for (const entry of lineEntries) {
             ctx.font = `normal ${entry.size}px ${subFont}`;
-            ctx.fillText(entry.text, drawBaseX, subStartY + pad + entry.offsetY + entry.ascent);
+            ctx.fillText(entry.text, subStartX + pad, subStartY + pad + entry.offsetY + entry.baseAscent);
           }
           ctx.restore();
         }
