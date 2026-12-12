@@ -3,43 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Subject Background Remover</title>
+  <title>AI Auto Background Remover</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: sans-serif;
-      background: #14141f;
-      color: #fff;
+      background: #12121c;
+      color: #ffffff;
       display: flex;
       height: 100vh;
       overflow: hidden;
     }
     .sidebar {
       width: 340px;
-      background: #1f1f2e;
+      background: #1e1e2d;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      border-right: 1px solid #32324a;
+      gap: 15px;
+      border-right: 1px solid #303048;
       overflow-y: auto;
     }
     h2 {
       margin: 0;
       font-size: 18px;
       color: #4caf50;
-      border-bottom: 1px solid #32324a;
+      border-bottom: 1px solid #303048;
       padding-bottom: 10px;
     }
-    .status {
-      font-size: 12px;
-      padding: 8px 10px;
+    .status-box {
+      background: #151521;
+      border: 1px solid #2d2d44;
+      padding: 10px 12px;
       border-radius: 6px;
-      background: #161622;
-      border: 1px solid #2e2e44;
-      color: #9ec5ff;
+      font-size: 13px;
       line-height: 1.5;
+      color: #9ec5ff;
     }
     .group {
       display: flex;
@@ -49,16 +49,17 @@
     label {
       font-size: 13px;
       color: #d6d6e8;
+      font-weight: bold;
       display: flex;
       justify-content: space-between;
     }
-    input[type="file"] {
+    input[type="file"], input[type="color"] {
       width: 100%;
-      height: 36px;
-      padding: 4px 6px;
+      height: 38px;
+      padding: 5px;
       border-radius: 6px;
       border: 1px solid #444;
-      background: #161622;
+      background: #151521;
       color: #fff;
     }
     input[type="range"] {
@@ -72,35 +73,42 @@
     }
     button {
       flex: 1;
-      padding: 10px;
+      padding: 11px;
       border: none;
       border-radius: 6px;
       font-weight: bold;
       cursor: pointer;
       color: #fff;
       font-size: 13px;
+      transition: opacity 0.2s;
     }
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-mode { background: #2c2c42; border: 1px solid #454566; }
-    .btn-mode.active { background: #2196f3; border-color: #2196f3; }
+    .btn-tool {
+      background: #2b2b40;
+      border: 1px solid #444466;
+    }
+    .btn-tool.active {
+      background: #2196f3;
+      border-color: #2196f3;
+    }
     .btn-download {
       background: #4caf50;
-      font-size: 14px;
-      padding: 12px;
+      font-size: 15px;
+      padding: 13px;
       margin-top: auto;
     }
-    .preview {
+    .preview-area {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: #0e0e16;
+      background: #0d0d14;
     }
-    .checker {
+    .checkerboard {
       background-image:
         linear-gradient(45deg, #2a2a35 25%, transparent 25%),
         linear-gradient(-45deg, #2a2a35 25%, transparent 25%),
@@ -111,6 +119,7 @@
       background-color: #1c1c24;
       border: 2px solid #444;
       display: flex;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.65);
     }
     canvas {
       max-width: 100%;
@@ -121,87 +130,136 @@
   </style>
 </head>
 <body>
+
   <div class="sidebar">
-    <h2>Subject BG Remover</h2>
+    <h2>AI অটো ব্যাকগ্রাউন্ড রিমুভার</h2>
 
     <div class="group">
-      <label for="imgInput">১. ছবি আপলোড করুন</label>
+      <label for="imgInput">১. ছবি নির্বাচন করুন</label>
       <input type="file" id="imgInput" accept="image/*" />
     </div>
 
-    <div class="status" id="statusBox">ছবি আপলোড করলে সাবজেক্টের আকার ধরে ব্যাকগ্রাউন্ড রিমুভ করার চেষ্টা করবে। (প্রথমবার মডেল লোড হতে সময় লাগতে পারে; প্রয়োজনে নিচের ব্রাশ দিয়ে হাত দিয়ে ঠিক করতে পারবেন)</div>
+    <div class="status-box" id="statusBox">
+      ছবি আপলোড করুন। প্রথমবার AI মডেল লোড হতে ১০–২০ সেকেন্ড লাগতে পারে, এরপর প্রতি ছবি ২–৩ সেকেন্ডে রিমুভ হবে।
+    </div>
 
-    <div class="row">
-      <button class="btn-mode active" id="eraseBtn" disabled>মুছুন (Erase)</button>
-      <button class="btn-mode" id="restoreBtn" disabled>ফিরিয়ে আনুন (Restore)</button>
+    <div class="group">
+      <label><span>ফাইন-টিউন ব্রাশ (প্রয়োজনে):</span></label>
+      <div class="row">
+        <button class="btn-tool active" id="eraseBtn" disabled>মুছুন (Erase)</button>
+        <button class="btn-tool" id="restoreBtn" disabled>ফিরিয়ে আনুন</button>
+      </div>
     </div>
 
     <div class="group">
       <label>
         <span>ব্রাশ সাইজ:</span>
-        <span id="brushVal">28 px</span>
+        <span id="brushSizeVal">25 px</span>
       </label>
-      <input type="range" id="brushSlider" min="5" max="120" value="28" />
+      <input type="range" id="brushSlider" min="5" max="120" value="25" />
+    </div>
+
+    <div class="group">
+      <label for="bgColorPicker">ব্যাকগ্রাউন্ড কালার প্রিভিউ (ঐচ্ছিক)</label>
+      <div class="row">
+        <input type="color" id="bgColorPicker" value="#ffffff" />
+        <button class="btn-tool" id="toggleBgBtn" disabled>স্বচ্ছ (Transparent)</button>
+      </div>
     </div>
 
     <button class="btn-download" id="downloadBtn" disabled>PNG ডাউনলোড করুন</button>
   </div>
 
-  <div class="preview">
-    <div class="checker">
+  <div class="preview-area">
+    <div class="checkerboard">
       <canvas id="canvas" width="800" height="600"></canvas>
     </div>
   </div>
 
   <script type="module">
-    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+    import { AutoModel, AutoProcessor, RawImage, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2";
+
+    // ব্রাউজারে ক্যাশ ব্যবহার চালু রাখা যাতে দ্বিতীয়বার দ্রুত লোড হয়
+    env.allowLocalModels = false;
+    env.useBrowserCache = true;
 
     const imgInput = document.getElementById("imgInput");
     const statusBox = document.getElementById("statusBox");
     const eraseBtn = document.getElementById("eraseBtn");
     const restoreBtn = document.getElementById("restoreBtn");
     const brushSlider = document.getElementById("brushSlider");
-    const brushVal = document.getElementById("brushVal");
+    const brushSizeVal = document.getElementById("brushSizeVal");
+    const bgColorPicker = document.getElementById("bgColorPicker");
+    const toggleBgBtn = document.getElementById("toggleBgBtn");
     const downloadBtn = document.getElementById("downloadBtn");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
-    // মূল ছবি ও মাস্ক লেয়ার আলাদা রাখা হয়েছে যাতে Erase ও Restore দুটোই কাজ করে
     const origCanvas = document.createElement("canvas");
     const origCtx = origCanvas.getContext("2d");
-
     const maskCanvas = document.createElement("canvas");
     const maskCtx = maskCanvas.getContext("2d");
 
+    let model = null;
+    let processor = null;
     let hasImage = false;
-    let mode = "erase"; // "erase" | "restore"
-    let isPainting = false;
+    let toolMode = "erase";
+    let isDrawing = false;
+    let useSolidBg = false;
 
-    function setMode(newMode) {
-      mode = newMode;
-      eraseBtn.classList.toggle("active", mode === "erase");
-      restoreBtn.classList.toggle("active", mode === "restore");
+    async function loadAIModel() {
+      if (model && processor) return;
+      statusBox.textContent = "AI মডেল ডাউনলোড হচ্ছে (প্রথমবার একটু সময় নেবে)...";
+      const modelId = "briaai/RMBG-1.4";
+      model = await AutoModel.from_pretrained(modelId, {
+        config: { model_type: "custom" }
+      });
+      processor = await AutoProcessor.from_pretrained(modelId, {
+        config: {
+          do_normalize: true,
+          do_pad: false,
+          do_rescale: true,
+          do_resize: true,
+          image_mean: [0.5, 0.5, 0.5],
+          feature_extractor_type: "ImageFeatureExtractor",
+          image_std: [1, 1, 1],
+          resample: 2,
+          rescale_factor: 0.00392156862745098,
+          size: { width: 1024, height: 1024 }
+        }
+      });
     }
 
-    function render() {
+    function render(forExport = false) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       if (!hasImage) {
         ctx.fillStyle = "#9aa0b8";
-        ctx.font = "22px sans-serif";
+        ctx.font = "20px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("বাম পাশ থেকে একটি ছবি নির্বাচন করুন", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("বাম পাশ থেকে একটি ছবি আপলোড করুন", canvas.width / 2, canvas.height / 2);
         return;
       }
 
-      // মাস্ক অনুযায়ী মূল ছবি থেকে সাবজেক্ট আঁকা
-      ctx.save();
-      ctx.drawImage(origCanvas, 0, 0);
-      ctx.globalCompositeOperation = "destination-in";
-      ctx.drawImage(maskCanvas, 0, 0);
-      ctx.restore();
+      // কাটআউট লেয়ার তৈরি
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tCtx = tempCanvas.getContext("2d");
+
+      tCtx.drawImage(origCanvas, 0, 0);
+      tCtx.globalCompositeOperation = "destination-in";
+      tCtx.drawImage(maskCanvas, 0, 0);
+
+      if (useSolidBg) {
+        ctx.fillStyle = bgColorPicker.value;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.drawImage(tempCanvas, 0, 0);
     }
 
-    function getCoords(e) {
+    function getMousePos(e) {
       const rect = canvas.getBoundingClientRect();
       return {
         x: ((e.clientX - rect.left) / rect.width) * canvas.width,
@@ -209,69 +267,82 @@
       };
     }
 
-    function paintAt(pos) {
+    function applyBrush(pos) {
       if (!hasImage) return;
-      const radius = (parseInt(brushSlider.value, 10) || 28) / 2;
-
+      const r = (parseInt(brushSlider.value, 10) || 25) / 2;
       maskCtx.save();
       maskCtx.beginPath();
-      maskCtx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-      // মাস্কে সাদা অংশ = সাবজেক্ট দৃশ্যমান, স্বচ্ছ অংশ = ব্যাকগ্রাউন্ড রিমুভড
-      maskCtx.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
+      maskCtx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+      maskCtx.globalCompositeOperation = toolMode === "erase" ? "destination-out" : "source-over";
       maskCtx.fillStyle = "#ffffff";
       maskCtx.fill();
       maskCtx.restore();
-
       render();
     }
 
     canvas.addEventListener("mousedown", (e) => {
       if (!hasImage) return;
-      isPainting = true;
-      paintAt(getCoords(e));
+      isDrawing = true;
+      applyBrush(getMousePos(e));
     });
 
     canvas.addEventListener("mousemove", (e) => {
-      if (!isPainting) return;
-      paintAt(getCoords(e));
+      if (!isDrawing) return;
+      applyBrush(getMousePos(e));
     });
 
     window.addEventListener("mouseup", () => {
-      isPainting = false;
+      isDrawing = false;
     });
 
-    eraseBtn.addEventListener("click", () => setMode("erase"));
-    restoreBtn.addEventListener("click", () => setMode("restore"));
+    eraseBtn.addEventListener("click", () => {
+      toolMode = "erase";
+      eraseBtn.classList.add("active");
+      restoreBtn.classList.remove("active");
+    });
+
+    restoreBtn.addEventListener("click", () => {
+      toolMode = "restore";
+      restoreBtn.classList.add("active");
+      eraseBtn.classList.remove("active");
+    });
 
     brushSlider.addEventListener("input", () => {
-      brushVal.textContent = brushSlider.value + " px";
+      brushSizeVal.textContent = brushSlider.value + " px";
+    });
+
+    toggleBgBtn.addEventListener("click", () => {
+      useSolidBg = !useSolidBg;
+      toggleBgBtn.textContent = useSolidBg ? "সলিড কালার চালু" : "স্বচ্ছ (Transparent)";
+      toggleBgBtn.classList.toggle("active", useSolidBg);
+      render();
+    });
+
+    bgColorPicker.addEventListener("input", () => {
+      if (useSolidBg) render();
     });
 
     imgInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
-      statusBox.textContent = "ছবি লোড হচ্ছে এবং সাবজেক্ট আলাদা করার চেষ্টা চলছে...";
       eraseBtn.disabled = true;
       restoreBtn.disabled = true;
+      toggleBgBtn.disabled = true;
       downloadBtn.disabled = true;
 
-      const url = URL.createObjectURL(file);
+      const imgUrl = URL.createObjectURL(file);
       const img = new Image();
 
       img.onload = async () => {
-        canvas.width = img.width || 800;
-        canvas.height = img.height || 600;
-        origCanvas.width = canvas.width;
-        origCanvas.height = canvas.height;
-        maskCanvas.width = canvas.width;
-        maskCanvas.height = canvas.height;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        origCanvas.width = img.width;
+        origCanvas.height = img.height;
+        maskCanvas.width = img.width;
+        maskCanvas.height = img.height;
 
-        origCtx.clearRect(0, 0, origCanvas.width, origCanvas.height);
-        origCtx.drawImage(img, 0, 0, origCanvas.width, origCanvas.height);
-
-        // শুরুতে পুরো ছবি দৃশ্যমান মাস্ক
-        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        origCtx.drawImage(img, 0, 0);
         maskCtx.fillStyle = "#ffffff";
         maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
@@ -279,61 +350,50 @@
         render();
 
         try {
-          const cutBlob = await removeBackground(file);
-          const cutUrl = URL.createObjectURL(cutBlob);
-          const cutImg = new Image();
+          await loadAIModel();
+          statusBox.textContent = "সাবজেক্ট আলাদা করা হচ্ছে...";
 
-          cutImg.onload = () => {
-            const temp = document.createElement("canvas");
-            temp.width = canvas.width;
-            temp.height = canvas.height;
-            const tCtx = temp.getContext("2d");
-            tCtx.drawImage(cutImg, 0, 0, temp.width, temp.height);
+          const rawImg = await RawImage.fromURL(imgUrl);
+          const { pixel_values } = await processor(rawImg);
+          const { output } = await model({ input: pixel_values });
 
-            // cutImg-এর আলফা চ্যানেলকে মাস্কে রূপান্তর
-            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
-            maskCtx.drawImage(temp, 0, 0);
-            maskCtx.globalCompositeOperation = "source-in";
-            maskCtx.fillStyle = "#ffffff";
-            maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
-            maskCtx.globalCompositeOperation = "source-over";
+          // AI আউটপুট মাস্ককে ছবির আসল সাইজে রূপান্তর
+          const maskTensor = output[0].mul(255).to("uint8");
+          const maskImage = await RawImage.fromTensor(maskTensor).resize(img.width, img.height);
 
-            render();
-            eraseBtn.disabled = false;
-            restoreBtn.disabled = false;
-            downloadBtn.disabled = false;
-            statusBox.textContent = "সাবজেক্ট ধরে ব্যাকগ্রাউন্ড রিমুভ হয়েছে। কোনো জায়গা কম-বেশি হলে Erase/Restore ব্রাশ দিয়ে ঠিক করুন।";
-            URL.revokeObjectURL(cutUrl);
-          };
+          const maskImgData = maskCtx.createImageData(img.width, img.height);
+          for (let i = 0; i < maskImage.data.length; i++) {
+            const alpha = maskImage.data[i];
+            const idx = i * 4;
+            maskImgData.data[idx] = 255;
+            maskImgData.data[idx + 1] = 255;
+            maskImgData.data[idx + 2] = 255;
+            maskImgData.data[idx + 3] = alpha;
+          }
+          maskCtx.putImageData(maskImgData, 0, 0);
 
-          cutImg.onerror = () => {
-            eraseBtn.disabled = false;
-            restoreBtn.disabled = false;
-            downloadBtn.disabled = false;
-            statusBox.textContent = "অটো মাস্ক লোড হয়নি, তবে আপনি Erase ও Restore ব্রাশ দিয়ে ম্যানুয়ালি ব্যাকগ্রাউন্ড রিমুভ করতে পারবেন।";
-            URL.revokeObjectURL(cutUrl);
-          };
-
-          cutImg.src = cutUrl;
+          render();
+          statusBox.textContent = "ব্যাকগ্রাউন্ড রিমুভ সম্পন্ন! প্রয়োজনে ব্রাশ দিয়ে সূক্ষ্ম অংশ ঠিক করুন।";
         } catch (err) {
           console.error(err);
+          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। তবে নিচের ব্রাশ দিয়ে ম্যানুয়ালি মুছতে পারবেন।";
+        } finally {
           eraseBtn.disabled = false;
           restoreBtn.disabled = false;
+          toggleBgBtn.disabled = false;
           downloadBtn.disabled = false;
-          statusBox.textContent = "অটো মডেল লোড হয়নি (নেটওয়ার্ক বা সার্ভার পরিবেশ চেক করুন)। Erase/Restore ব্রাশ দিয়ে ম্যানুয়ালি কাজ করতে পারবেন।";
-        } finally {
-          URL.revokeObjectURL(url);
+          URL.revokeObjectURL(imgUrl);
         }
       };
 
-      img.src = url;
+      img.src = imgUrl;
     });
 
     downloadBtn.addEventListener("click", () => {
       if (!hasImage) return;
-      render();
+      render(true);
       const link = document.createElement("a");
-      link.download = "subject-cutout.png";
+      link.download = "bg-removed.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
     });
