@@ -6,7 +6,7 @@
   <title>1000x1080 Canvas Layout & BG Remover</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -151,7 +151,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: ব্যাকগ্রাউন্ড, টেক্সট, ফন্ট, কোট সাইজ, মার্জিন ও মাঝের লাইন -->
+  <!-- বাম প্যানেল -->
   <div class="panel left">
     <div class="box">
       <div class="group">
@@ -188,8 +188,8 @@
 
     <div class="box">
       <div class="group">
-        <label><span>M-TOP</span><span id="mTopVal">80 px</span></label>
-        <input type="range" id="mTopSlider" min="0" max="400" value="80" />
+        <label><span>M-TOP</span><span id="mTopVal">120 px</span></label>
+        <input type="range" id="mTopSlider" min="0" max="400" value="120" />
       </div>
       <div class="group">
         <label><span>M-BTM</span><span id="mBottomVal">80 px</span></label>
@@ -217,7 +217,7 @@
     </div>
   </div>
 
-  <!-- ডান প্যানেল: সাবজেক্ট ছবি, Trim, Threshold ও Lasso -->
+  <!-- ডান প্যানেল -->
   <div class="panel right">
     <div class="box">
       <div class="group">
@@ -320,6 +320,9 @@
     let lassoPoints = [];
     let lassoMousePos = null;
 
+    // মার্জিন ড্র্যাগ স্টেট
+    let draggingGuide = null; // 'top' | 'bottom' | 'left' | 'right' | 'mid' | null
+
     function getMargins() {
       const top = parseInt(mTopSlider.value, 10) || 0;
       const bottom = parseInt(mBottomSlider.value, 10) || 0;
@@ -336,7 +339,7 @@
     }
 
     function wrapLines(text, maxWidth, fontSize, fontFamily) {
-      measureCtx.font = `bold ${fontSize}px ${fontFamily}`;
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
       const lines = [];
 
@@ -394,7 +397,7 @@
         const totalHeight = lines.length * lineHeight;
 
         let fitsWidth = true;
-        measureCtx.font = `bold ${midSize}px ${fontFamily}`;
+        measureCtx.font = `normal ${midSize}px ${fontFamily}`;
         for (const ln of lines) {
           if (measureCtx.measureText(ln).width > boxWidth) {
             fitsWidth = false;
@@ -503,6 +506,22 @@
       };
     }
 
+    function hitTestGuide(pos) {
+      const { top, bottom, left, right, mid } = getMargins();
+      const hitDist = 14;
+      const candidates = [
+        { name: "top", d: Math.abs(pos.y - top) },
+        { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
+        { name: "mid", d: Math.abs(pos.y - mid) },
+        { name: "left", d: Math.abs(pos.x - left) },
+        { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
+      ].filter((c) => c.d <= hitDist);
+
+      if (!candidates.length) return null;
+      candidates.sort((a, b) => a.d - b.d);
+      return candidates[0].name;
+    }
+
     function isNearStartPoint(pos) {
       if (lassoPoints.length < 3) return false;
       const dist = Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y);
@@ -590,17 +609,17 @@
       const { left, right, top, bottom, mid } = getMargins();
       const selectedFont = fontSelect.value;
 
-      // উপরের মার্জিনের সাথে লেগে এবং বাম মার্জিনের সাথে লেগে ( " ) চিহ্ন
+      // ( " ) চিহ্ন: উপরের মার্জিনের উপরে এবং বাম মার্জিনের সাথে লেগে থাকবে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.font = `bold ${quoteSize}px ${selectedFont}`;
+      ctx.textBaseline = "bottom";
+      ctx.font = `normal ${quoteSize}px ${selectedFont}`;
       ctx.fillText('"', left, top);
       ctx.restore();
 
-      // টেক্সট বক্স: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর, বাম অ্যালাইন, কালো রঙ
+      // টেক্সট বক্স: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর, বাম অ্যালাইন, কালো রঙ, রেগুলার ওয়েট
       const textBoxLeft = left;
       const textBoxTop = top;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
@@ -625,7 +644,7 @@
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
-        ctx.font = `bold ${fontSize}px ${selectedFont}`;
+        ctx.font = `normal ${fontSize}px ${selectedFont}`;
 
         const lineHeight = fontSize * 1.25;
         let curY = textBoxTop;
@@ -636,24 +655,19 @@
         ctx.restore();
       }
 
-      // চারদিকে ৪টা মার্জিন ও মাঝের লাইন — দৃশ্যমান ও কালো রঙের
+      // চারদিকে ৪টা মার্জিন ও মাঝের লাইন — কালো রঙ
       ctx.save();
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      // উপরের মার্জিন
       ctx.moveTo(0, top);
       ctx.lineTo(CANVAS_W, top);
-      // নিচের মার্জিন
       ctx.moveTo(0, CANVAS_H - bottom);
       ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
-      // বামের মার্জিন
       ctx.moveTo(left, 0);
       ctx.lineTo(left, CANVAS_H);
-      // ডানের মার্জিন
       ctx.moveTo(CANVAS_W - right, 0);
       ctx.lineTo(CANVAS_W - right, CANVAS_H);
-      // মাঝের লাইন
       ctx.moveTo(0, mid);
       ctx.lineTo(CANVAS_W, mid);
       ctx.stroke();
@@ -725,23 +739,69 @@
     });
 
     canvas.addEventListener("mousemove", (e) => {
-      if (!hasImage || !lassoActive) return;
-      lassoMousePos = getCanvasCoords(e);
-      if (lassoPoints.length > 0) render();
-    });
-
-    canvas.addEventListener("mousedown", (e) => {
-      if (!hasImage || !lassoActive) return;
       const pos = getCanvasCoords(e);
 
-      if (isNearStartPoint(pos)) {
-        applyLassoPolygon();
+      // মার্জিন বা মাঝের লাইন ড্র্যাগ চললে
+      if (draggingGuide) {
+        if (draggingGuide === "top") {
+          const val = Math.max(0, Math.min(400, Math.round(pos.y)));
+          mTopSlider.value = val;
+        } else if (draggingGuide === "bottom") {
+          const val = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
+          mBottomSlider.value = val;
+        } else if (draggingGuide === "left") {
+          const val = Math.max(0, Math.min(350, Math.round(pos.x)));
+          mLeftSlider.value = val;
+        } else if (draggingGuide === "right") {
+          const val = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
+          mRightSlider.value = val;
+        } else if (draggingGuide === "mid") {
+          const val = Math.max(120, Math.min(900, Math.round(pos.y)));
+          midLineSlider.value = val;
+        }
+        syncMarginLabels();
+        render();
         return;
       }
 
-      lassoPoints.push(pos);
-      updateLassoButtons();
-      render();
+      if (hasImage && lassoActive) {
+        lassoMousePos = pos;
+        if (lassoPoints.length > 0) render();
+        return;
+      }
+
+      const hovered = hitTestGuide(pos);
+      if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
+        canvas.style.cursor = "ns-resize";
+      } else if (hovered === "left" || hovered === "right") {
+        canvas.style.cursor = "ew-resize";
+      } else {
+        canvas.style.cursor = "default";
+      }
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      const pos = getCanvasCoords(e);
+
+      if (hasImage && lassoActive) {
+        if (isNearStartPoint(pos)) {
+          applyLassoPolygon();
+          return;
+        }
+        lassoPoints.push(pos);
+        updateLassoButtons();
+        render();
+        return;
+      }
+
+      const hovered = hitTestGuide(pos);
+      if (hovered) {
+        draggingGuide = hovered;
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      draggingGuide = null;
     });
 
     canvas.addEventListener("dblclick", () => {
@@ -775,6 +835,7 @@
       toggleLassoBtn.textContent = lassoActive ? "LASSO ON" : "LASSO OFF";
       toggleLassoBtn.classList.toggle("active", lassoActive);
       canvas.classList.toggle("lasso-active", lassoActive);
+      canvas.style.cursor = lassoActive ? "crosshair" : "default";
       if (!lassoActive) {
         lassoPoints = [];
         lassoMousePos = null;
