@@ -1522,19 +1522,14 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // নতুন লোগো (LOGO 2): লোগোর নিজস্ব সাইজ * স্কেল; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
+      // নতুন লোগো (LOGO 2): পুরো ক্যানভাসের স্কেল ও অনুপাত ধরে সাইজ হিসাব হবে; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
       if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 100) / 100;
         const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
-        const availTopH = Math.max(8, maxBottomY);
-        const availHorizW = Math.max(8, CANVAS_W - left - right);
+        const canvasFitScale = Math.min(CANVAS_W / logo2Img.naturalWidth, CANVAS_H / logo2Img.naturalHeight);
 
-        let logoW = Math.max(8, Math.round(logo2Img.naturalWidth * scaleMult));
-        let logoH = Math.max(8, Math.round(logo2Img.naturalHeight * scaleMult));
-
-        const fitScale = Math.min(1, availTopH / logoH, availHorizW / logoW);
-        logoW = Math.max(8, Math.round(logoW * fitScale));
-        logoH = Math.max(8, Math.round(logoH * fitScale));
+        let logoW = Math.max(8, Math.round(logo2Img.naturalWidth * canvasFitScale * scaleMult));
+        let logoH = Math.max(8, Math.round(logo2Img.naturalHeight * canvasFitScale * scaleMult));
 
         const rightMarginX = CANVAS_W - right;
         const logoX = Math.max(left, rightMarginX - logoW);
