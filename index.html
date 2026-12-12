@@ -622,7 +622,15 @@
     let canvasSelFocus = null;
     let pendingSelection = null;
     let targetHighlightIdToRemove = null;
-    let lastRenderedTextLayout = null;
+
+    // মেইন টেক্সটের লেআউট ও মাঝখানের লাইন ক্যাশ করে রাখা হবে যাতে শুধু সিলেক্ট করলে সাইজ/লাইন না বদলায়
+    let cachedLayoutKey = "";
+    let cachedMainLayout = null;
+    let cachedActiveMidY = INITIAL_MARGINS.mid;
+
+    function invalidateMainLayoutCache() {
+      cachedLayoutKey = "";
+    }
 
     function loadSavedBg() {
       try {
@@ -707,6 +715,7 @@
       }
       applyMarginValuesToSliders(INITIAL_MARGINS);
       syncMarginLabels();
+      invalidateMainLayoutCache();
       render();
     });
 
@@ -862,8 +871,6 @@
       return lastIndex * lineHeight + fontSize * 0.78 + glyphBottom;
     }
 
-    // মাঝখানের লাইন (mid) এর সাথে ঠিক লেগে থাকার জন্য সর্বোচ্চ ফিট সাইজ বের করা:
-    // শেষ লাইনের নিচের প্রান্ত mid লাইনকে ছুঁলেই থামবে ও সাথে সাথে রিফিট/চেঞ্জ হবে
     function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
       const availHeight = Math.max(4, lineY - textBoxTop);
       if (!text.trim() || boxWidth <= 8 || availHeight <= 4) {
@@ -902,7 +909,6 @@
         }
       }
 
-      // লেখার শেষ প্রান্ত ঠিক মাঝখানের লাইনেই (কোনো ফাঁক ছাড়া) লেগে থাকবে
       const finalBottom = textBoxTop + getLastLineGlyphBottom(
         bestItems.map((it) => it.text),
         bestSize,
@@ -913,8 +919,50 @@
       return { fontSize: bestSize, lineItems: bestItems, snappedLineY };
     }
 
-    // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া:
-    // ওপরের সীমা ই-কার (ি) ও ঈ-কার (ী)-এর মাথার অর্ধেক পর্যন্ত এবং নিচের সীমা অক্ষরের নিচের সীমান্ত বরাবর থাকবে
+    function getMainTextLayout(rawText, left, right, top, mid, mainFont) {
+      const textBoxLeft = left;
+      const topPad = 10;
+      const textBoxTop = top + topPad;
+      const textBoxWidth = Math.max(0, CANVAS_W - left - right);
+
+      if (!rawText.trim() || textBoxWidth <= 0 || mid <= textBoxTop + 4) {
+        cachedLayoutKey = "";
+        cachedMainLayout = null;
+        cachedActiveMidY = mid;
+        return { layout: null, activeMidY: mid };
+      }
+
+      const key = `${rawText}|||${left}|${right}|${top}|${mid}|${mainFont}`;
+      if (key === cachedLayoutKey && cachedMainLayout) {
+        return { layout: cachedMainLayout, activeMidY: cachedActiveMidY };
+      }
+
+      const { fontSize, lineItems, snappedLineY } = fitTextToLine(
+        rawText,
+        textBoxWidth,
+        textBoxTop,
+        mid,
+        mainFont
+      );
+
+      const lineHeight = fontSize * LINE_GAP_RATIO;
+      const layout = {
+        lineItems,
+        fontSize,
+        fontFamily: mainFont,
+        lineHeight,
+        textBoxLeft,
+        textBoxTop,
+        textBoxWidth
+      };
+
+      cachedLayoutKey = key;
+      cachedMainLayout = layout;
+      cachedActiveMidY = snappedLineY;
+
+      return { layout, activeMidY: snappedLineY };
+    }
+
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
@@ -1284,7 +1332,8 @@
 
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
-      const { top, bottom, left, right, mid } = getMargins();
+      const { top, bottom, left, right } = getMargins();
+      const mid = cachedActiveMidY;
       const hitDist = 18;
       const candidates = [
         { name: "top", d: Math.abs(pos.y - top) },
@@ -1358,7 +1407,6 @@
 
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      lastRenderedTextLayout = null;
 
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
@@ -1389,7 +1437,7 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // বাংলা কোটেশন মার্ক ( “ ): উপরের মার্জিনের সাথে লেগে, Q-FNT ও Q-SZ অনুযায়ী
+      // বাংলা কোটেশন মার্ক ( “ )
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
       ctx.save();
       ctx.fillStyle = "#000000";
@@ -1402,40 +1450,14 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): মাঝখানের লাইন (mid) এর সাথে লেগে থাকবে ও লেগে গেলে সাথে সাথে রিফিট/চেঞ্জ হবে
-      const textBoxLeft = left;
-      const topPad = 10;
-      const textBoxTop = top + topPad;
-      const textBoxWidth = Math.max(0, CANVAS_W - left - right);
+      // Main Text (TXT)
       const rawText = textInput.value;
+      const { layout, activeMidY } = getMainTextLayout(rawText, left, right, top, mid, mainFont);
 
-      let activeMidY = mid;
-
-      if (rawText.trim() && textBoxWidth > 0 && mid > textBoxTop + 4) {
-        const { fontSize, lineItems, snappedLineY } = fitTextToLine(
-          rawText,
-          textBoxWidth,
-          textBoxTop,
-          mid,
-          mainFont
-        );
-        activeMidY = snappedLineY;
-
-        const lineHeight = fontSize * LINE_GAP_RATIO;
+      if (layout && layout.lineItems.length > 0) {
+        const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
 
-        const layout = {
-          lineItems,
-          fontSize,
-          fontFamily: mainFont,
-          lineHeight,
-          textBoxLeft,
-          textBoxTop,
-          textBoxWidth
-        };
-        lastRenderedTextLayout = layout;
-
-        // ১. মেইন টেক্সট আঁকা
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
@@ -1451,7 +1473,6 @@
         }
         ctx.restore();
 
-        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
@@ -1472,7 +1493,6 @@
           ctx.restore();
         }
 
-        // ৩. ক্যানভাসে মাউস টেনে যেটুকু সিলেক্ট করা হচ্ছে তার লাইভ প্রিভিউ ব্যাকগ্রাউন্ড
         if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
           const s = Math.min(canvasSelAnchor, canvasSelFocus);
           const e = Math.max(canvasSelAnchor, canvasSelFocus);
@@ -1488,7 +1508,7 @@
         }
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইনকে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // Sub Text (SUB-TXT)
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = activeMidY;
@@ -1549,7 +1569,7 @@
         }
       }
 
-      // MRG টিক থাকলে ৪ মার্জিন ও মাঝের লাইন কালো রঙে দেখা যাবে
+      // MRG মার্জিন ও মাঝের লাইন
       if (showMarginsChk.checked) {
         ctx.save();
         ctx.strokeStyle = "#000000";
@@ -1635,6 +1655,7 @@
         }))
         .filter((r) => r.end > r.start);
       hideHighlightPopover();
+      invalidateMainLayoutCache();
       render();
     });
 
@@ -1648,7 +1669,10 @@
       syncMarginLabels();
       render();
     });
-    fontSelect.addEventListener("change", render);
+    fontSelect.addEventListener("change", () => {
+      invalidateMainLayoutCache();
+      render();
+    });
     quoteFontSelect.addEventListener("change", render);
     quoteSlider.addEventListener("input", () => {
       syncMarginLabels();
@@ -1658,6 +1682,7 @@
     [mTopSlider, mBottomSlider, mLeftSlider, mRightSlider, midLineSlider].forEach((sl) => {
       sl.addEventListener("input", () => {
         syncMarginLabels();
+        invalidateMainLayoutCache();
         render();
       });
     });
@@ -1678,12 +1703,13 @@
           midLineSlider.value = Math.max(80, Math.min(980, Math.round(pos.y)));
         }
         syncMarginLabels();
+        invalidateMainLayoutCache();
         render();
         return;
       }
 
-      if (canvasTextSelecting && lastRenderedTextLayout) {
-        canvasSelFocus = getCharIndexAtCanvasPoint(pos, lastRenderedTextLayout);
+      if (canvasTextSelecting && cachedMainLayout) {
+        canvasSelFocus = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
         render();
         return;
       }
@@ -1700,9 +1726,9 @@
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
       } else if (
-        lastRenderedTextLayout &&
-        (isPointOverMainText(pos, lastRenderedTextLayout) ||
-          findHighlightAtCanvasPoint(pos, lastRenderedTextLayout) !== null)
+        cachedMainLayout &&
+        (isPointOverMainText(pos, cachedMainLayout) ||
+          findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
       ) {
         canvas.style.cursor = "text";
       } else {
@@ -1731,9 +1757,9 @@
         return;
       }
 
-      if (lastRenderedTextLayout && isPointOverMainText(pos, lastRenderedTextLayout)) {
+      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
         hideHighlightPopover();
-        const idx = getCharIndexAtCanvasPoint(pos, lastRenderedTextLayout);
+        const idx = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
         if (idx !== null) {
           canvasTextSelecting = true;
           canvasSelAnchor = idx;
@@ -1743,8 +1769,8 @@
         return;
       }
 
-      if (lastRenderedTextLayout) {
-        const hitHltId = findHighlightAtCanvasPoint(pos, lastRenderedTextLayout);
+      if (cachedMainLayout) {
+        const hitHltId = findHighlightAtCanvasPoint(pos, cachedMainLayout);
         if (hitHltId !== null) {
           pendingSelection = null;
           targetHighlightIdToRemove = hitHltId;
@@ -1936,7 +1962,10 @@
     loadSavedBg();
     syncMarginLabels();
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(render);
+      document.fonts.ready.then(() => {
+        invalidateMainLayoutCache();
+        render();
+      });
     }
     render();
   </script>
