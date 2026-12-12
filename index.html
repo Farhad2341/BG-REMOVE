@@ -254,7 +254,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হলুদ হাইলাইট টেক্সট ও সাব-টেক্সট -->
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট অংশ ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -326,7 +326,7 @@
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Main Text</span>
         <label class="chk-row" title="Double Layer (Stack Text Layer for Darker Look)">
-          <input type="checkbox" id="doubleLayerChk" />
+          <input type="checkbox" id="doubleLayerChk" checked />
           <span>DBL</span>
         </label>
       </div>
@@ -349,20 +349,10 @@
     </div>
 
     <div class="box">
-      <div class="box-header">
-        <span class="box-toggle" style="cursor: default;">Yellow Highlight Text</span>
-        <label class="chk-row" title="Double Layer for Highlight Text">
-          <input type="checkbox" id="hltDoubleLayerChk" />
-          <span>DBL</span>
-        </label>
-      </div>
+      <div class="box-title">Yellow Highlight Text</div>
       <div class="group">
-        <label for="hltTextInput">Highlight Text Content</label>
+        <label for="hltTextInput">Highlight Part of Main Text</label>
         <textarea id="hltTextInput" class="hlt-txt"></textarea>
-      </div>
-      <div class="group">
-        <label><span>Highlight Size</span><span id="hltSizeVal">38 px</span></label>
-        <input type="range" id="hltSizeSlider" min="16" max="140" value="38" />
       </div>
     </div>
 
@@ -455,6 +445,7 @@
     const LINE_GAP_RATIO = 1.15;
     const BANGLA_QUOTE = "“";
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
+    const BG_STORAGE_KEY = "canvas_default_bg_v1";
 
     const INITIAL_MARGINS = {
       top: 120,
@@ -463,6 +454,18 @@
       right: 110,
       mid: 420
     };
+
+    function createDefaultWhiteBg() {
+      const c = document.createElement("canvas");
+      c.width = CANVAS_W;
+      c.height = CANVAS_H;
+      const g = c.getContext("2d");
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      const img = new Image();
+      img.src = c.toDataURL("image/png");
+      return img;
+    }
 
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
@@ -478,11 +481,7 @@
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
-
     const hltTextInput = document.getElementById("hltTextInput");
-    const hltSizeSlider = document.getElementById("hltSizeSlider");
-    const hltSizeVal = document.getElementById("hltSizeVal");
-    const hltDoubleLayerChk = document.getElementById("hltDoubleLayerChk");
 
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
@@ -542,7 +541,9 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    let bgImg = null;
+    let bgImg = createDefaultWhiteBg();
+    bgImg.onload = () => render();
+
     let model = null;
     let processor = null;
     let hasImage = false;
@@ -553,6 +554,39 @@
     let lassoMousePos = null;
 
     let draggingGuide = null;
+
+    function loadSavedBg() {
+      try {
+        const savedDataUrl = localStorage.getItem(BG_STORAGE_KEY);
+        if (!savedDataUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          bgImg = img;
+          render();
+        };
+        img.src = savedDataUrl;
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function saveBgAsDefault(sourceImg) {
+      try {
+        const c = document.createElement("canvas");
+        c.width = CANVAS_W;
+        c.height = CANVAS_H;
+        const g = c.getContext("2d");
+        const scale = Math.max(CANVAS_W / sourceImg.width, CANVAS_H / sourceImg.height);
+        const drawW = sourceImg.width * scale;
+        const drawH = sourceImg.height * scale;
+        const dx = (CANVAS_W - drawW) / 2;
+        const dy = (CANVAS_H - drawH) / 2;
+        g.drawImage(sourceImg, dx, dy, drawW, drawH);
+        localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88));
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
 
     function applyMarginValuesToSliders(m) {
       mTopSlider.value = m.top;
@@ -724,15 +758,61 @@
       return { fontSize: bestSize, lines: bestLines };
     }
 
-    // বাংলা ব্যঞ্জনের মূল বডি/মাত্রার ওপর-নিচ (ই-কার, ঈ-কার, ঐ-কার ও নিচের উ-কার বাদ দিয়ে)
+    // বাংলা ব্যঞ্জনের মূল বডি/মাত্রার ওপর-নিচ (ই-কার, ঈ-কার, ঐ-কার ও নিচের উ-কার/চিহ্ন বাদ দিয়ে)
     function getConsonantCoreMetrics(fontSize, fontFamily) {
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       const mMatra = measureCtx.measureText("ক");
       const mBase = measureCtx.measureText("ন");
       const matraTop = -(mMatra.actualBoundingBoxAscent || fontSize * 0.72);
-      const coreTop = Math.round(matraTop - fontSize * 0.04);
+      const coreTop = Math.round(matraTop - fontSize * 0.03);
       const coreBottom = Math.round(mBase.actualBoundingBoxDescent || fontSize * 0.16);
       return { coreTop, coreBottom };
+    }
+
+    function normalizeForMatch(str) {
+      return str.replace(/\s+/g, " ").trim();
+    }
+
+    // মেইন লেখার কোন অংশটুকু হাইলাইট বক্সে দেওয়া হয়েছে তা খুঁজে বের করা
+    function findHighlightRangesInLines(lines, highlightQuery) {
+      const cleanQuery = normalizeForMatch(highlightQuery);
+      if (!cleanQuery || !lines.length) return [];
+
+      const ranges = [];
+      const queryTokens = cleanQuery.split(" ").filter(Boolean);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+
+        let searchFrom = 0;
+        while (searchFrom < line.length) {
+          const idx = line.indexOf(cleanQuery, searchFrom);
+          if (idx === -1) break;
+          ranges.push({ lineIndex: i, start: idx, end: idx + cleanQuery.length });
+          searchFrom = idx + cleanQuery.length;
+        }
+
+        if (queryTokens.length > 1) {
+          for (const tok of queryTokens) {
+            if (tok.length < 2) continue;
+            let tFrom = 0;
+            while (tFrom < line.length) {
+              const idx = line.indexOf(tok, tFrom);
+              if (idx === -1) break;
+              const overlaps = ranges.some(
+                (r) => r.lineIndex === i && !(idx + tok.length <= r.start || idx >= r.end)
+              );
+              if (!overlaps) {
+                ranges.push({ lineIndex: i, start: idx, end: idx + tok.length });
+              }
+              tFrom = idx + tok.length;
+            }
+          }
+        }
+      }
+
+      return ranges;
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -920,10 +1000,10 @@
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-      if (bgImg) {
-        const scale = Math.max(CANVAS_W / bgImg.width, CANVAS_H / bgImg.height);
-        const drawW = bgImg.width * scale;
-        const drawH = bgImg.height * scale;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
+        const drawW = bgImg.naturalWidth * scale;
+        const drawH = bgImg.naturalHeight * scale;
         const dx = (CANVAS_W - drawW) / 2;
         const dy = (CANVAS_H - drawH) / 2;
         ctx.drawImage(bgImg, dx, dy, drawW, drawH);
@@ -962,106 +1042,70 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // হলুদ ব্যাকগ্রাউন্ডযুক্ত টেক্সট বক্স (মেইন টেক্সট বক্সের নিচে, মাঝখানের লাইন mid-এর ঠিক ওপরে)
+      // Main Text (TXT) ও তার ভেতরের নির্ধারিত অংশে হলুদ ব্যাকগ্রাউন্ড (#ffd600)
       const textBoxLeft = left;
       const topPad = 10;
+      const midGap = 0;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const totalUpperHeight = Math.max(0, mid - textBoxTop);
-
-      const rawHltText = hltTextInput.value;
-      const hasHltText = rawHltText.trim().length > 0 && textBoxWidth > 0 && totalUpperHeight > 0;
-
-      let hltSize = parseInt(hltSizeSlider.value, 10) || 38;
-      let hltLines = [];
-      let hltLayout = [];
-      let hltBlockHeight = 0;
-
-      if (hasHltText) {
-        hltLines = wrapLines(rawHltText, textBoxWidth, hltSize, mainFont);
-        const { coreTop, coreBottom } = getConsonantCoreMetrics(hltSize, mainFont);
-        const hltStep = Math.max(hltSize * 1.15, (coreBottom - coreTop) + Math.round(hltSize * 0.25));
-
-        const maxAllowedHltH = Math.max(16, Math.floor(totalUpperHeight * 0.55));
-        while (hltLines.length * hltStep > maxAllowedHltH && hltSize > 16) {
-          hltSize -= 2;
-          hltLines = wrapLines(rawHltText, textBoxWidth, hltSize, mainFont);
-        }
-
-        const metrics = getConsonantCoreMetrics(hltSize, mainFont);
-        const step = Math.max(hltSize * 1.15, (metrics.coreBottom - metrics.coreTop) + Math.round(hltSize * 0.25));
-        hltBlockHeight = hltLines.length * step;
-
-        let curY = mid - hltBlockHeight;
-        measureCtx.font = `normal ${hltSize}px ${mainFont}`;
-
-        for (const line of hltLines) {
-          const lineW = line ? measureCtx.measureText(line).width : 0;
-          const baselineY = curY - metrics.coreTop;
-          const bgTop = baselineY + metrics.coreTop;
-          const bgBottom = baselineY + metrics.coreBottom;
-          hltLayout.push({
-            text: line,
-            width: lineW,
-            baselineY,
-            bgTop,
-            bgH: Math.max(2, bgBottom - bgTop)
-          });
-          curY += step;
-        }
-      }
-
-      // Main Text (TXT): হলুদ হাইলাইট বক্সের ঠিক ওপরে ফিট হবে
-      const hltGap = hasHltText ? 6 : 0;
-      const mainBoxHeight = Math.max(0, totalUpperHeight - hltBlockHeight - hltGap);
+      const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
+      const rawHltQuery = hltTextInput.value;
 
-      if (rawText.trim() && textBoxWidth > 0 && mainBoxHeight > 0) {
+      if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
           rawText,
           textBoxWidth,
-          mainBoxHeight,
+          textBoxHeight,
           mainFont
         );
 
+        const lineHeight = fontSize * LINE_GAP_RATIO;
+        const { coreTop, coreBottom } = getConsonantCoreMetrics(fontSize, mainFont);
+        const hltRanges = findHighlightRangesInLines(lines, rawHltQuery);
+
+        // ১. হাইলাইট অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (ই-কার, ঈ-কার, ঐ-কার ও নিচের উ-কার/চিহ্ন বাদ দিয়ে মূল বডি অনুযায়ী)
+        if (hltRanges.length > 0) {
+          ctx.save();
+          ctx.fillStyle = "#ffd600";
+          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
+
+          for (const r of hltRanges) {
+            const line = lines[r.lineIndex];
+            const prefix = line.slice(0, r.start);
+            const target = line.slice(r.start, r.end);
+            if (!target) continue;
+
+            const startX = textBoxLeft + (prefix ? measureCtx.measureText(prefix).width : 0);
+            const segW = measureCtx.measureText(target).width;
+            const lineTop = textBoxTop + r.lineIndex * lineHeight;
+            const baselineY = lineTop + fontSize * 0.78;
+            const bgTop = baselineY + coreTop;
+            const bgBottom = baselineY + coreBottom;
+
+            ctx.fillRect(
+              Math.floor(startX),
+              Math.round(bgTop),
+              Math.ceil(segW),
+              Math.max(2, Math.round(bgBottom - bgTop))
+            );
+          }
+          ctx.restore();
+        }
+
+        // ২. মেইন টেক্সট (DBL টিক থাকলে ২ লেয়ারে গাঢ়ভাবে রেন্ডার হবে)
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.font = `normal ${fontSize}px ${mainFont}`;
 
-        const lineHeight = fontSize * LINE_GAP_RATIO;
         const layers = doubleLayerChk.checked ? 2 : 1;
-
         for (let layer = 0; layer < layers; layer++) {
           let curY = textBoxTop;
           for (const line of lines) {
             ctx.fillText(line, textBoxLeft, curY);
             curY += lineHeight;
-          }
-        }
-        ctx.restore();
-      }
-
-      // হলুদ ব্যাকগ্রাউন্ড (#ffd600) ও তার ওপর হাইলাইট টেক্সট আঁকা
-      if (hasHltText && hltLayout.length > 0) {
-        ctx.save();
-        for (const item of hltLayout) {
-          if (!item.text) continue;
-          ctx.fillStyle = "#ffd600";
-          ctx.fillRect(textBoxLeft, item.bgTop, Math.min(textBoxWidth, Math.ceil(item.width + 4)), item.bgH);
-        }
-
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "alphabetic";
-        ctx.font = `normal ${hltSize}px ${mainFont}`;
-        const hltLayers = hltDoubleLayerChk.checked ? 2 : 1;
-
-        for (let layer = 0; layer < hltLayers; layer++) {
-          for (const item of hltLayout) {
-            if (!item.text) continue;
-            ctx.fillText(item.text, textBoxLeft, item.baselineY);
           }
         }
         ctx.restore();
@@ -1184,7 +1228,6 @@
       mRightVal.textContent = m.right + " px";
       midLineVal.textContent = m.mid + " px";
       quoteVal.textContent = quoteSlider.value + " px";
-      hltSizeVal.textContent = hltSizeSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
     }
@@ -1196,6 +1239,7 @@
       const img = new Image();
       img.onload = () => {
         bgImg = img;
+        saveBgAsDefault(img);
         URL.revokeObjectURL(url);
         render();
       };
@@ -1205,13 +1249,7 @@
     showMarginsChk.addEventListener("change", render);
     doubleLayerChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
-
     hltTextInput.addEventListener("input", render);
-    hltDoubleLayerChk.addEventListener("change", render);
-    hltSizeSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      render();
-    });
 
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
@@ -1444,6 +1482,7 @@
     });
 
     loadSavedMargins();
+    loadSavedBg();
     syncMarginLabels();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(render);
