@@ -73,14 +73,28 @@
       border-bottom: 1px solid #26263a;
       padding-bottom: 4px;
     }
-    .box-title.collapsible {
+    .box-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #26263a;
+      padding-bottom: 4px;
+    }
+    .box-toggle {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      color: #9aa0c2;
+      text-transform: uppercase;
       cursor: pointer;
       user-select: none;
     }
-    .box-title.collapsible:hover {
+    .box-toggle:hover {
       color: #ffffff;
     }
     .box-body {
@@ -91,7 +105,7 @@
     .box.collapsed .box-body {
       display: none;
     }
-    .box.collapsed .box-title.collapsible {
+    .box.collapsed .box-header {
       border-bottom: none;
       padding-bottom: 0;
     }
@@ -101,10 +115,10 @@
       gap: 4px;
     }
     .chk-row {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
       font-weight: bold;
       color: #e4e4f4;
       cursor: pointer;
@@ -230,15 +244,17 @@
   <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
-      <div class="box-title collapsible" id="marginToggleBtn">
-        <span>Margins & Guides</span>
-        <span id="marginArrow">▸</span>
+      <div class="box-header">
+        <div class="box-toggle" id="marginToggleBtn">
+          <span>Margins & Guides</span>
+          <span id="marginArrow">▸</span>
+        </div>
+        <label class="chk-row" title="Toggle Margin Lines">
+          <input type="checkbox" id="showMarginsChk" checked />
+          <span>MRG</span>
+        </label>
       </div>
       <div class="box-body">
-        <label class="chk-row">
-          <input type="checkbox" id="showMarginsChk" checked />
-          <span>Show Margin Lines (MRG)</span>
-        </label>
         <div class="group">
           <label><span>Top Margin</span><span id="mTopVal">120 px</span></label>
           <input type="range" id="mTopSlider" min="0" max="400" value="120" />
@@ -467,6 +483,7 @@
     let lassoMousePos = null;
 
     let draggingGuide = null;
+    let currentMidLineY = 420;
 
     marginToggleBtn.addEventListener("click", () => {
       const isCollapsed = marginBox.classList.toggle("collapsed");
@@ -680,12 +697,12 @@
 
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
-      const { top, bottom, left, right, mid } = getMargins();
+      const { top, bottom, left, right } = getMargins();
       const hitDist = 18;
       const candidates = [
         { name: "top", d: Math.abs(pos.y - top) },
         { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
-        { name: "mid", d: Math.abs(pos.y - mid) },
+        { name: "mid", d: Math.abs(pos.y - currentMidLineY) },
         { name: "left", d: Math.abs(pos.x - left) },
         { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
       ].filter((c) => c.d <= hitDist);
@@ -797,14 +814,16 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন (mid) কে নিচের মার্জিনের মতো ধরে
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন পর্যন্ত ফিট
       const textBoxLeft = left;
       const topPad = 10;
-      const midPad = 10;
+      const midGap = 8;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const textBoxHeight = Math.max(0, mid - midPad - textBoxTop);
+      const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
+
+      let textBottomEdge = textBoxTop;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
@@ -826,13 +845,27 @@
           ctx.fillText(line, textBoxLeft, curY);
           curY += lineHeight;
         }
+        if (lines.length > 0) {
+          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
+          const lastMetrics = measureCtx.measureText(lines[lines.length - 1]);
+          const lastLineTop = textBoxTop + (lines.length - 1) * lineHeight;
+          const lastAscent = lastMetrics.actualBoundingBoxAscent || fontSize * 0.78;
+          const lastDescent = lastMetrics.actualBoundingBoxDescent || fontSize * 0.22;
+          textBottomEdge = lastLineTop + lastAscent + lastDescent;
+        }
         ctx.restore();
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) এর ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // মাঝখানের লাইন: লেখা থাকলে লেখার ঠিক নিচে (textBottomEdge + midGap) থাকবে
+      const effectiveMid = rawText.trim() && textBoxHeight > 0
+        ? Math.min(CANVAS_H - bottom - 20, Math.round(textBottomEdge + midGap))
+        : mid;
+      currentMidLineY = effectiveMid;
+
+      // Sub Text (SUB-TXT): মাঝখানের লাইনের ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid + 8;
+      const subStartY = effectiveMid + 8;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -904,8 +937,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, mid);
-        ctx.lineTo(CANVAS_W, mid);
+        ctx.moveTo(0, effectiveMid);
+        ctx.lineTo(CANVAS_W, effectiveMid);
         ctx.stroke();
         ctx.restore();
       }
