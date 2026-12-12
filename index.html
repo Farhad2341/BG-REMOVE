@@ -705,6 +705,7 @@
     let canvasTextSelecting = false;
     let canvasSelAnchor = null;
     let canvasSelFocus = null;
+    let activeCanvasSelection = null;
     let pendingSelection = null;
     let targetHighlightIdToRemove = null;
 
@@ -713,6 +714,13 @@
 
     function invalidateMainLayoutCache() {
       cachedLayoutKey = "";
+    }
+
+    function clearActiveCanvasSelection() {
+      canvasTextSelecting = false;
+      canvasSelAnchor = null;
+      canvasSelFocus = null;
+      activeCanvasSelection = null;
     }
 
     function loadSavedBg() {
@@ -1053,10 +1061,9 @@
         ikarRef.actualBoundingBoxAscent !== undefined ? ikarRef.actualBoundingBoxAscent : fontSize * 0.04
       );
       const topRatioOffset = (ikarTipOffset + matraLineOffset) * 0.5;
-      const bodyDescent = Math.max(
-        baseRef.actualBoundingBoxDescent || fontSize * 0.78,
-        ikarRef.actualBoundingBoxDescent || fontSize * 0.78
-      );
+
+      // স্থির বেস-বটম: উ-কার (ু), ঊ-কার (ূ), ঋ-কার (ৃ)-এর কারণে নিচে হাইলাইট বড় হবে না
+      const fixedLineDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
 
       const segments = [];
 
@@ -1079,11 +1086,8 @@
         const x = textBoxLeft + prefixW;
         const lineTop = textBoxTop + i * lineHeight;
 
-        const segMetrics = measureCtx.measureText(segText);
-        const segDescent = segMetrics.actualBoundingBoxDescent || bodyDescent;
-
         const bgTop = Math.round(lineTop + topRatioOffset);
-        const bgBottom = Math.round(lineTop + Math.max(bodyDescent, segDescent));
+        const bgBottom = Math.round(lineTop + fixedLineDescent);
 
         segments.push({
           lineIndex: i,
@@ -1159,6 +1163,7 @@
       });
       others.sort((a, b) => a.start - b.start);
       highlightRanges = others;
+      clearActiveCanvasSelection();
       invalidateMainLayoutCache();
       render();
     }
@@ -1185,6 +1190,7 @@
 
     clearAllHighlightsBtn.addEventListener("click", () => {
       highlightRanges = [];
+      clearActiveCanvasSelection();
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
@@ -1207,8 +1213,7 @@
     });
 
     cancelHighlightBtn.addEventListener("click", () => {
-      canvasSelAnchor = null;
-      canvasSelFocus = null;
+      clearActiveCanvasSelection();
       hideHighlightPopover();
       render();
     });
@@ -1219,7 +1224,10 @@
         e.target !== textInput &&
         e.target !== canvas
       ) {
+        const hadSelection = Boolean(activeCanvasSelection);
+        clearActiveCanvasSelection();
         hideHighlightPopover();
+        if (hadSelection) render();
       }
     });
 
@@ -1571,10 +1579,16 @@
           ctx.restore();
         }
 
-        if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
-          const s = Math.min(canvasSelAnchor, canvasSelFocus);
-          const e = Math.max(canvasSelAnchor, canvasSelFocus);
-          const previewSegs = rangeToLineSegments(s, e, layout);
+        const selRange = activeCanvasSelection ||
+          (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null
+            ? {
+                start: Math.min(canvasSelAnchor, canvasSelFocus),
+                end: Math.max(canvasSelAnchor, canvasSelFocus)
+              }
+            : null);
+
+        if (selRange && selRange.end > selRange.start) {
+          const previewSegs = rangeToLineSegments(selRange.start, selRange.end, layout);
           if (previewSegs.length > 0) {
             ctx.save();
             ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
@@ -1766,6 +1780,7 @@
           end: Math.max(0, Math.min(len, r.end))
         }))
         .filter((r) => r.end > r.start);
+      clearActiveCanvasSelection();
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
@@ -1864,12 +1879,15 @@
 
       const hovered = hitTestGuide(pos);
       if (hovered) {
+        clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingGuide = hovered;
+        render();
         return;
       }
 
       if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+        clearActiveCanvasSelection();
         hideHighlightPopover();
         const idx = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
         if (idx !== null) {
@@ -1884,17 +1902,22 @@
       if (cachedMainLayout) {
         const hitHltId = findHighlightAtCanvasPoint(pos, cachedMainLayout);
         if (hitHltId !== null) {
+          clearActiveCanvasSelection();
           pendingSelection = null;
           targetHighlightIdToRemove = hitHltId;
           showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
             canAdd: false,
             canRemove: true
           });
+          render();
           return;
         }
       }
 
+      const hadSelection = Boolean(activeCanvasSelection);
+      clearActiveCanvasSelection();
       hideHighlightPopover();
+      if (hadSelection) render();
     });
 
     window.addEventListener("mouseup", (e) => {
@@ -1906,18 +1929,21 @@
         const b = canvasSelFocus;
         canvasSelAnchor = null;
         canvasSelFocus = null;
-        render();
 
         if (a !== null && b !== null && Math.abs(b - a) > 0) {
-          pendingSelection = {
-            start: Math.min(a, b),
-            end: Math.max(a, b)
-          };
+          const start = Math.min(a, b);
+          const end = Math.max(a, b);
+          activeCanvasSelection = { start, end };
+          pendingSelection = { start, end };
           targetHighlightIdToRemove = null;
+          render();
           showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
             canAdd: true,
             canRemove: false
           });
+        } else {
+          activeCanvasSelection = null;
+          render();
         }
       }
     });
@@ -1932,9 +1958,7 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        canvasTextSelecting = false;
-        canvasSelAnchor = null;
-        canvasSelFocus = null;
+        clearActiveCanvasSelection();
         hideHighlightPopover();
         render();
       }
