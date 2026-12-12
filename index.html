@@ -25,7 +25,7 @@
       padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
       overflow-y: auto;
     }
     .panel.left {
@@ -43,10 +43,28 @@
       flex-direction: column;
       gap: 8px;
     }
+    .box.tiny {
+      padding: 6px 10px;
+    }
     .group {
       display: flex;
       flex-direction: column;
       gap: 5px;
+    }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #d6d6e8;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chk-row input[type="checkbox"] {
+      accent-color: #4caf50;
+      cursor: pointer;
+      margin: 0;
     }
     label {
       font-size: 12px;
@@ -68,11 +86,14 @@
       padding: 4px 6px;
     }
     textarea {
-      min-height: 74px;
+      min-height: 68px;
       padding: 8px;
       resize: vertical;
       font-family: inherit;
       line-height: 1.4;
+    }
+    textarea.sub-txt {
+      min-height: 50px;
     }
     input[type="range"] {
       width: 100%;
@@ -160,10 +181,22 @@
       </div>
     </div>
 
+    <!-- মার্জিন টিক মার্ক ছোট বক্স -->
+    <div class="box tiny">
+      <label class="chk-row">
+        <input type="checkbox" id="showMarginsChk" checked />
+        <span>MRG</span>
+      </label>
+    </div>
+
     <div class="box">
       <div class="group">
         <label for="textInput">TXT</label>
         <textarea id="textInput"></textarea>
+      </div>
+      <div class="group">
+        <label for="subTextInput">SUB-TXT</label>
+        <textarea id="subTextInput" class="sub-txt"></textarea>
       </div>
     </div>
 
@@ -258,7 +291,9 @@
     const CANVAS_H = 1080;
 
     const bgInput = document.getElementById("bgInput");
+    const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
+    const subTextInput = document.getElementById("subTextInput");
     const fontSelect = document.getElementById("fontSelect");
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
@@ -320,8 +355,7 @@
     let lassoPoints = [];
     let lassoMousePos = null;
 
-    // মার্জিন ড্র্যাগ স্টেট
-    let draggingGuide = null; // 'top' | 'bottom' | 'left' | 'right' | 'mid' | null
+    let draggingGuide = null;
 
     function getMargins() {
       const top = parseInt(mTopSlider.value, 10) || 0;
@@ -380,13 +414,15 @@
       return lines;
     }
 
-    function fitTextInBox(text, boxLeft, boxTop, boxWidth, boxHeight, fontFamily) {
+    function fitTextInBox(text, boxWidth, boxHeight, fontFamily, maxAllowedSize = null) {
       if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
         return { fontSize: 16, lines: [] };
       }
 
       let low = 12;
-      let high = Math.max(16, Math.floor(boxHeight));
+      let high = maxAllowedSize
+        ? Math.max(low, Math.min(Math.floor(boxHeight), maxAllowedSize))
+        : Math.max(16, Math.floor(boxHeight));
       let bestSize = low;
       let bestLines = wrapLines(text, boxWidth, low, fontFamily);
 
@@ -507,6 +543,7 @@
     }
 
     function hitTestGuide(pos) {
+      if (!showMarginsChk.checked) return null;
       const { top, bottom, left, right, mid } = getMargins();
       const hitDist = 14;
       const candidates = [
@@ -609,17 +646,20 @@
       const { left, right, top, bottom, mid } = getMargins();
       const selectedFont = fontSelect.value;
 
-      // ( " ) চিহ্ন: উপরের মার্জিনের উপরে এবং বাম মার্জিনের সাথে লেগে থাকবে
+      // ( " ) চিহ্ন: পিক্সেল-একুরেট বাউন্ডিং বক্স দিয়ে ঠিক (left, top)-এ বাম ও উপরের মার্জিনের সাথে লেগে থাকবে এবং এখান থেকেই বড়-ছোট হবে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
-      ctx.textBaseline = "bottom";
+      ctx.textBaseline = "alphabetic";
       ctx.font = `normal ${quoteSize}px ${selectedFont}`;
-      ctx.fillText('"', left, top);
+      const qMetrics = ctx.measureText('"');
+      const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
+      const qAscent = qMetrics.actualBoundingBoxAscent || quoteSize * 0.7;
+      ctx.fillText('"', left + qLeftOffset, top + qAscent);
       ctx.restore();
 
-      // টেক্সট বক্স: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর, বাম অ্যালাইন, কালো রঙ, রেগুলার ওয়েট
+      // প্রধান টেক্সট: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর
       const textBoxLeft = left;
       const textBoxTop = top;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
@@ -629,8 +669,6 @@
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
           rawText,
-          textBoxLeft,
-          textBoxTop,
           textBoxWidth,
           textBoxHeight,
           selectedFont
@@ -655,23 +693,60 @@
         ctx.restore();
       }
 
-      // চারদিকে ৪টা মার্জিন ও মাঝের লাইন — কালো রঙ
-      ctx.save();
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, top);
-      ctx.lineTo(CANVAS_W, top);
-      ctx.moveTo(0, CANVAS_H - bottom);
-      ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
-      ctx.moveTo(left, 0);
-      ctx.lineTo(left, CANVAS_H);
-      ctx.moveTo(CANVAS_W - right, 0);
-      ctx.lineTo(CANVAS_W - right, CANVAS_H);
-      ctx.moveTo(0, mid);
-      ctx.lineTo(CANVAS_W, mid);
-      ctx.stroke();
-      ctx.restore();
+      // মাঝের লাইনের নিচে এবং বাম পাশের মার্জিন ধরে সাব-টেক্সট
+      const rawSubText = subTextInput.value;
+      const subBoxLeft = left;
+      const subBoxTop = mid + 8;
+      const subBoxWidth = Math.max(0, CANVAS_W - left - right);
+      const subBoxHeight = Math.max(0, CANVAS_H - bottom - subBoxTop);
+
+      if (rawSubText.trim() && subBoxWidth > 0 && subBoxHeight > 0) {
+        const { fontSize, lines } = fitTextInBox(
+          rawSubText,
+          subBoxWidth,
+          subBoxHeight,
+          selectedFont,
+          36
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(subBoxLeft, subBoxTop, subBoxWidth, subBoxHeight);
+        ctx.clip();
+
+        ctx.fillStyle = "#000000";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.font = `normal ${fontSize}px ${selectedFont}`;
+
+        const lineHeight = fontSize * 1.25;
+        let curY = subBoxTop;
+        for (const line of lines) {
+          ctx.fillText(line, subBoxLeft, curY);
+          curY += lineHeight;
+        }
+        ctx.restore();
+      }
+
+      // টিক মার্ক অন থাকলে সকল মার্জিন ও মাঝের লাইন কালো রঙে দেখা যাবে
+      if (showMarginsChk.checked) {
+        ctx.save();
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, top);
+        ctx.lineTo(CANVAS_W, top);
+        ctx.moveTo(0, CANVAS_H - bottom);
+        ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
+        ctx.moveTo(left, 0);
+        ctx.lineTo(left, CANVAS_H);
+        ctx.moveTo(CANVAS_W - right, 0);
+        ctx.lineTo(CANVAS_W - right, CANVAS_H);
+        ctx.moveTo(0, mid);
+        ctx.lineTo(CANVAS_W, mid);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (lassoActive && lassoPoints.length > 0) {
         ctx.save();
@@ -724,7 +799,9 @@
       img.src = url;
     });
 
+    showMarginsChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
+    subTextInput.addEventListener("input", render);
     fontSelect.addEventListener("change", render);
     quoteSlider.addEventListener("input", () => {
       syncMarginLabels();
@@ -741,23 +818,17 @@
     canvas.addEventListener("mousemove", (e) => {
       const pos = getCanvasCoords(e);
 
-      // মার্জিন বা মাঝের লাইন ড্র্যাগ চললে
       if (draggingGuide) {
         if (draggingGuide === "top") {
-          const val = Math.max(0, Math.min(400, Math.round(pos.y)));
-          mTopSlider.value = val;
+          mTopSlider.value = Math.max(0, Math.min(400, Math.round(pos.y)));
         } else if (draggingGuide === "bottom") {
-          const val = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
-          mBottomSlider.value = val;
+          mBottomSlider.value = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
         } else if (draggingGuide === "left") {
-          const val = Math.max(0, Math.min(350, Math.round(pos.x)));
-          mLeftSlider.value = val;
+          mLeftSlider.value = Math.max(0, Math.min(350, Math.round(pos.x)));
         } else if (draggingGuide === "right") {
-          const val = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
-          mRightSlider.value = val;
+          mRightSlider.value = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
         } else if (draggingGuide === "mid") {
-          const val = Math.max(120, Math.min(900, Math.round(pos.y)));
-          midLineSlider.value = val;
+          midLineSlider.value = Math.max(120, Math.min(900, Math.round(pos.y)));
         }
         syncMarginLabels();
         render();
