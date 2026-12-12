@@ -229,10 +229,10 @@
 
   <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
   <div class="panel left">
-    <div class="box" id="marginBox">
+    <div class="box collapsed" id="marginBox">
       <div class="box-title collapsible" id="marginToggleBtn">
         <span>Margins & Guides</span>
-        <span id="marginArrow">▾</span>
+        <span id="marginArrow">▸</span>
       </div>
       <div class="box-body">
         <label class="chk-row">
@@ -299,10 +299,6 @@
           <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
           <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
         </select>
-      </div>
-      <div class="group">
-        <label><span>Main Text Size (TXT-SZ)</span><span id="txtSizeVal">48 px</span></label>
-        <input type="range" id="txtSizeSlider" min="14" max="160" value="48" />
       </div>
     </div>
 
@@ -401,8 +397,6 @@
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
-    const txtSizeSlider = document.getElementById("txtSizeSlider");
-    const txtSizeVal = document.getElementById("txtSizeVal");
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
     const subSizeVal = document.getElementById("subSizeVal");
@@ -535,9 +529,9 @@
       return lines;
     }
 
-    function computeMainTextLayout(text, boxWidth, boxHeight, fontFamily, desiredSize) {
+    function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
       if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
-        return { fontSize: desiredSize, lines: [], maxFittingSize: desiredSize };
+        return { fontSize: 16, lines: [] };
       }
 
       const safeWidth = Math.max(10, boxWidth - 4);
@@ -545,7 +539,8 @@
 
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight));
-      let maxFittingSize = low;
+      let bestSize = low;
+      let bestLines = wrapLines(text, safeWidth, low, fontFamily);
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
@@ -563,16 +558,15 @@
         }
 
         if (fitsWidth && totalHeight <= safeHeight) {
-          maxFittingSize = midSize;
+          bestSize = midSize;
+          bestLines = lines;
           low = midSize + 1;
         } else {
           high = midSize - 1;
         }
       }
 
-      const chosenSize = Math.min(desiredSize, maxFittingSize);
-      const lines = wrapLines(text, safeWidth, chosenSize, fontFamily);
-      return { fontSize: chosenSize, lines, maxFittingSize };
+      return { fontSize: bestSize, lines: bestLines };
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -789,32 +783,33 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // Quote (" ): নির্বাচিত Q-FNT এর আসল কোটেশনমার্ক গ্লিফ সরাসরি আঁকা হবে, উপরের মার্জিনের ঠিক ওপরে
+      // Quote (" ): আগের আচরণ (alphabetic, top - qDescent) ও নির্বাচিত Q-FNT এর গ্লিফ
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
-      ctx.textBaseline = "bottom";
-      ctx.font = `${quoteSize}px ${quoteFont}`;
-      ctx.fillText('"', left, top);
+      ctx.textBaseline = "alphabetic";
+      ctx.font = `normal ${quoteSize}px ${quoteFont}, "Hind Siliguri", sans-serif`;
+      const qMetrics = ctx.measureText('"');
+      const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
+      const qDescent = qMetrics.actualBoundingBoxDescent || 0;
+      ctx.fillText('"', left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে, TXT-SZ ও বক্স ফিট অনুযায়ী
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে, বক্স অনুযায়ী অটো-ফিট
       const textBoxLeft = left;
       const topPad = 10;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - textBoxTop);
       const rawText = textInput.value;
-      const desiredTxtSize = parseInt(txtSizeSlider.value, 10) || 48;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
-        const { fontSize, lines } = computeMainTextLayout(
+        const { fontSize, lines } = fitTextInBox(
           rawText,
           textBoxWidth,
           textBoxHeight,
-          mainFont,
-          desiredTxtSize
+          mainFont
         );
 
         ctx.save();
@@ -857,7 +852,6 @@
             const advanceW = measureCtx.measureText(item.text).width;
             if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
 
-            // কার-চিহ্ন (ই-কার, ঈ-কার, রেফ ইত্যাদি) দিলে যেন বক্সের উচ্চতা না বাড়ে, তাই স্থির ফন্ট সাইজ ভিত্তিক উচ্চতা
             const baseGlyphH = Math.round(item.size * 1.02);
             const baseAscent = Math.round(item.size * 0.8);
 
@@ -950,7 +944,6 @@
       mRightVal.textContent = m.right + " px";
       midLineVal.textContent = m.mid + " px";
       quoteVal.textContent = quoteSlider.value + " px";
-      txtSizeVal.textContent = txtSizeSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
     }
@@ -970,10 +963,6 @@
 
     showMarginsChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
-    txtSizeSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      render();
-    });
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
     subSizeSlider.addEventListener("input", () => {
