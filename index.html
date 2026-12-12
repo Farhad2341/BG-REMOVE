@@ -465,8 +465,8 @@
         <input type="file" id="logoInput" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Size (L-SZ)</span><span id="logoSizeVal">250 px</span></label>
-        <input type="range" id="logoSizeSlider" min="24" max="360" value="250" />
+        <label><span>Logo Size (L-SZ)</span><span id="logoSizeVal">96 px</span></label>
+        <input type="range" id="logoSizeSlider" min="24" max="280" value="96" />
       </div>
     </div>
 
@@ -506,7 +506,7 @@
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
     const SUB_MID_GAP = 14;
-    const LOGO_TOP_OFFSET = 14;
+    const LOGO_TOP_OFFSET = 18;
     const BANGLA_QUOTE = "“";
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
@@ -529,49 +529,6 @@
       const img = new Image();
       img.src = c.toDataURL("image/png");
       return img;
-    }
-
-    function createHighlightTexturePattern() {
-      const tile = document.createElement("canvas");
-      tile.width = 16;
-      tile.height = 16;
-      const tCtx = tile.getContext("2d");
-
-      tCtx.fillStyle = "#ffd600";
-      tCtx.fillRect(0, 0, 16, 16);
-
-      // সূক্ষ্ম টেক্সচার বুনন (Canvas / Grain / Relief)
-      tCtx.strokeStyle = "rgba(165, 115, 0, 0.22)";
-      tCtx.lineWidth = 1;
-      for (let x = 0; x < 16; x += 4) {
-        tCtx.beginPath();
-        tCtx.moveTo(x + 0.5, 0);
-        tCtx.lineTo(x + 0.5, 16);
-        tCtx.stroke();
-      }
-      for (let y = 0; y < 16; y += 4) {
-        tCtx.beginPath();
-        tCtx.moveTo(0, y + 0.5);
-        tCtx.lineTo(16, y + 0.5);
-        tCtx.stroke();
-      }
-
-      // হালকা বাম্প/গ্রেইন ডট
-      const dots = [
-        [2, 2, "rgba(255, 250, 175, 0.35)"],
-        [6, 3, "rgba(130, 85, 0, 0.18)"],
-        [10, 2, "rgba(255, 250, 175, 0.28)"],
-        [14, 6, "rgba(130, 85, 0, 0.20)"],
-        [3, 10, "rgba(255, 250, 175, 0.30)"],
-        [11, 11, "rgba(130, 85, 0, 0.18)"],
-        [7, 14, "rgba(255, 250, 175, 0.25)"]
-      ];
-      for (const [dx, dy, col] of dots) {
-        tCtx.fillStyle = col;
-        tCtx.fillRect(dx, dy, 1.5, 1.5);
-      }
-
-      return ctx.createPattern(tile, "repeat");
     }
 
     const marginBox = document.getElementById("marginBox");
@@ -637,8 +594,6 @@
     const ctx = canvas.getContext("2d");
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
-
-    const highlightTexturePattern = createHighlightTexturePattern();
 
     const origCanvas = document.createElement("canvas");
     origCanvas.width = CANVAS_W;
@@ -1489,31 +1444,22 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // লোগো: বাম ও ডান মার্জিনের মাঝে এবং উপরের মার্জিনের কিছুটা ওপরে; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
+      // লোগো: ডান মার্জিনকে ধরে এবং উপরের মার্জিনের কিছুটা ওপরে থাকবে
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-        const desiredSize = parseInt(logoSizeSlider.value, 10) || 250;
-        const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
-        const availTopH = Math.max(8, maxBottomY);
-        const availHorizW = Math.max(8, CANVAS_W - left - right);
-
+        const logoSize = parseInt(logoSizeSlider.value, 10) || 96;
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        let logoW = desiredSize;
-        let logoH = desiredSize;
+        let logoW = logoSize;
+        let logoH = logoSize;
         if (aspect >= 1) {
-          logoW = desiredSize;
-          logoH = Math.max(8, Math.round(desiredSize / aspect));
+          logoW = logoSize;
+          logoH = Math.max(8, Math.round(logoSize / aspect));
         } else {
-          logoH = desiredSize;
-          logoW = Math.max(8, Math.round(desiredSize * aspect));
+          logoH = logoSize;
+          logoW = Math.max(8, Math.round(logoSize * aspect));
         }
-
-        const fitScale = Math.min(1, availTopH / logoH, availHorizW / logoW);
-        logoW = Math.max(8, Math.round(logoW * fitScale));
-        logoH = Math.max(8, Math.round(logoH * fitScale));
-
         const rightMarginX = CANVAS_W - right;
-        const logoX = Math.max(left, rightMarginX - logoW);
-        const logoY = Math.max(0, maxBottomY - logoH);
+        const logoX = rightMarginX - logoW;
+        const logoY = Math.max(0, top - logoH - LOGO_TOP_OFFSET);
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -1547,21 +1493,9 @@
           if (!segs.length) continue;
 
           ctx.save();
-          ctx.fillStyle = highlightTexturePattern || "#ffd600";
+          ctx.fillStyle = "#ffd600";
           for (const seg of segs) {
             ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-            ctx.strokeStyle = "rgba(255, 252, 190, 0.45)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(seg.bgLeft, seg.bgTop + 0.5);
-            ctx.lineTo(seg.bgLeft + seg.bgWidth, seg.bgTop + 0.5);
-            ctx.stroke();
-
-            ctx.strokeStyle = "rgba(125, 80, 0, 0.35)";
-            ctx.beginPath();
-            ctx.moveTo(seg.bgLeft, seg.bgTop + seg.bgHeight - 0.5);
-            ctx.lineTo(seg.bgLeft + seg.bgWidth, seg.bgTop + seg.bgHeight - 0.5);
-            ctx.stroke();
           }
           ctx.restore();
         }
