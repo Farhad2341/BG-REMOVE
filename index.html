@@ -278,7 +278,7 @@
       </div>
       <div class="group">
         <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">72 px</span></label>
-        <input type="range" id="quoteSlider" min="16" max="240" value="72" />
+        <input type="range" id="quoteSlider" min="16" max="520" value="72" />
       </div>
     </div>
 
@@ -681,7 +681,7 @@
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
       const { top, bottom, left, right, mid } = getMargins();
-      const hitDist = 14;
+      const hitDist = 18;
       const candidates = [
         { name: "top", d: Math.abs(pos.y - top) },
         { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
@@ -797,15 +797,14 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে (topPad), লাইনের নিচে বাড়তি ফাঁক ছাড়া
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন (mid) কে নিচের মার্জিনের মতো ধরে
       const textBoxLeft = left;
       const topPad = 10;
+      const midPad = 10;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const textBoxHeight = Math.max(0, mid - textBoxTop);
+      const textBoxHeight = Math.max(0, mid - midPad - textBoxTop);
       const rawText = textInput.value;
-
-      let lastTextBottomY = textBoxTop;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
@@ -827,21 +826,13 @@
           ctx.fillText(line, textBoxLeft, curY);
           curY += lineHeight;
         }
-        if (lines.length > 0) {
-          lastTextBottomY = textBoxTop + lines.length * lineHeight;
-        }
         ctx.restore();
       }
 
-      // মাঝখানের লাইন (mid): লেখা থাকলে লেখার নিচের প্রান্তের ঠিক কাছাকাছি (উপরের topPad এর মতো সামান্য দূরত্বে)
-      const effectiveMid = rawText.trim() && textBoxHeight > 0
-        ? Math.min(mid, Math.round(lastTextBottomY + topPad))
-        : mid;
-
-      // Sub Text (SUB-TXT): মাঝখানের লাইনের ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) এর ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = effectiveMid + 8;
+      const subStartY = mid + 8;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -913,8 +904,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, effectiveMid);
-        ctx.lineTo(CANVAS_W, effectiveMid);
+        ctx.moveTo(0, mid);
+        ctx.lineTo(CANVAS_W, mid);
         ctx.stroke();
         ctx.restore();
       }
