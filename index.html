@@ -182,11 +182,24 @@
       cursor: pointer;
       color: #fff;
       font-size: 12px;
-      transition: opacity 0.2s;
+      transition: opacity 0.2s, background 0.2s;
     }
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+    .btn-default {
+      background: #2e7d32;
+      color: #fff;
+    }
+    .btn-default.saved {
+      background: #4caf50;
+    }
+    .btn-reset {
+      flex: 0 0 auto;
+      background: #2b2b40;
+      border: 1px solid #444466;
+      color: #d6d6e8;
     }
     .btn-tool {
       background: #2b2b40;
@@ -274,6 +287,10 @@
         <div class="group">
           <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
           <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+        </div>
+        <div class="row">
+          <button type="button" class="btn-default" id="makeDefaultMarginBtn">Make Default</button>
+          <button type="button" class="btn-reset" id="resetDefaultMarginBtn" title="Reset to initial default">Reset</button>
         </div>
       </div>
     </div>
@@ -413,10 +430,21 @@
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
     const BANGLA_QUOTE = "“";
+    const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
+
+    const INITIAL_MARGINS = {
+      top: 120,
+      bottom: 80,
+      left: 55,
+      right: 110,
+      mid: 420
+    };
 
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
     const marginArrow = document.getElementById("marginArrow");
+    const makeDefaultMarginBtn = document.getElementById("makeDefaultMarginBtn");
+    const resetDefaultMarginBtn = document.getElementById("resetDefaultMarginBtn");
 
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
@@ -495,6 +523,59 @@
 
     let draggingGuide = null;
 
+    function applyMarginValuesToSliders(m) {
+      mTopSlider.value = m.top;
+      mBottomSlider.value = m.bottom;
+      mLeftSlider.value = m.left;
+      mRightSlider.value = m.right;
+      midLineSlider.value = m.mid;
+    }
+
+    function loadSavedMargins() {
+      try {
+        const raw = localStorage.getItem(MARGIN_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        applyMarginValuesToSliders({
+          top: Number.isFinite(parsed.top) ? parsed.top : INITIAL_MARGINS.top,
+          bottom: Number.isFinite(parsed.bottom) ? parsed.bottom : INITIAL_MARGINS.bottom,
+          left: Number.isFinite(parsed.left) ? parsed.left : INITIAL_MARGINS.left,
+          right: Number.isFinite(parsed.right) ? parsed.right : INITIAL_MARGINS.right,
+          mid: Number.isFinite(parsed.mid) ? parsed.mid : INITIAL_MARGINS.mid
+        });
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    let defaultBtnTimer = null;
+    makeDefaultMarginBtn.addEventListener("click", () => {
+      const current = getMargins();
+      try {
+        localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(current));
+      } catch (e) {
+        // ignore storage errors
+      }
+      makeDefaultMarginBtn.textContent = "Default Saved!";
+      makeDefaultMarginBtn.classList.add("saved");
+      if (defaultBtnTimer) clearTimeout(defaultBtnTimer);
+      defaultBtnTimer = setTimeout(() => {
+        makeDefaultMarginBtn.textContent = "Make Default";
+        makeDefaultMarginBtn.classList.remove("saved");
+      }, 1400);
+    });
+
+    resetDefaultMarginBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(MARGIN_STORAGE_KEY);
+      } catch (e) {
+        // ignore storage errors
+      }
+      applyMarginValuesToSliders(INITIAL_MARGINS);
+      syncMarginLabels();
+      render();
+    });
+
     marginToggleBtn.addEventListener("click", () => {
       const isCollapsed = marginBox.classList.toggle("collapsed");
       marginArrow.textContent = isCollapsed ? "▸" : "▾";
@@ -562,25 +643,34 @@
       return lines;
     }
 
+    function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
+      if (!lines.length) return 0;
+      const lineHeight = fontSize * LINE_GAP_RATIO;
+      const lastIndex = lines.length - 1;
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
+      const lastText = lines[lastIndex] || "আ";
+      const metrics = measureCtx.measureText(lastText);
+      const glyphBottom = metrics.actualBoundingBoxDescent || fontSize * 0.22;
+      return lastIndex * lineHeight + fontSize * 0.78 + glyphBottom;
+    }
+
     function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
-      if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
+      if (!text.trim() || boxWidth <= 8 || boxHeight <= 4) {
         return { fontSize: 16, lines: [] };
       }
 
-      const safeWidth = Math.max(10, boxWidth - 4);
-      const safeHeight = Math.max(10, boxHeight);
+      const safeWidth = Math.max(8, boxWidth - 2);
+      const safeHeight = Math.max(4, boxHeight);
 
       let low = 10;
-      let high = Math.max(16, Math.floor(safeHeight));
+      let high = Math.max(16, Math.floor(safeHeight * 1.15));
       let bestSize = low;
       let bestLines = wrapLines(text, safeWidth, low, fontFamily);
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
         const lines = wrapLines(text, safeWidth, midSize, fontFamily);
-        const lineHeight = midSize * LINE_GAP_RATIO;
-        const lastLineOffset = lines.length > 0 ? (lines.length - 1) * lineHeight : 0;
-        const totalHeight = lastLineOffset + midSize * 1.02;
+        const totalHeight = getLastLineGlyphBottom(lines, midSize, fontFamily);
 
         let fitsWidth = true;
         measureCtx.font = `normal ${midSize}px ${fontFamily}`;
@@ -830,10 +920,10 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): মাঝখানের লাইন (mid) নিচের লাইনের খুব কাছাকাছি যেতে পারবে, তারপর সাইজ চেঞ্জ হবে
+      // Main Text (TXT): মাঝখানের লাইন (mid) নিচের লাইনের একদম কাছাকাছি যেতে পারবে, তারপর সাইজ চেঞ্জ হবে
       const textBoxLeft = left;
       const topPad = 10;
-      const midGap = 2;
+      const midGap = 0;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
@@ -1228,6 +1318,7 @@
       img.src = imgUrl;
     });
 
+    loadSavedMargins();
     syncMarginLabels();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(render);
