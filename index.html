@@ -340,7 +340,7 @@
         </div>
         <div class="group">
           <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
-          <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+          <input type="range" id="midLineSlider" min="80" max="980" value="420" />
         </div>
         <div class="row">
           <button type="button" class="btn-default" id="makeDefaultMarginBtn">Make Default</button>
@@ -725,12 +725,7 @@
       const bottom = parseInt(mBottomSlider.value, 10) || 0;
       const left = parseInt(mLeftSlider.value, 10) || 0;
       const right = parseInt(mRightSlider.value, 10) || 0;
-
-      const minMid = Math.min(CANVAS_H - 40, top + 20);
-      const maxMid = Math.max(minMid + 20, CANVAS_H - bottom - 30);
-      let mid = parseInt(midLineSlider.value, 10) || 420;
-      if (mid < minMid) mid = minMid;
-      if (mid > maxMid) mid = maxMid;
+      const mid = parseInt(midLineSlider.value, 10) || 420;
 
       return { top, bottom, left, right, mid };
     }
@@ -908,17 +903,28 @@
     }
 
     // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া:
-    // ওপরের সীমা মাত্রাগুলোর অর্ধেক পর্যন্ত এবং নিচের সীমা অক্ষরের নিচের সীমান্ত বরাবর থাকবে
+    // ওপরের সীমা ই-কার (ি) ও ঈ-কার (ী)-এর মাথার অর্ধেক পর্যন্ত এবং নিচের সীমা অক্ষরের নিচের সীমান্ত বরাবর থাকবে
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
 
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       measureCtx.textBaseline = "top";
-      // বাংলা মাত্রাযুক্ত ও মাত্রাহীন অক্ষর দিয়ে গ্লিফের ওপর-নিচ মেপে নেওয়া
-      const refMetrics = measureCtx.measureText("কখগঘআঈউ");
-      const matraAscent = refMetrics.actualBoundingBoxAscent || fontSize * 0.22;
-      const bodyDescent = refMetrics.actualBoundingBoxDescent || fontSize * 0.78;
+
+      // ফন্টের মাত্রার ওপরে ই-কার/ঈ-কারের চূড়া ও নিচের অক্ষর-সীমান্ত মেপে নেওয়া
+      const baseRef = measureCtx.measureText("কখগঘ");
+      const ikarRef = measureCtx.measureText("কি কী");
+      const matraLineOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
+      const ikarTipOffset = Math.min(
+        matraLineOffset,
+        ikarRef.actualBoundingBoxAscent !== undefined ? ikarRef.actualBoundingBoxAscent : fontSize * 0.04
+      );
+      // ই-কার / ঈ-কারের মাথার অর্ধেক পর্যন্ত
+      const topRatioOffset = (ikarTipOffset + matraLineOffset) * 0.5;
+      const bodyDescent = Math.max(
+        baseRef.actualBoundingBoxDescent || fontSize * 0.78,
+        ikarRef.actualBoundingBoxDescent || fontSize * 0.78
+      );
 
       const segments = [];
 
@@ -942,12 +948,9 @@
         const lineTop = textBoxTop + i * lineHeight;
 
         const segMetrics = measureCtx.measureText(segText);
-        const segAscent = segMetrics.actualBoundingBoxAscent || matraAscent;
         const segDescent = segMetrics.actualBoundingBoxDescent || bodyDescent;
 
-        // ওপরের দিক: মাত্রাগুলোর অর্ধেক পর্যন্ত উঠবে (যতটুকু মাত্রার উচ্চতা তার অর্ধেক)
-        const bgTop = Math.round(lineTop + segAscent * 0.5);
-        // নিচের দিক: অক্ষরের সীমান্ত বরাবর থাকবে
+        const bgTop = Math.round(lineTop + topRatioOffset);
         const bgBottom = Math.round(lineTop + Math.max(bodyDescent, segDescent));
 
         segments.push({
@@ -1437,8 +1440,7 @@
         }
         ctx.restore();
 
-        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড:
-        // ওপরের অংশ মাত্রাগুলোর অর্ধেক পর্যন্ত এবং নিচের অংশ অক্ষরের সীমান্ত বরাবর
+        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
@@ -1662,7 +1664,7 @@
         } else if (draggingGuide === "right") {
           mRightSlider.value = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
         } else if (draggingGuide === "mid") {
-          midLineSlider.value = Math.max(120, Math.min(900, Math.round(pos.y)));
+          midLineSlider.value = Math.max(80, Math.min(980, Math.round(pos.y)));
         }
         syncMarginLabels();
         render();
