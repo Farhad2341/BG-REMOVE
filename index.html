@@ -465,8 +465,8 @@
         <input type="file" id="logo2Input" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Scale</span><span id="logo2ScaleVal">100%</span></label>
-        <input type="range" id="logo2ScaleSlider" min="100" max="300" value="100" />
+        <label><span>Logo Scale</span><span id="logo2ScaleVal">50%</span></label>
+        <input type="range" id="logo2ScaleSlider" min="10" max="300" value="50" />
       </div>
     </div>
 
@@ -687,6 +687,10 @@
     bgImg.onload = () => render();
 
     let logo2Img = null;
+    let logoCustomPos = null; // { x, y } when dragged by user
+    let currentLogoRect = null; // { x, y, w, h } in canvas coords
+    let draggingLogo = false;
+    let logoDragOffset = { x: 0, y: 0 };
 
     let model = null;
     let processor = null;
@@ -1308,6 +1312,16 @@
       return null;
     }
 
+    function hitTestLogo(pos) {
+      if (!currentLogoRect) return false;
+      return (
+        pos.x >= currentLogoRect.x &&
+        pos.x <= currentLogoRect.x + currentLogoRect.w &&
+        pos.y >= currentLogoRect.y &&
+        pos.y <= currentLogoRect.y + currentLogoRect.h
+      );
+    }
+
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
       const paragraphs = text.replace(/\r\n/g, "\n").split("\n").filter((p) => p.trim() !== "");
       if (!paragraphs.length) return [];
@@ -1522,18 +1536,28 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // নতুন লোগো (LOGO 2): পুরো ক্যানভাসের স্কেল ও অনুপাত ধরে সাইজ হিসাব হবে; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
+      // নতুন লোগো (LOGO 2): পুরো ক্যানভাসের স্কেল ও অনুপাত ধরে সাইজ হিসাব হবে; টেনে ডান-বাম বা উপর-নিচে সরানো যাবে
+      currentLogoRect = null;
       if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
-        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 100) / 100;
-        const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
+        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 50) / 100;
         const canvasFitScale = Math.min(CANVAS_W / logo2Img.naturalWidth, CANVAS_H / logo2Img.naturalHeight);
 
-        let logoW = Math.max(8, Math.round(logo2Img.naturalWidth * canvasFitScale * scaleMult));
-        let logoH = Math.max(8, Math.round(logo2Img.naturalHeight * canvasFitScale * scaleMult));
+        const logoW = Math.max(8, Math.round(logo2Img.naturalWidth * canvasFitScale * scaleMult));
+        const logoH = Math.max(8, Math.round(logo2Img.naturalHeight * canvasFitScale * scaleMult));
 
-        const rightMarginX = CANVAS_W - right;
-        const logoX = Math.max(left, rightMarginX - logoW);
-        const logoY = Math.max(0, maxBottomY - logoH);
+        let logoX;
+        let logoY;
+        if (logoCustomPos) {
+          logoX = Math.max(0, Math.min(CANVAS_W - logoW, Math.round(logoCustomPos.x)));
+          logoY = Math.max(0, Math.min(CANVAS_H - logoH, Math.round(logoCustomPos.y)));
+        } else {
+          const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
+          const rightMarginX = CANVAS_W - right;
+          logoX = Math.max(left, rightMarginX - logoW);
+          logoY = Math.max(0, maxBottomY - logoH);
+        }
+
+        currentLogoRect = { x: logoX, y: logoY, w: logoW, h: logoH };
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -1753,6 +1777,7 @@
       const img = new Image();
       img.onload = () => {
         logo2Img = img;
+        logoCustomPos = null;
         URL.revokeObjectURL(url);
         render();
       };
@@ -1812,6 +1837,18 @@
     canvas.addEventListener("mousemove", (e) => {
       const pos = getCanvasCoords(e);
 
+      if (draggingLogo && currentLogoRect) {
+        const nextX = pos.x - logoDragOffset.x;
+        const nextY = pos.y - logoDragOffset.y;
+        logoCustomPos = {
+          x: Math.max(0, Math.min(CANVAS_W - currentLogoRect.w, nextX)),
+          y: Math.max(0, Math.min(CANVAS_H - currentLogoRect.h, nextY))
+        };
+        canvas.style.cursor = "grabbing";
+        render();
+        return;
+      }
+
       if (draggingGuide) {
         if (draggingGuide === "top") {
           mTopSlider.value = Math.max(0, Math.min(400, Math.round(pos.y)));
@@ -1847,6 +1884,8 @@
         canvas.style.cursor = "ns-resize";
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
+      } else if (hitTestLogo(pos)) {
+        canvas.style.cursor = "grab";
       } else if (
         cachedMainLayout &&
         (isPointOverMainText(pos, cachedMainLayout) ||
@@ -1877,6 +1916,19 @@
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingGuide = hovered;
+        render();
+        return;
+      }
+
+      if (hitTestLogo(pos) && currentLogoRect) {
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        draggingLogo = true;
+        logoDragOffset = {
+          x: pos.x - currentLogoRect.x,
+          y: pos.y - currentLogoRect.y
+        };
+        canvas.style.cursor = "grabbing";
         render();
         return;
       }
@@ -1916,6 +1968,10 @@
     });
 
     window.addEventListener("mouseup", (e) => {
+      if (draggingLogo) {
+        draggingLogo = false;
+        canvas.style.cursor = "default";
+      }
       draggingGuide = null;
 
       if (canvasTextSelecting) {
