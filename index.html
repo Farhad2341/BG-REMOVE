@@ -149,13 +149,14 @@
       padding: 4px 6px;
     }
     textarea {
-      min-height: 62px;
+      min-height: 76px;
       padding: 8px;
       resize: vertical;
       font-family: inherit;
       line-height: 1.35;
+      cursor: text;
     }
-    textarea.sub-txt, textarea.hlt-txt {
+    textarea.sub-txt {
       min-height: 48px;
     }
     input[type="range"] {
@@ -217,6 +218,17 @@
       background: #00acc1;
       color: #111;
     }
+    .btn-clear-hlt {
+      padding: 2px 7px;
+      font-size: 10px;
+      background: #2b2b40;
+      border: 1px solid #444466;
+      color: #ffd600;
+      flex: 0 0 auto;
+    }
+    .btn-clear-hlt:hover {
+      background: #3a3a54;
+    }
     .preview-area {
       flex: 1;
       display: flex;
@@ -225,6 +237,7 @@
       padding: 20px;
       background: #0d0d14;
       overflow: hidden;
+      position: relative;
     }
     .checkerboard {
       background-image:
@@ -250,11 +263,52 @@
     canvas.lasso-active {
       cursor: crosshair;
     }
+    .highlight-popover {
+      position: fixed;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #1f1f30;
+      border: 1px solid #ffd600;
+      border-radius: 7px;
+      padding: 5px 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    }
+    .highlight-popover.visible {
+      display: flex;
+    }
+    .pop-btn-yes {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      font-size: 11px;
+      background: #ffd600;
+      color: #111111;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+    .pop-btn-remove {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      font-size: 11px;
+      background: #d32f2f;
+      color: #ffffff;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+    .pop-btn-cancel {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #2f2f46;
+      color: #e4e4f4;
+      border-radius: 5px;
+    }
   </style>
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট অংশ ও সাব-টেক্সট -->
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -325,6 +379,7 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Main Text</span>
+        <button type="button" class="btn-clear-hlt" id="clearAllHighlightsBtn" title="Clear all yellow highlights">Clear HLT</button>
         <label class="chk-row" title="Double Layer (Stack Text Layer for Darker Look)">
           <input type="checkbox" id="doubleLayerChk" checked />
           <span>DBL</span>
@@ -332,7 +387,7 @@
       </div>
       <div class="group">
         <label for="textInput">Text Content</label>
-        <textarea id="textInput"></textarea>
+        <textarea id="textInput" placeholder="এখানে লেখা দিন এবং মাউস দিয়ে সিলেক্ট করে হাইলাইট করুন..."></textarea>
       </div>
       <div class="group">
         <label for="fontSelect">Main Font (FNT)</label>
@@ -345,14 +400,6 @@
           <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
           <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
         </select>
-      </div>
-    </div>
-
-    <div class="box">
-      <div class="box-title">Yellow Highlight Text</div>
-      <div class="group">
-        <label for="hltTextInput">Highlight Parts / Lines</label>
-        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে অংশগুলো হাইলাইট করবেন তা লিখুন..."></textarea>
       </div>
     </div>
 
@@ -392,6 +439,13 @@
     <div class="checkerboard">
       <canvas id="canvas" width="1000" height="1080"></canvas>
     </div>
+  </div>
+
+  <!-- সিলেক্ট করার পর হাইলাইট অপশন পপআপ -->
+  <div class="highlight-popover" id="highlightPopover">
+    <button type="button" class="pop-btn-yes" id="confirmHighlightBtn">Highlight</button>
+    <button type="button" class="pop-btn-remove" id="removeHighlightBtn" style="display: none;">Remove</button>
+    <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
   <!-- ডান প্যানেল: ব্যাকগ্রাউন্ড, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
@@ -481,7 +535,12 @@
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
-    const hltTextInput = document.getElementById("hltTextInput");
+    const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
+
+    const highlightPopover = document.getElementById("highlightPopover");
+    const confirmHighlightBtn = document.getElementById("confirmHighlightBtn");
+    const removeHighlightBtn = document.getElementById("removeHighlightBtn");
+    const cancelHighlightBtn = document.getElementById("cancelHighlightBtn");
 
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
@@ -554,6 +613,18 @@
     let lassoMousePos = null;
 
     let draggingGuide = null;
+
+    // হাইলাইট করা অংশগুলো: [{ id, start, end }] (textInput-এর ক্যারেক্টার ইনডেক্স অনুযায়ী)
+    let highlightRanges = [];
+    let nextHighlightId = 1;
+
+    // ক্যানভাসে মাউস দিয়ে টেক্সট সিলেকশন ও হাইলাইট পপআপ স্টেট
+    let canvasTextSelecting = false;
+    let canvasSelAnchor = null;
+    let canvasSelFocus = null;
+    let pendingSelection = null; // { start, end }
+    let targetHighlightIdToRemove = null;
+    let lastRenderedTextLayout = null;
 
     function loadSavedBg() {
       try {
@@ -666,46 +737,127 @@
       return { top, bottom, left, right, mid };
     }
 
-    function wrapLines(text, maxWidth, fontSize, fontFamily) {
+    // প্রতিটি লাইনের সাথে মূল rawText-এর start ও end ইনডেক্স ধরে র‍্যাপ করা
+    function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
-      const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+      const raw = text.replace(/\r\n/g, "\n");
       const lines = [];
 
-      for (const para of paragraphs) {
-        if (para === "") {
-          lines.push("");
-          continue;
-        }
-        const words = para.split(/\s+/).filter(Boolean);
-        let current = "";
+      let paraStart = 0;
+      while (paraStart <= raw.length) {
+        const newlineIdx = raw.indexOf("\n", paraStart);
+        const paraEnd = newlineIdx === -1 ? raw.length : newlineIdx;
+        const para = raw.slice(paraStart, paraEnd);
 
-        for (const word of words) {
-          const test = current ? current + " " + word : word;
-          if (measureCtx.measureText(test).width <= maxWidth) {
-            current = test;
-          } else {
-            if (current) {
-              lines.push(current);
-              current = word;
+        if (para === "") {
+          lines.push({ text: "", start: paraStart, end: paraStart });
+        } else {
+          // শব্দ ও তাদের মূল পজিশন বের করা
+          const tokenRegex = /\S+/g;
+          const tokens = [];
+          let m;
+          while ((m = tokenRegex.exec(para)) !== null) {
+            tokens.push({
+              word: m[0],
+              start: paraStart + m.index,
+              end: paraStart + m.index + m[0].length
+            });
+          }
+
+          let currentTokens = [];
+          let currentStr = "";
+
+          const flushTokens = () => {
+            if (!currentTokens.length) return;
+            lines.push({
+              text: currentTokens.map((t) => t.word).join(" "),
+              start: currentTokens[0].start,
+              end: currentTokens[currentTokens.length - 1].end
+            });
+            currentTokens = [];
+            currentStr = "";
+          };
+
+          for (const tok of tokens) {
+            const testStr = currentStr ? currentStr + " " + tok.word : tok.word;
+            if (measureCtx.measureText(testStr).width <= maxWidth) {
+              currentTokens.push(tok);
+              currentStr = testStr;
             } else {
-              let chunk = "";
-              for (const ch of word) {
-                const tChunk = chunk + ch;
-                if (measureCtx.measureText(tChunk).width <= maxWidth) {
-                  chunk = tChunk;
+              if (currentTokens.length > 0) {
+                flushTokens();
+                if (measureCtx.measureText(tok.word).width <= maxWidth) {
+                  currentTokens.push(tok);
+                  currentStr = tok.word;
                 } else {
-                  if (chunk) lines.push(chunk);
-                  chunk = ch;
+                  let chunkStr = "";
+                  let chunkStart = tok.start;
+                  for (let i = 0; i < tok.word.length; i++) {
+                    const ch = tok.word[i];
+                    const tChunk = chunkStr + ch;
+                    if (measureCtx.measureText(tChunk).width <= maxWidth) {
+                      if (!chunkStr) chunkStart = tok.start + i;
+                      chunkStr = tChunk;
+                    } else {
+                      if (chunkStr) {
+                        lines.push({
+                          text: chunkStr,
+                          start: chunkStart,
+                          end: chunkStart + chunkStr.length
+                        });
+                      }
+                      chunkStart = tok.start + i;
+                      chunkStr = ch;
+                    }
+                  }
+                  if (chunkStr) {
+                    lines.push({
+                      text: chunkStr,
+                      start: chunkStart,
+                      end: chunkStart + chunkStr.length
+                    });
+                  }
+                }
+              } else {
+                let chunkStr = "";
+                let chunkStart = tok.start;
+                for (let i = 0; i < tok.word.length; i++) {
+                  const ch = tok.word[i];
+                  const tChunk = chunkStr + ch;
+                  if (measureCtx.measureText(tChunk).width <= maxWidth) {
+                    if (!chunkStr) chunkStart = tok.start + i;
+                    chunkStr = tChunk;
+                  } else {
+                    if (chunkStr) {
+                      lines.push({
+                        text: chunkStr,
+                        start: chunkStart,
+                        end: chunkStart + chunkStr.length
+                      });
+                    }
+                    chunkStart = tok.start + i;
+                    chunkStr = ch;
+                  }
+                }
+                if (chunkStr) {
+                  currentTokens = [{ word: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length }];
+                  currentStr = chunkStr;
                 }
               }
-              current = chunk;
             }
           }
+          flushTokens();
         }
-        if (current) lines.push(current);
+
+        if (newlineIdx === -1) break;
+        paraStart = newlineIdx + 1;
       }
 
       return lines;
+    }
+
+    function wrapLines(text, maxWidth, fontSize, fontFamily) {
+      return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text);
     }
 
     function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
@@ -721,7 +873,7 @@
 
     function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
       if (!text.trim() || boxWidth <= 8 || boxHeight <= 4) {
-        return { fontSize: 16, lines: [] };
+        return { fontSize: 16, lineItems: [] };
       }
 
       const safeWidth = Math.max(8, boxWidth - 2);
@@ -730,16 +882,17 @@
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight * 1.15));
       let bestSize = low;
-      let bestLines = wrapLines(text, safeWidth, low, fontFamily);
+      let bestItems = wrapLinesWithOffsets(text, safeWidth, low, fontFamily);
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
-        const lines = wrapLines(text, safeWidth, midSize, fontFamily);
-        const totalHeight = getLastLineGlyphBottom(lines, midSize, fontFamily);
+        const items = wrapLinesWithOffsets(text, safeWidth, midSize, fontFamily);
+        const plainLines = items.map((it) => it.text);
+        const totalHeight = getLastLineGlyphBottom(plainLines, midSize, fontFamily);
 
         let fitsWidth = true;
         measureCtx.font = `normal ${midSize}px ${fontFamily}`;
-        for (const ln of lines) {
+        for (const ln of plainLines) {
           if (measureCtx.measureText(ln).width > safeWidth) {
             fitsWidth = false;
             break;
@@ -748,170 +901,257 @@
 
         if (fitsWidth && totalHeight <= safeHeight) {
           bestSize = midSize;
-          bestLines = lines;
+          bestItems = items;
           low = midSize + 1;
         } else {
           high = midSize - 1;
         }
       }
 
-      return { fontSize: bestSize, lines: bestLines };
+      return { fontSize: bestSize, lineItems: bestItems };
     }
 
-    // হাইলাইট বক্সে দেওয়া প্রতিটি অংশকে আস্ত একটি অংশ/প্যারা হিসেবে নেওয়া হয় (শব্দে ভাঙা হয় না)
-    function getHighlightTargets(highlightRaw) {
-      const trimmed = highlightRaw.trim();
-      if (!trimmed) return [];
-
-      return trimmed
-        .split(/[\n,]+/)
-        .map((s) => s.replace(/\s+/g, " ").trim())
-        .filter(Boolean);
-    }
-
-    // একটি লাইনে আস্ত target অংশটি কোথায় আছে তা বের করা (একাধিক স্পেস থাকলে স্বাভাবিক করেও মেলায়)
-    function findExactTargetInLine(line, target) {
-      const matches = [];
-      if (!line || !target) return matches;
-
-      let pos = 0;
-      while (pos <= line.length - target.length) {
-        const idx = line.indexOf(target, pos);
-        if (idx === -1) break;
-        matches.push({ start: idx, end: idx + target.length });
-        pos = idx + target.length;
-      }
-      if (matches.length > 0) return matches;
-
-      let normLine = "";
-      const normToOrig = [];
-      let prevSpace = false;
-
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (/\s/.test(ch)) {
-          if (!prevSpace && normLine.length > 0) {
-            normLine += " ";
-            normToOrig.push(i);
-            prevSpace = true;
-          }
-        } else {
-          normLine += ch;
-          normToOrig.push(i);
-          prevSpace = false;
-        }
-      }
-
-      const normTarget = target.replace(/\s+/g, " ").trim();
-      if (!normTarget) return matches;
-
-      let nPos = 0;
-      while (nPos <= normLine.length - normTarget.length) {
-        const idx = normLine.indexOf(normTarget, nPos);
-        if (idx === -1) break;
-        const start = normToOrig[idx];
-        const end = normToOrig[idx + normTarget.length - 1] + 1;
-        matches.push({ start, end });
-        nPos = idx + normTarget.length;
-      }
-
-      return matches;
-    }
-
-    // কোনো টার্গেট অংশ মেইন লাইনে র‍্যাপ হয়ে থাকলে (যেমন প্রথম লাইনের শেষে শুরু হয়ে পরের লাইনে শেষ হলে),
-    // সেই অংশটুকু লাইন অনুযায়ী কেটে প্রতিটি লাইনের হাইলাইট রেঞ্জ তৈরি করা
-    function buildHighlightSegments(lines, highlightRaw) {
-      const targets = getHighlightTargets(highlightRaw);
-      if (!targets.length || !lines.length) return [];
-
-      const lineRangesMap = new Map();
-      const addRange = (lineIdx, start, end) => {
-        if (start >= end || !lines[lineIdx]) return;
-        if (!lineRangesMap.has(lineIdx)) {
-          lineRangesMap.set(lineIdx, []);
-        }
-        lineRangesMap.get(lineIdx).push({ start, end });
-      };
-
-      const joinedLines = lines.join("\n");
-      const lineStartOffsets = [];
-      let cursor = 0;
-      for (let i = 0; i < lines.length; i++) {
-        lineStartOffsets.push(cursor);
-        cursor += lines[i].length + 1;
-      }
-
-      for (const target of targets) {
-        let matchedAny = false;
-
-        // ১. একই লাইনে সরাসরি বা নর্মালাইজড স্পেসসহ ম্যাচ
-        for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-          const hits = findExactTargetInLine(lines[lineIdx], target);
-          if (hits.length > 0) {
-            matchedAny = true;
-            for (const h of hits) {
-              addRange(lineIdx, h.start, h.end);
-            }
-          }
-        }
-
-        // ২. এক লাইনে না মিললে, লাইন ভেঙে পরের লাইনে চলে যাওয়া অংশ হিসেবে পুরো টেক্সটে ম্যাচ
-        if (!matchedAny) {
-          let searchPos = 0;
-          while (searchPos <= joinedLines.length - target.length) {
-            const idx = joinedLines.indexOf(target, searchPos);
-            if (idx === -1) break;
-
-            const matchStart = idx;
-            const matchEnd = idx + target.length;
-
-            for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-              const lStart = lineStartOffsets[lineIdx];
-              const lEnd = lStart + lines[lineIdx].length;
-              const overlapStart = Math.max(matchStart, lStart);
-              const overlapEnd = Math.min(matchEnd, lEnd);
-
-              if (overlapStart < overlapEnd) {
-                addRange(lineIdx, overlapStart - lStart, overlapEnd - lStart);
-              }
-            }
-
-            searchPos = matchEnd;
-          }
-        }
-      }
+    // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া (মাঝখানের স্পেসসহ একটানা)
+    function rangeToLineSegments(selStart, selEnd, layout) {
+      if (!layout || selStart >= selEnd) return [];
+      const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
 
       const segments = [];
-      const sortedLineIndices = Array.from(lineRangesMap.keys()).sort((a, b) => a - b);
 
-      for (const lineIdx of sortedLineIndices) {
-        const line = lines[lineIdx];
-        const ranges = lineRangesMap.get(lineIdx);
-        ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+      for (let i = 0; i < lineItems.length; i++) {
+        const item = lineItems[i];
+        if (!item.text || item.start >= item.end) continue;
 
-        // একই লাইনে পাশাপাশি থাকা রেঞ্জ ও মাঝের স্পেস একসাথে জুড়ে দেওয়া
-        const merged = [{ start: ranges[0].start, end: ranges[0].end }];
-        for (let i = 1; i < ranges.length; i++) {
-          const prev = merged[merged.length - 1];
-          const cur = ranges[i];
-          const gapText = line.slice(prev.end, cur.start);
-          if (cur.start <= prev.end || /^\s*$/.test(gapText)) {
-            prev.end = Math.max(prev.end, cur.end);
-          } else {
-            merged.push({ start: cur.start, end: cur.end });
-          }
-        }
+        const overlapStart = Math.max(selStart, item.start);
+        const overlapEnd = Math.min(selEnd, item.end);
+        if (overlapStart >= overlapEnd) continue;
 
-        for (const r of merged) {
-          segments.push({
-            lineIndex: lineIdx,
-            prefix: line.slice(0, r.start),
-            text: line.slice(r.start, r.end)
-          });
-        }
+        const localStart = overlapStart - item.start;
+        const localEnd = overlapEnd - item.start;
+        const prefixText = item.text.slice(0, localStart);
+        const segText = item.text.slice(localStart, localEnd);
+        if (!segText) continue;
+
+        const prefixW = prefixText ? measureCtx.measureText(prefixText).width : 0;
+        const segW = measureCtx.measureText(segText).width;
+        const x = textBoxLeft + prefixW;
+        const lineTop = textBoxTop + i * lineHeight;
+        const bgTop = Math.round(lineTop + fontSize * 0.04);
+        const bgBottom = Math.round(lineTop + fontSize * 0.94);
+
+        segments.push({
+          lineIndex: i,
+          text: segText,
+          x,
+          yTop: lineTop,
+          bgLeft: Math.floor(x),
+          bgTop,
+          bgWidth: Math.ceil(segW),
+          bgHeight: Math.max(2, bgBottom - bgTop)
+        });
       }
 
       return segments;
+    }
+
+    function hideHighlightPopover() {
+      highlightPopover.classList.remove("visible");
+      pendingSelection = null;
+      targetHighlightIdToRemove = null;
+    }
+
+    function showHighlightPopoverAtClientPos(clientX, clientY, options) {
+      const { canAdd, canRemove } = options;
+      confirmHighlightBtn.style.display = canAdd ? "inline-block" : "none";
+      removeHighlightBtn.style.display = canRemove ? "inline-block" : "none";
+      if (!canAdd && !canRemove) {
+        hideHighlightPopover();
+        return;
+      }
+
+      highlightPopover.classList.add("visible");
+      const popRect = highlightPopover.getBoundingClientRect();
+      const pad = 10;
+      let left = clientX - popRect.width / 2;
+      let top = clientY - popRect.height - 10;
+
+      if (left < pad) left = pad;
+      if (left + popRect.width > window.innerWidth - pad) {
+        left = window.innerWidth - popRect.width - pad;
+      }
+      if (top < pad) {
+        top = clientY + 14;
+      }
+
+      highlightPopover.style.left = `${Math.round(left)}px`;
+      highlightPopover.style.top = `${Math.round(top)}px`;
+    }
+
+    function addHighlightRange(start, end) {
+      const s = Math.max(0, Math.min(start, end));
+      const e = Math.max(0, Math.max(start, end));
+      if (s >= e) return;
+
+      // ওভারল্যাপ বা পাশাপাশি থাকা হাইলাইট একসাথে জুড়ে দেওয়া
+      const overlapping = highlightRanges.filter(
+        (r) => !(e < r.start || s > r.end)
+      );
+      const others = highlightRanges.filter(
+        (r) => e < r.start || s > r.end
+      );
+
+      let mergedStart = s;
+      let mergedEnd = e;
+      for (const ov of overlapping) {
+        mergedStart = Math.min(mergedStart, ov.start);
+        mergedEnd = Math.max(mergedEnd, ov.end);
+      }
+
+      others.push({
+        id: nextHighlightId++,
+        start: mergedStart,
+        end: mergedEnd
+      });
+      others.sort((a, b) => a.start - b.start);
+      highlightRanges = others;
+      render();
+    }
+
+    function handleTextareaSelectionEnd(e) {
+      const start = textInput.selectionStart;
+      const end = textInput.selectionEnd;
+      if (typeof start === "number" && typeof end === "number" && end > start) {
+        pendingSelection = { start, end };
+        targetHighlightIdToRemove = null;
+        const rect = textInput.getBoundingClientRect();
+        const px = e && e.clientX ? e.clientX : rect.left + rect.width / 2;
+        const py = e && e.clientY ? e.clientY : rect.top + 12;
+        showHighlightPopoverAtClientPos(px, py, { canAdd: true, canRemove: false });
+      }
+    }
+
+    textInput.addEventListener("mouseup", handleTextareaSelectionEnd);
+    textInput.addEventListener("keyup", (e) => {
+      if (e.shiftKey || ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+        handleTextareaSelectionEnd(null);
+      }
+    });
+
+    clearAllHighlightsBtn.addEventListener("click", () => {
+      highlightRanges = [];
+      hideHighlightPopover();
+      render();
+    });
+
+    confirmHighlightBtn.addEventListener("click", () => {
+      if (pendingSelection) {
+        addHighlightRange(pendingSelection.start, pendingSelection.end);
+      }
+      hideHighlightPopover();
+    });
+
+    removeHighlightBtn.addEventListener("click", () => {
+      if (targetHighlightIdToRemove !== null) {
+        highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
+        render();
+      }
+      hideHighlightPopover();
+    });
+
+    cancelHighlightBtn.addEventListener("click", () => {
+      canvasSelAnchor = null;
+      canvasSelFocus = null;
+      hideHighlightPopover();
+      render();
+    });
+
+    document.addEventListener("mousedown", (e) => {
+      if (
+        !highlightPopover.contains(e.target) &&
+        e.target !== textInput &&
+        e.target !== canvas
+      ) {
+        hideHighlightPopover();
+      }
+    });
+
+    // ক্যানভাসের কোনো পয়েন্টের সবচেয়ে কাছের টেক্সট ইনডেক্স খুঁজে বের করা
+    function getCharIndexAtCanvasPoint(pos, layout) {
+      if (!layout || !layout.lineItems.length) return null;
+      const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop, textBoxWidth } = layout;
+
+      let targetLineIdx = 0;
+      if (pos.y <= textBoxTop) {
+        targetLineIdx = 0;
+      } else {
+        targetLineIdx = Math.floor((pos.y - textBoxTop) / lineHeight);
+        targetLineIdx = Math.max(0, Math.min(lineItems.length - 1, targetLineIdx));
+      }
+
+      const item = lineItems[targetLineIdx];
+      if (!item || !item.text) {
+        return item ? item.start : 0;
+      }
+
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
+      const relX = Math.max(0, Math.min(textBoxWidth, pos.x - textBoxLeft));
+
+      let bestIdx = 0;
+      let bestDist = Infinity;
+
+      for (let i = 0; i <= item.text.length; i++) {
+        const w = measureCtx.measureText(item.text.slice(0, i)).width;
+        const d = Math.abs(w - relX);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+
+      return item.start + bestIdx;
+    }
+
+    function isPointOverMainText(pos, layout) {
+      if (!layout || !layout.lineItems.length) return false;
+      const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
+
+      for (let i = 0; i < lineItems.length; i++) {
+        const item = lineItems[i];
+        if (!item.text) continue;
+        const lineTop = textBoxTop + i * lineHeight;
+        const lineBottom = lineTop + lineHeight;
+        const lineW = measureCtx.measureText(item.text).width;
+
+        if (
+          pos.y >= lineTop - fontSize * 0.05 &&
+          pos.y <= lineBottom &&
+          pos.x >= textBoxLeft - 6 &&
+          pos.x <= textBoxLeft + lineW + 8
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function findHighlightAtCanvasPoint(pos, layout) {
+      if (!layout || !highlightRanges.length) return null;
+      for (const hr of highlightRanges) {
+        const segs = rangeToLineSegments(hr.start, hr.end, layout);
+        for (const s of segs) {
+          if (
+            pos.x >= s.bgLeft &&
+            pos.x <= s.bgLeft + s.bgWidth &&
+            pos.y >= s.bgTop &&
+            pos.y <= s.bgTop + s.bgHeight
+          ) {
+            return hr.id;
+          }
+        }
+      }
+      return null;
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -1098,6 +1338,7 @@
 
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      lastRenderedTextLayout = null;
 
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
@@ -1141,7 +1382,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও নির্ধারিত অংশের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
+      // Main Text (TXT) ও সিলেক্ট করা অংশগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 0;
@@ -1149,10 +1390,9 @@
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
-      const rawHlt = hltTextInput.value;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
-        const { fontSize, lines } = fitTextInBox(
+        const { fontSize, lineItems } = fitTextInBox(
           rawText,
           textBoxWidth,
           textBoxHeight,
@@ -1160,8 +1400,18 @@
         );
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
-        const hltSegments = buildHighlightSegments(lines, rawHlt);
         const layers = doubleLayerChk.checked ? 2 : 1;
+
+        const layout = {
+          lineItems,
+          fontSize,
+          fontFamily: mainFont,
+          lineHeight,
+          textBoxLeft,
+          textBoxTop,
+          textBoxWidth
+        };
+        lastRenderedTextLayout = layout;
 
         // ১. মেইন টেক্সট আঁকা
         ctx.save();
@@ -1172,43 +1422,47 @@
 
         for (let layer = 0; layer < layers; layer++) {
           let curY = textBoxTop;
-          for (const line of lines) {
-            ctx.fillText(line, textBoxLeft, curY);
+          for (const item of lineItems) {
+            ctx.fillText(item.text, textBoxLeft, curY);
             curY += lineHeight;
           }
         }
         ctx.restore();
 
-        // ২. প্রতিটি হাইলাইট সেগমেন্টের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
-        if (hltSegments.length > 0) {
+        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
+        for (const hr of highlightRanges) {
+          const segs = rangeToLineSegments(hr.start, hr.end, layout);
+          if (!segs.length) continue;
+
           ctx.save();
-          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
-
-          for (const seg of hltSegments) {
-            const prefixW = seg.prefix ? measureCtx.measureText(seg.prefix).width : 0;
-            const segW = measureCtx.measureText(seg.text).width;
-            const segX = textBoxLeft + prefixW;
-            const lineTop = textBoxTop + seg.lineIndex * lineHeight;
-            const bgTop = Math.round(lineTop + fontSize * 0.04);
-            const bgBottom = Math.round(lineTop + fontSize * 0.94);
-
+          for (const seg of segs) {
             ctx.fillStyle = "#ffd600";
-            ctx.fillRect(
-              Math.floor(segX),
-              bgTop,
-              Math.ceil(segW),
-              Math.max(2, bgBottom - bgTop)
-            );
+            ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
 
             ctx.fillStyle = "#000000";
             ctx.textAlign = "left";
             ctx.textBaseline = "top";
             ctx.font = `normal ${fontSize}px ${mainFont}`;
             for (let layer = 0; layer < layers; layer++) {
-              ctx.fillText(seg.text, segX, lineTop);
+              ctx.fillText(seg.text, seg.x, seg.yTop);
             }
           }
           ctx.restore();
+        }
+
+        // ৩. ক্যানভাসে মাউস টেনে যেটুকু সিলেক্ট করা হচ্ছে তার লাইভ প্রিভিউ ব্যাকগ্রাউন্ড
+        if (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null) {
+          const s = Math.min(canvasSelAnchor, canvasSelFocus);
+          const e = Math.max(canvasSelAnchor, canvasSelFocus);
+          const previewSegs = rangeToLineSegments(s, e, layout);
+          if (previewSegs.length > 0) {
+            ctx.save();
+            for (const seg of previewSegs) {
+              ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
+              ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
+            }
+            ctx.restore();
+          }
         }
       }
 
@@ -1349,8 +1603,18 @@
 
     showMarginsChk.addEventListener("change", render);
     doubleLayerChk.addEventListener("change", render);
-    textInput.addEventListener("input", render);
-    hltTextInput.addEventListener("input", render);
+    textInput.addEventListener("input", () => {
+      const len = textInput.value.length;
+      highlightRanges = highlightRanges
+        .map((r) => ({
+          ...r,
+          start: Math.max(0, Math.min(len, r.start)),
+          end: Math.max(0, Math.min(len, r.end))
+        }))
+        .filter((r) => r.end > r.start);
+      hideHighlightPopover();
+      render();
+    });
 
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
@@ -1396,6 +1660,12 @@
         return;
       }
 
+      if (canvasTextSelecting && lastRenderedTextLayout) {
+        canvasSelFocus = getCharIndexAtCanvasPoint(pos, lastRenderedTextLayout);
+        render();
+        return;
+      }
+
       if (hasImage && lassoActive) {
         lassoMousePos = pos;
         if (lassoPoints.length > 0) render();
@@ -1407,6 +1677,12 @@
         canvas.style.cursor = "ns-resize";
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
+      } else if (
+        lastRenderedTextLayout &&
+        (isPointOverMainText(pos, lastRenderedTextLayout) ||
+          findHighlightAtCanvasPoint(pos, lastRenderedTextLayout) !== null)
+      ) {
+        canvas.style.cursor = "text";
       } else {
         canvas.style.cursor = "default";
       }
@@ -1428,12 +1704,62 @@
 
       const hovered = hitTestGuide(pos);
       if (hovered) {
+        hideHighlightPopover();
         draggingGuide = hovered;
+        return;
       }
+
+      if (lastRenderedTextLayout && isPointOverMainText(pos, lastRenderedTextLayout)) {
+        hideHighlightPopover();
+        const idx = getCharIndexAtCanvasPoint(pos, lastRenderedTextLayout);
+        if (idx !== null) {
+          canvasTextSelecting = true;
+          canvasSelAnchor = idx;
+          canvasSelFocus = idx;
+          render();
+        }
+        return;
+      }
+
+      if (lastRenderedTextLayout) {
+        const hitHltId = findHighlightAtCanvasPoint(pos, lastRenderedTextLayout);
+        if (hitHltId !== null) {
+          pendingSelection = null;
+          targetHighlightIdToRemove = hitHltId;
+          showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
+            canAdd: false,
+            canRemove: true
+          });
+          return;
+        }
+      }
+
+      hideHighlightPopover();
     });
 
-    window.addEventListener("mouseup", () => {
+    window.addEventListener("mouseup", (e) => {
       draggingGuide = null;
+
+      if (canvasTextSelecting) {
+        canvasTextSelecting = false;
+        const a = canvasSelAnchor;
+        const b = canvasSelFocus;
+        canvasSelAnchor = null;
+        canvasSelFocus = null;
+        render();
+
+        if (a !== null && b !== null && Math.abs(b - a) > 0) {
+          pendingSelection = {
+            start: Math.min(a, b),
+            end: Math.max(a, b)
+          };
+          targetHighlightIdToRemove = null;
+          showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
+            canAdd: true,
+            canRemove: false
+          });
+        }
+      }
     });
 
     canvas.addEventListener("dblclick", () => {
@@ -1445,6 +1771,13 @@
     });
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        canvasTextSelecting = false;
+        canvasSelAnchor = null;
+        canvasSelFocus = null;
+        hideHighlightPopover();
+        render();
+      }
       if (!hasImage || !lassoActive) return;
       if (e.key === "Enter" && lassoPoints.length >= 3) {
         e.preventDefault();
@@ -1452,11 +1785,6 @@
       } else if (e.key === "Backspace" && lassoPoints.length > 0) {
         e.preventDefault();
         lassoPoints.pop();
-        updateLassoButtons();
-        render();
-      } else if (e.key === "Escape") {
-        lassoPoints = [];
-        lassoMousePos = null;
         updateLassoButtons();
         render();
       }
