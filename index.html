@@ -316,14 +316,20 @@
           </select>
         </div>
         <div class="group">
-          <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">72 px</span></label>
-          <input type="range" id="quoteSlider" min="16" max="520" value="72" />
+          <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">280 px</span></label>
+          <input type="range" id="quoteSlider" min="16" max="520" value="280" />
         </div>
       </div>
     </div>
 
     <div class="box">
-      <div class="box-title">Main Text (TXT)</div>
+      <div class="box-header">
+        <span class="box-toggle" style="cursor: default;">Main Text</span>
+        <label class="chk-row" title="Double Layer (Stack Text Layer for Darker Look)">
+          <input type="checkbox" id="doubleLayerChk" />
+          <span>DBL</span>
+        </label>
+      </div>
       <div class="group">
         <label for="textInput">Text Content</label>
         <textarea id="textInput"></textarea>
@@ -452,6 +458,7 @@
 
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
+    const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
@@ -908,7 +915,7 @@
       const subFont = subFontSelect.value;
 
       // বাংলা কোটেশন মার্ক ( “ ): উপরের মার্জিনের সাথে লেগে, Q-FNT ও Q-SZ অনুযায়ী
-      const quoteSize = parseInt(quoteSlider.value, 10) || 72;
+      const quoteSize = parseInt(quoteSlider.value, 10) || 280;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
@@ -944,10 +951,14 @@
         ctx.font = `normal ${fontSize}px ${mainFont}`;
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
-        let curY = textBoxTop;
-        for (const line of lines) {
-          ctx.fillText(line, textBoxLeft, curY);
-          curY += lineHeight;
+        const layers = doubleLayerChk.checked ? 2 : 1;
+
+        for (let layer = 0; layer < layers; layer++) {
+          let curY = textBoxTop;
+          for (const line of lines) {
+            ctx.fillText(line, textBoxLeft, curY);
+            curY += lineHeight;
+          }
         }
         ctx.restore();
       }
@@ -1087,6 +1098,7 @@
     });
 
     showMarginsChk.addEventListener("change", render);
+    doubleLayerChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
