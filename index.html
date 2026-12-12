@@ -8,10 +8,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: "Shorif Jonota Unicode";
+      src: local("Shorif Jonota Unicode"), local("ShorifJonotaUnicode"), local("Shorif Jonota");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Kalpurush";
+      src: local("Kalpurush"), local("Kalpurush ANSI"), local("Kalpurush Unicode");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Shurjobold";
+      src: local("Shurjobold"), local("ShurjoBold");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "FN Shorif Opekkha Unicode";
+      src: local("FN Shorif Opekkha Unicode"), local("Shorif Opekkha Unicode");
+      font-display: swap;
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: sans-serif;
+      font-family: "Hind Siliguri", sans-serif;
       background: #12121c;
       color: #ffffff;
       display: flex;
@@ -19,10 +40,10 @@
       overflow: hidden;
     }
     .panel {
-      width: 280px;
-      min-width: 280px;
+      width: 292px;
+      min-width: 292px;
       background: #1e1e2d;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -43,13 +64,19 @@
       flex-direction: column;
       gap: 8px;
     }
-    .box.tiny {
-      padding: 6px 10px;
+    .box-title {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      color: #9aa0c2;
+      text-transform: uppercase;
+      border-bottom: 1px solid #26263a;
+      padding-bottom: 4px;
     }
     .group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
     .chk-row {
       display: flex;
@@ -57,7 +84,7 @@
       gap: 6px;
       font-size: 12px;
       font-weight: bold;
-      color: #d6d6e8;
+      color: #e4e4f4;
       cursor: pointer;
       user-select: none;
     }
@@ -82,18 +109,18 @@
       font-size: 12px;
     }
     input[type="file"], select {
-      height: 34px;
+      height: 33px;
       padding: 4px 6px;
     }
     textarea {
-      min-height: 68px;
+      min-height: 62px;
       padding: 8px;
       resize: vertical;
       font-family: inherit;
-      line-height: 1.4;
+      line-height: 1.35;
     }
     textarea.sub-txt {
-      min-height: 50px;
+      min-height: 48px;
     }
     input[type="range"] {
       width: 100%;
@@ -178,140 +205,148 @@
 </head>
 <body>
 
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box">
-      <div class="group">
-        <label for="bgInput">BG</label>
-        <input type="file" id="bgInput" accept="image/*" />
-      </div>
-    </div>
-
-    <div class="box tiny">
+      <div class="box-title">Margins & Guides</div>
       <label class="chk-row">
         <input type="checkbox" id="showMarginsChk" checked />
-        <span>MRG</span>
+        <span>Show Margin Lines (MRG)</span>
       </label>
-    </div>
-
-    <div class="box">
       <div class="group">
-        <label for="textInput">TXT</label>
-        <textarea id="textInput"></textarea>
+        <label><span>Top Margin</span><span id="mTopVal">120 px</span></label>
+        <input type="range" id="mTopSlider" min="0" max="400" value="120" />
       </div>
       <div class="group">
-        <label for="subTextInput">SUB-TXT</label>
-        <textarea id="subTextInput" class="sub-txt"></textarea>
+        <label><span>Bottom Margin</span><span id="mBottomVal">80 px</span></label>
+        <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
       </div>
-      <div class="row">
-        <div class="col-half">
-          <label><span>S-SZ</span><span id="subSizeVal">28</span></label>
-          <input type="range" id="subSizeSlider" min="12" max="90" value="28" />
-        </div>
-        <div class="col-half">
-          <label><span>S-L2</span><span id="subLine2Val">24</span></label>
-          <input type="range" id="subLine2Slider" min="12" max="90" value="24" />
-        </div>
-      </div>
-    </div>
-
-    <!-- SUB-FOT আলাদা ফন্ট বক্স -->
-    <div class="box">
       <div class="group">
-        <label for="subFontSelect">SUB-FOT</label>
-        <select id="subFontSelect">
-          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
-          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
-          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
-          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
-          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
-          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
-          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
-        </select>
+        <label><span>Left Margin</span><span id="mLeftVal">70 px</span></label>
+        <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
+      </div>
+      <div class="group">
+        <label><span>Right Margin</span><span id="mRightVal">70 px</span></label>
+        <input type="range" id="mRightSlider" min="0" max="350" value="70" />
+      </div>
+      <div class="group">
+        <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
+        <input type="range" id="midLineSlider" min="120" max="900" value="420" />
       </div>
     </div>
 
-    <!-- FNT বক্স: মূল ফন্ট এবং শুধু Q-SZ এর ফন্ট -->
     <div class="box">
+      <div class="box-title">Quote Mark ( " )</div>
       <div class="group">
-        <label for="fontSelect">FNT</label>
-        <select id="fontSelect">
-          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
-          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
-          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
-          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
-          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
-          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
-          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
-        </select>
-      </div>
-      <div class="group">
-        <label for="quoteFontSelect">Q-FNT</label>
+        <label for="quoteFontSelect">Quote Font (Q-FNT)</label>
         <select id="quoteFontSelect">
-          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
-          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
-          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
-          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
-          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
-          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
-          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
+          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+          <option value='"Kalpurush"'>Kalpurush</option>
+          <option value='"Shurjobold"'>Shurjobold</option>
+          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
         </select>
       </div>
       <div class="group">
-        <label><span>Q-SZ</span><span id="quoteVal">72 px</span></label>
+        <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">72 px</span></label>
         <input type="range" id="quoteSlider" min="16" max="240" value="72" />
       </div>
     </div>
 
     <div class="box">
+      <div class="box-title">Main Text (TXT)</div>
       <div class="group">
-        <label><span>M-TOP</span><span id="mTopVal">120 px</span></label>
-        <input type="range" id="mTopSlider" min="0" max="400" value="120" />
+        <label for="textInput">Text Content</label>
+        <textarea id="textInput"></textarea>
       </div>
       <div class="group">
-        <label><span>M-BTM</span><span id="mBottomVal">80 px</span></label>
-        <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
+        <label for="fontSelect">Main Font (FNT)</label>
+        <select id="fontSelect">
+          <option value='"Kalpurush"'>Kalpurush</option>
+          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+          <option value='"Shurjobold"'>Shurjobold</option>
+          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+        </select>
       </div>
       <div class="group">
-        <label><span>M-LFT</span><span id="mLeftVal">70 px</span></label>
-        <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
+        <label><span>Main Text Size (TXT-SZ)</span><span id="txtSizeVal">48 px</span></label>
+        <input type="range" id="txtSizeSlider" min="14" max="160" value="48" />
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Sub Text (SUB-TXT)</div>
+      <div class="group">
+        <label for="subTextInput">Sub Text Content</label>
+        <textarea id="subTextInput" class="sub-txt"></textarea>
       </div>
       <div class="group">
-        <label><span>M-RGT</span><span id="mRightVal">70 px</span></label>
-        <input type="range" id="mRightSlider" min="0" max="350" value="70" />
+        <label for="subFontSelect">Sub Font (SUB-FOT)</label>
+        <select id="subFontSelect">
+          <option value='"Kalpurush"'>Kalpurush</option>
+          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+          <option value='"Shurjobold"'>Shurjobold</option>
+          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+        </select>
       </div>
-      <div class="group">
-        <label><span>MID-Y</span><span id="midLineVal">420 px</span></label>
-        <input type="range" id="midLineSlider" min="120" max="900" value="420" />
+      <div class="row">
+        <div class="col-half">
+          <label><span>Line 1 Size</span><span id="subSizeVal">28</span></label>
+          <input type="range" id="subSizeSlider" min="12" max="90" value="28" />
+        </div>
+        <div class="col-half">
+          <label><span>Line 2 Size</span><span id="subLine2Val">24</span></label>
+          <input type="range" id="subLine2Slider" min="12" max="90" value="24" />
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- মাঝখানে ক্যানভাস -->
   <div class="preview-area">
     <div class="checkerboard">
       <canvas id="canvas" width="1000" height="1080"></canvas>
     </div>
   </div>
 
+  <!-- ডান প্যানেল: ব্যাকগ্রাউন্ড, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
   <div class="panel right">
     <div class="box">
+      <div class="box-title">Images</div>
       <div class="group">
-        <label for="imgInput">SUB</label>
-        <input type="file" id="imgInput" accept="image/*" />
+        <label for="bgInput">Background Image (BG)</label>
+        <input type="file" id="bgInput" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>TRIM</span><span id="trimVal">2 px</span></label>
+        <label for="imgInput">Subject Image (SUB)</label>
+        <input type="file" id="imgInput" accept="image/*" />
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Edge & Lasso Cutout</div>
+      <div class="group">
+        <label><span>Edge Trim (TRIM)</span><span id="trimVal">2 px</span></label>
         <input type="range" id="trimSlider" min="0" max="15" value="2" />
       </div>
       <div class="group">
-        <label><span>THRS</span><span id="threshVal">140</span></label>
+        <label><span>Threshold (THRS)</span><span id="threshVal">140</span></label>
         <input type="range" id="threshSlider" min="30" max="230" value="140" />
       </div>
       <div class="group">
-        <label><span>LASSO</span></label>
+        <label><span>Lasso Selection</span></label>
         <button class="btn-tool" id="toggleLassoBtn" disabled>LASSO OFF</button>
         <select id="lassoActionMode" disabled>
-          <option value="remove-inside">IN-DEL</option>
-          <option value="keep-inside">IN-KEEP</option>
+          <option value="remove-inside">Delete Inside (IN-DEL)</option>
+          <option value="keep-inside">Keep Inside (IN-KEEP)</option>
         </select>
         <div class="row">
           <button class="btn-action" id="undoLassoBtn" disabled>UNDO</button>
@@ -330,11 +365,13 @@
 
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
-    const LINE_GAP_RATIO = 1.16;
+    const LINE_GAP_RATIO = 1.15;
 
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
+    const txtSizeSlider = document.getElementById("txtSizeSlider");
+    const txtSizeVal = document.getElementById("txtSizeVal");
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
     const subSizeVal = document.getElementById("subSizeVal");
@@ -462,9 +499,9 @@
       return lines;
     }
 
-    function fitTextInBox(text, boxWidth, boxHeight, fontFamily) {
+    function computeMainTextLayout(text, boxWidth, boxHeight, fontFamily, desiredSize) {
       if (!text.trim() || boxWidth <= 10 || boxHeight <= 10) {
-        return { fontSize: 16, lines: [] };
+        return { fontSize: desiredSize, lines: [], maxFittingSize: desiredSize };
       }
 
       const safeWidth = Math.max(10, boxWidth - 4);
@@ -472,8 +509,7 @@
 
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight));
-      let bestSize = low;
-      let bestLines = wrapLines(text, safeWidth, low, fontFamily);
+      let maxFittingSize = low;
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
@@ -491,15 +527,16 @@
         }
 
         if (fitsWidth && totalHeight <= safeHeight) {
-          bestSize = midSize;
-          bestLines = lines;
+          maxFittingSize = midSize;
           low = midSize + 1;
         } else {
           high = midSize - 1;
         }
       }
 
-      return { fontSize: bestSize, lines: bestLines };
+      const chosenSize = Math.min(desiredSize, maxFittingSize);
+      const lines = wrapLines(text, safeWidth, chosenSize, fontFamily);
+      return { fontSize: chosenSize, lines, maxFittingSize };
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -716,7 +753,7 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে, নিজস্ব Q-FNT দিয়ে
+      // Quote (" ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে, নিজস্ব Q-FNT দিয়ে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
@@ -729,20 +766,22 @@
       ctx.fillText('"', left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // প্রধান টেক্সট: উপরের মার্জিন থেকে সামান্য নিচে, আদর্শ লাইন স্পেস ও কাটাকাটা ছাড়া অটো-ফিট
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে, TXT-SZ ও বক্স ফিট অনুযায়ী
       const textBoxLeft = left;
       const topPad = 10;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - textBoxTop);
       const rawText = textInput.value;
+      const desiredTxtSize = parseInt(txtSizeSlider.value, 10) || 48;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
-        const { fontSize, lines } = fitTextInBox(
+        const { fontSize, lines } = computeMainTextLayout(
           rawText,
           textBoxWidth,
           textBoxHeight,
-          mainFont
+          mainFont,
+          desiredTxtSize
         );
 
         ctx.save();
@@ -760,7 +799,7 @@
         ctx.restore();
       }
 
-      // SUB-TXT: চারদিক থেকে সমান প্যাডিংয়ে গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা, SUB-FOT ফন্টে
+      // Sub Text (SUB-TXT): লেখার চারদিক থেকে একদম টাইট ও সমান ব্যাকগ্রাউন্ড (#8b0000) ও সাদা লেখা (#ffffff)
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = mid + 8;
@@ -770,12 +809,13 @@
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
 
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const pad = 10;
+        const pad = 6;
         const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
         const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subFont);
 
         if (subLines.length > 0) {
-          let maxLineW = 0;
+          let minLeftBound = Infinity;
+          let maxRightBound = -Infinity;
           const lineEntries = [];
           let runningY = 0;
 
@@ -783,11 +823,19 @@
             const item = subLines[i];
             measureCtx.font = `normal ${item.size}px ${subFont}`;
             const metrics = measureCtx.measureText(item.text);
-            const w = metrics.width;
-            if (w > maxLineW) maxLineW = w;
 
-            const ascent = metrics.actualBoundingBoxAscent || item.size * 0.8;
-            const descent = metrics.actualBoundingBoxDescent || item.size * 0.25;
+            const leftBearing = metrics.actualBoundingBoxLeft !== undefined
+              ? -metrics.actualBoundingBoxLeft
+              : 0;
+            const rightBearing = metrics.actualBoundingBoxRight !== undefined
+              ? metrics.actualBoundingBoxRight
+              : metrics.width;
+
+            if (leftBearing < minLeftBound) minLeftBound = leftBearing;
+            if (rightBearing > maxRightBound) maxRightBound = rightBearing;
+
+            const ascent = metrics.actualBoundingBoxAscent || item.size * 0.78;
+            const descent = metrics.actualBoundingBoxDescent || item.size * 0.22;
             const glyphHeight = ascent + descent;
 
             lineEntries.push({
@@ -798,14 +846,18 @@
               offsetY: runningY
             });
 
-            runningY += glyphHeight + Math.round(item.size * 0.16);
+            runningY += glyphHeight + Math.max(2, Math.round(item.size * 0.1));
           }
 
-          const lastEntry = lineEntries[lineEntries.length - 1];
-          const contentHeight = lastEntry.offsetY + lastEntry.glyphHeight;
+          if (!Number.isFinite(minLeftBound)) minLeftBound = 0;
+          if (!Number.isFinite(maxRightBound)) maxRightBound = 0;
 
-          const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + pad * 2));
-          const bgH = Math.min(subMaxHeight, Math.ceil(contentHeight + pad * 2));
+          const tightTextWidth = Math.max(1, maxRightBound - minLeftBound);
+          const lastEntry = lineEntries[lineEntries.length - 1];
+          const tightTextHeight = Math.max(1, lastEntry.offsetY + lastEntry.glyphHeight);
+
+          const bgW = Math.min(subMaxWidth, Math.ceil(tightTextWidth + pad * 2));
+          const bgH = Math.min(subMaxHeight, Math.ceil(tightTextHeight + pad * 2));
 
           ctx.save();
           ctx.fillStyle = "#8b0000";
@@ -815,9 +867,10 @@
           ctx.textAlign = "left";
           ctx.textBaseline = "alphabetic";
 
+          const drawBaseX = subStartX + pad - minLeftBound;
           for (const entry of lineEntries) {
             ctx.font = `normal ${entry.size}px ${subFont}`;
-            ctx.fillText(entry.text, subStartX + pad, subStartY + pad + entry.offsetY + entry.ascent);
+            ctx.fillText(entry.text, drawBaseX, subStartY + pad + entry.offsetY + entry.ascent);
           }
           ctx.restore();
         }
@@ -879,6 +932,7 @@
       mRightVal.textContent = m.right + " px";
       midLineVal.textContent = m.mid + " px";
       quoteVal.textContent = quoteSlider.value + " px";
+      txtSizeVal.textContent = txtSizeSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
     }
@@ -898,6 +952,10 @@
 
     showMarginsChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
+    txtSizeSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      render();
+    });
     subTextInput.addEventListener("input", render);
     subFontSelect.addEventListener("change", render);
     subSizeSlider.addEventListener("input", () => {
@@ -1129,6 +1187,9 @@
     });
 
     syncMarginLabels();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(render);
+    }
     render();
   </script>
 </body>
