@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto Subject Polygon Cutout</title>
+  <title>Subject Background Remover</title>
   <style>
-- { box-sizing: border-box; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: sans-serif;
@@ -52,7 +52,7 @@
       display: flex;
       justify-content: space-between;
     }
-    input[type="file"], input[type="color"] {
+    input[type="file"] {
       width: 100%;
       height: 36px;
       padding: 4px 6px;
@@ -66,31 +66,30 @@
       accent-color: #4caf50;
       cursor: pointer;
     }
-    .chk {
+    .row {
       display: flex;
-      align-items: center;
       gap: 8px;
-      font-size: 13px;
-      cursor: pointer;
     }
     button {
-      padding: 11px;
+      flex: 1;
+      padding: 10px;
       border: none;
       border-radius: 6px;
       font-weight: bold;
       cursor: pointer;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
     }
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-redetect {
-      background: #2196f3;
-    }
+    .btn-mode { background: #2c2c42; border: 1px solid #454566; }
+    .btn-mode.active { background: #2196f3; border-color: #2196f3; }
     .btn-download {
       background: #4caf50;
+      font-size: 14px;
+      padding: 12px;
       margin-top: auto;
     }
     .preview {
@@ -117,51 +116,33 @@
       max-width: 100%;
       max-height: 88vh;
       display: block;
-      cursor: grab;
-    }
-    canvas:active {
-      cursor: grabbing;
+      cursor: crosshair;
     }
   </style>
 </head>
 <body>
   <div class="sidebar">
-    <h2>Auto Subject Polygon</h2>
+    <h2>Subject BG Remover</h2>
 
     <div class="group">
       <label for="imgInput">১. ছবি আপলোড করুন</label>
       <input type="file" id="imgInput" accept="image/*" />
     </div>
 
-    <div class="status" id="statusBox">ছবি দিলে সঙ্গে সঙ্গে দেখাবে এবং অটোমেটিক সাবজেক্ট ধরে বহুভুজ তৈরি করবে। প্রয়োজনে কোণাগুলো ড্র্যাগ করে ঠিক করতে পারবেন।</div>
+    <div class="status" id="statusBox">ছবি আপলোড করলে সাবজেক্টের আকার ধরে ব্যাকগ্রাউন্ড রিমুভ করার চেষ্টা করবে। (প্রথমবার মডেল লোড হতে সময় লাগতে পারে; প্রয়োজনে নিচের ব্রাশ দিয়ে হাত দিয়ে ঠিক করতে পারবেন)</div>
 
-    <button class="btn-redetect" id="redetectBtn" disabled>আবার অটো-ডিটেক্ট করুন</button>
-
-    <div class="group">
-      <label>
-        <span>বহুভুজের কোণা (Vertices):</span>
-        <span id="sidesVal">10টি</span>
-      </label>
-      <input type="range" id="sidesSlider" min="4" max="28" value="10" />
+    <div class="row">
+      <button class="btn-mode active" id="eraseBtn" disabled>মুছুন (Erase)</button>
+      <button class="btn-mode" id="restoreBtn" disabled>ফিরিয়ে আনুন (Restore)</button>
     </div>
 
     <div class="group">
       <label>
-        <span>বর্ডার পুরুত্ব:</span>
-        <span id="borderVal">0 px</span>
+        <span>ব্রাশ সাইজ:</span>
+        <span id="brushVal">28 px</span>
       </label>
-      <input type="range" id="borderSlider" min="0" max="20" value="0" />
+      <input type="range" id="brushSlider" min="5" max="120" value="28" />
     </div>
-
-    <div class="group">
-      <label for="borderColor">বর্ডার রঙ</label>
-      <input type="color" id="borderColor" value="#ffffff" />
-    </div>
-
-    <label class="chk">
-      <input type="checkbox" id="showVertices" checked />
-      কোণাগুলো দেখুন ও ড্র্যাগ করুন
-    </label>
 
     <button class="btn-download" id="downloadBtn" disabled>PNG ডাউনলোড করুন</button>
   </div>
@@ -172,108 +153,39 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+
     const imgInput = document.getElementById("imgInput");
     const statusBox = document.getElementById("statusBox");
-    const redetectBtn = document.getElementById("redetectBtn");
-    const sidesSlider = document.getElementById("sidesSlider");
-    const sidesVal = document.getElementById("sidesVal");
-    const borderSlider = document.getElementById("borderSlider");
-    const borderVal = document.getElementById("borderVal");
-    const borderColor = document.getElementById("borderColor");
-    const showVertices = document.getElementById("showVertices");
+    const eraseBtn = document.getElementById("eraseBtn");
+    const restoreBtn = document.getElementById("restoreBtn");
+    const brushSlider = document.getElementById("brushSlider");
+    const brushVal = document.getElementById("brushVal");
     const downloadBtn = document.getElementById("downloadBtn");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
-    let originalImg = null;
-    let polygonPoints = [];
-    let draggedIndex = -1;
+    // মূল ছবি ও মাস্ক লেয়ার আলাদা রাখা হয়েছে যাতে Erase ও Restore দুটোই কাজ করে
+    const origCanvas = document.createElement("canvas");
+    const origCtx = origCanvas.getContext("2d");
 
-    // চারপাশের ব্যাকগ্রাউন্ড রঙের সাথে পার্থক্য মেপে সাবজেক্টের রেডিয়াল পয়েন্ট বের করা
-    function detectSubjectPolygon(img, sides) {
-      const workW = 320;
-      const workH = Math.max(180, Math.round((img.height / img.width) * workW));
-      const tmp = document.createElement("canvas");
-      tmp.width = workW;
-      tmp.height = workH;
-      const tCtx = tmp.getContext("2d");
-      tCtx.drawImage(img, 0, 0, workW, workH);
-      const { data } = tCtx.getImageData(0, 0, workW, workH);
+    const maskCanvas = document.createElement("canvas");
+    const maskCtx = maskCanvas.getContext("2d");
 
-      // বর্ডার থেকে গড় ব্যাকগ্রাউন্ড রঙ নেওয়া
-      let bgR = 0, bgG = 0, bgB = 0, count = 0;
-      for (let x = 0; x < workW; x += 4) {
-        const topIdx = x * 4;
-        const botIdx = ((workH - 1) * workW + x) * 4;
-        bgR += data[topIdx] + data[botIdx];
-        bgG += data[topIdx + 1] + data[botIdx + 1];
-        bgB += data[topIdx + 2] + data[botIdx + 2];
-        count += 2;
-      }
-      for (let y = 0; y < workH; y += 4) {
-        const leftIdx = (y * workW) * 4;
-        const rightIdx = (y * workW + (workW - 1)) * 4;
-        bgR += data[leftIdx] + data[rightIdx];
-        bgG += data[leftIdx + 1] + data[rightIdx + 1];
-        bgB += data[leftIdx + 2] + data[rightIdx + 2];
-        count += 2;
-      }
-      bgR /= count;
-      bgG /= count;
-      bgB /= count;
+    let hasImage = false;
+    let mode = "erase"; // "erase" | "restore"
+    let isPainting = false;
 
-      const cx = workW * 0.5;
-      const cy = workH * 0.5;
-      const maxR = Math.min(cx, cy) * 0.92;
-      const minR = Math.min(cx, cy) * 0.22;
-
-      const pts = [];
-      for (let i = 0; i < sides; i++) {
-        const angle = -Math.PI / 2 + (i / sides) * Math.PI * 2;
-        let bestR = maxR * 0.72;
-
-        // বাইরের দিক থেকে ভেতরের দিকে এসে যেখানে ব্যাকগ্রাউন্ড থেকে আলাদা রঙ পাওয়া যায় সেখানে পয়েন্ট বসানো
-        for (let r = maxR; r >= minR; r -= 2) {
-          const px = Math.round(cx + Math.cos(angle) * r);
-          const py = Math.round(cy + Math.sin(angle) * r);
-          if (px < 1 || py < 1 || px >= workW - 1 || py >= workH - 1) continue;
-
-          const idx = (py * workW + px) * 4;
-          const diff =
-            Math.abs(data[idx] - bgR) +
-            Math.abs(data[idx + 1] - bgG) +
-            Math.abs(data[idx + 2] - bgB);
-
-          if (diff > 55) {
-            bestR = r;
-            break;
-          }
-        }
-
-        const normX = (cx + Math.cos(angle) * bestR) / workW;
-        const normY = (cy + Math.sin(angle) * bestR) / workH;
-        pts.push({
-          x: normX * canvas.width,
-          y: normY * canvas.height
-        });
-      }
-      return pts;
+    function setMode(newMode) {
+      mode = newMode;
+      eraseBtn.classList.toggle("active", mode === "erase");
+      restoreBtn.classList.toggle("active", mode === "restore");
     }
 
-    function drawPolygonPath(points) {
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
-      }
-      ctx.closePath();
-    }
-
-    function render(forExport = false) {
+    function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!originalImg) {
+      if (!hasImage) {
         ctx.fillStyle = "#9aa0b8";
         ctx.font = "22px sans-serif";
         ctx.textAlign = "center";
@@ -281,50 +193,15 @@
         return;
       }
 
-      if (polygonPoints.length < 3) {
-        ctx.drawImage(originalImg, 0, 0, canvas.width, canvas.height);
-        return;
-      }
-
+      // মাস্ক অনুযায়ী মূল ছবি থেকে সাবজেক্ট আঁকা
       ctx.save();
-      drawPolygonPath(polygonPoints);
-      ctx.clip();
-      ctx.drawImage(originalImg, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(origCanvas, 0, 0);
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.drawImage(maskCanvas, 0, 0);
       ctx.restore();
-
-      const bWidth = parseInt(borderSlider.value, 10) || 0;
-      if (bWidth > 0) {
-        ctx.save();
-        drawPolygonPath(polygonPoints);
-        ctx.lineWidth = bWidth;
-        ctx.strokeStyle = borderColor.value;
-        ctx.lineJoin = "miter";
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (!forExport && showVertices.checked) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(0, 255, 204, 0.75)";
-        ctx.lineWidth = Math.max(2, canvas.width * 0.002);
-        drawPolygonPath(polygonPoints);
-        ctx.stroke();
-
-        const radius = Math.max(5, canvas.width * 0.006);
-        for (const p of polygonPoints) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-          ctx.fillStyle = "#00ffcc";
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#000";
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
     }
 
-    function getCanvasCoords(e) {
+    function getCoords(e) {
       const rect = canvas.getBoundingClientRect();
       return {
         x: ((e.clientX - rect.left) / rect.width) * canvas.width,
@@ -332,86 +209,136 @@
       };
     }
 
+    function paintAt(pos) {
+      if (!hasImage) return;
+      const radius = (parseInt(brushSlider.value, 10) || 28) / 2;
+
+      maskCtx.save();
+      maskCtx.beginPath();
+      maskCtx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+      // মাস্কে সাদা অংশ = সাবজেক্ট দৃশ্যমান, স্বচ্ছ অংশ = ব্যাকগ্রাউন্ড রিমুভড
+      maskCtx.globalCompositeOperation = mode === "erase" ? "destination-out" : "source-over";
+      maskCtx.fillStyle = "#ffffff";
+      maskCtx.fill();
+      maskCtx.restore();
+
+      render();
+    }
+
     canvas.addEventListener("mousedown", (e) => {
-      if (!originalImg || !showVertices.checked || polygonPoints.length < 3) return;
-      const pos = getCanvasCoords(e);
-      const hitRadius = Math.max(14, canvas.width * 0.015);
-      draggedIndex = polygonPoints.findIndex(
-        (p) => Math.hypot(p.x - pos.x, p.y - pos.y) <= hitRadius
-      );
+      if (!hasImage) return;
+      isPainting = true;
+      paintAt(getCoords(e));
     });
 
     canvas.addEventListener("mousemove", (e) => {
-      if (draggedIndex === -1) return;
-      const pos = getCanvasCoords(e);
-      polygonPoints[draggedIndex] = {
-        x: Math.max(0, Math.min(canvas.width, pos.x)),
-        y: Math.max(0, Math.min(canvas.height, pos.y))
-      };
-      render();
+      if (!isPainting) return;
+      paintAt(getCoords(e));
     });
 
     window.addEventListener("mouseup", () => {
-      draggedIndex = -1;
+      isPainting = false;
     });
 
-    function runAutoDetect() {
-      if (!originalImg) return;
-      const sides = parseInt(sidesSlider.value, 10) || 10;
-      sidesVal.textContent = sides + "টি";
-      polygonPoints = detectSubjectPolygon(originalImg, sides);
-      downloadBtn.disabled = polygonPoints.length < 3;
-      render();
-      statusBox.textContent = `অটো পলিগন তৈরি হয়েছে (${sides}টি কোণা)। কম-বেশি করতে স্লাইডার বা ড্র্যাগ ব্যবহার করুন।`;
-    }
+    eraseBtn.addEventListener("click", () => setMode("erase"));
+    restoreBtn.addEventListener("click", () => setMode("restore"));
 
-    imgInput.addEventListener("change", (e) => {
+    brushSlider.addEventListener("input", () => {
+      brushVal.textContent = brushSlider.value + " px";
+    });
+
+    imgInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          originalImg = img;
-          canvas.width = img.width || 800;
-          canvas.height = img.height || 600;
-          redetectBtn.disabled = false;
-          runAutoDetect();
-        };
-        img.src = ev.target.result;
+      statusBox.textContent = "ছবি লোড হচ্ছে এবং সাবজেক্ট আলাদা করার চেষ্টা চলছে...";
+      eraseBtn.disabled = true;
+      restoreBtn.disabled = true;
+      downloadBtn.disabled = true;
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = async () => {
+        canvas.width = img.width || 800;
+        canvas.height = img.height || 600;
+        origCanvas.width = canvas.width;
+        origCanvas.height = canvas.height;
+        maskCanvas.width = canvas.width;
+        maskCanvas.height = canvas.height;
+
+        origCtx.clearRect(0, 0, origCanvas.width, origCanvas.height);
+        origCtx.drawImage(img, 0, 0, origCanvas.width, origCanvas.height);
+
+        // শুরুতে পুরো ছবি দৃশ্যমান মাস্ক
+        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        maskCtx.fillStyle = "#ffffff";
+        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+
+        hasImage = true;
+        render();
+
+        try {
+          const cutBlob = await removeBackground(file);
+          const cutUrl = URL.createObjectURL(cutBlob);
+          const cutImg = new Image();
+
+          cutImg.onload = () => {
+            const temp = document.createElement("canvas");
+            temp.width = canvas.width;
+            temp.height = canvas.height;
+            const tCtx = temp.getContext("2d");
+            tCtx.drawImage(cutImg, 0, 0, temp.width, temp.height);
+
+            // cutImg-এর আলফা চ্যানেলকে মাস্কে রূপান্তর
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            maskCtx.drawImage(temp, 0, 0);
+            maskCtx.globalCompositeOperation = "source-in";
+            maskCtx.fillStyle = "#ffffff";
+            maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+            maskCtx.globalCompositeOperation = "source-over";
+
+            render();
+            eraseBtn.disabled = false;
+            restoreBtn.disabled = false;
+            downloadBtn.disabled = false;
+            statusBox.textContent = "সাবজেক্ট ধরে ব্যাকগ্রাউন্ড রিমুভ হয়েছে। কোনো জায়গা কম-বেশি হলে Erase/Restore ব্রাশ দিয়ে ঠিক করুন।";
+            URL.revokeObjectURL(cutUrl);
+          };
+
+          cutImg.onerror = () => {
+            eraseBtn.disabled = false;
+            restoreBtn.disabled = false;
+            downloadBtn.disabled = false;
+            statusBox.textContent = "অটো মাস্ক লোড হয়নি, তবে আপনি Erase ও Restore ব্রাশ দিয়ে ম্যানুয়ালি ব্যাকগ্রাউন্ড রিমুভ করতে পারবেন।";
+            URL.revokeObjectURL(cutUrl);
+          };
+
+          cutImg.src = cutUrl;
+        } catch (err) {
+          console.error(err);
+          eraseBtn.disabled = false;
+          restoreBtn.disabled = false;
+          downloadBtn.disabled = false;
+          statusBox.textContent = "অটো মডেল লোড হয়নি (নেটওয়ার্ক বা সার্ভার পরিবেশ চেক করুন)। Erase/Restore ব্রাশ দিয়ে ম্যানুয়ালি কাজ করতে পারবেন।";
+        } finally {
+          URL.revokeObjectURL(url);
+        }
       };
-      reader.readAsDataURL(file);
+
+      img.src = url;
     });
-
-    redetectBtn.addEventListener("click", runAutoDetect);
-
-    sidesSlider.addEventListener("input", () => {
-      sidesVal.textContent = sidesSlider.value + "টি";
-      if (originalImg) {
-        runAutoDetect();
-      }
-    });
-
-    borderSlider.addEventListener("input", () => {
-      borderVal.textContent = borderSlider.value + " px";
-      render();
-    });
-
-    borderColor.addEventListener("input", render);
-    showVertices.addEventListener("change", render);
 
     downloadBtn.addEventListener("click", () => {
-      if (!originalImg || polygonPoints.length < 3) return;
-      render(true);
+      if (!hasImage) return;
+      render();
       const link = document.createElement("a");
-      link.download = "polygon-subject.png";
+      link.download = "subject-cutout.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
-      render(false);
     });
 
     render();
   </script>
 </body>
-</html>  
+</html>
