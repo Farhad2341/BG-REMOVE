@@ -263,7 +263,7 @@
     </div>
 
     <div class="box">
-      <div class="box-title">Quote Mark ( " )</div>
+      <div class="box-title">Quote Mark ( “ )</div>
       <div class="group">
         <label for="quoteFontSelect">Quote Font (Q-FNT)</label>
         <select id="quoteFontSelect">
@@ -389,6 +389,7 @@
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
+    const BANGLA_QUOTE = "“";
 
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
@@ -478,7 +479,7 @@
       const left = parseInt(mLeftSlider.value, 10) || 0;
       const right = parseInt(mRightSlider.value, 10) || 0;
 
-      const minMid = Math.min(CANVAS_H - 40, top + 30);
+      const minMid = Math.min(CANVAS_H - 40, top + 20);
       const maxMid = Math.max(minMid + 20, CANVAS_H - bottom - 30);
       let mid = parseInt(midLineSlider.value, 10) || 420;
       if (mid < minMid) mid = minMid;
@@ -535,7 +536,7 @@
       }
 
       const safeWidth = Math.max(10, boxWidth - 4);
-      const safeHeight = Math.max(10, boxHeight - 4);
+      const safeHeight = Math.max(10, boxHeight - 2);
 
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight));
@@ -783,26 +784,28 @@
       const quoteFont = quoteFontSelect.value;
       const subFont = subFontSelect.value;
 
-      // Quote (" ): আগের আচরণ (alphabetic, top - qDescent) ও নির্বাচিত Q-FNT এর গ্লিফ
+      // বাংলা কোটেশন মার্ক ( “ ): উপরের মার্জিনের সাথে লেগে, Q-FNT ও Q-SZ অনুযায়ী
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.font = `normal ${quoteSize}px ${quoteFont}, "Hind Siliguri", sans-serif`;
-      const qMetrics = ctx.measureText('"');
+      const qMetrics = ctx.measureText(BANGLA_QUOTE);
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
       const qDescent = qMetrics.actualBoundingBoxDescent || 0;
-      ctx.fillText('"', left + qLeftOffset, top - qDescent);
+      ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে, বক্স অনুযায়ী অটো-ফিট
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে (topPad), লাইনের নিচে বাড়তি ফাঁক ছাড়া
       const textBoxLeft = left;
       const topPad = 10;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - textBoxTop);
       const rawText = textInput.value;
+
+      let lastTextBottomY = textBoxTop;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
@@ -824,13 +827,21 @@
           ctx.fillText(line, textBoxLeft, curY);
           curY += lineHeight;
         }
+        if (lines.length > 0) {
+          lastTextBottomY = textBoxTop + lines.length * lineHeight;
+        }
         ctx.restore();
       }
 
-      // Sub Text (SUB-TXT): ই-কার/ঈ-কার/কার-চিহ্নে ব্যাকগ্রাউন্ড বড় হবে না; মূল ফন্ট সাইজ অনুযায়ী স্থির বক্স
+      // মাঝখানের লাইন (mid): লেখা থাকলে লেখার নিচের প্রান্তের ঠিক কাছাকাছি (উপরের topPad এর মতো সামান্য দূরত্বে)
+      const effectiveMid = rawText.trim() && textBoxHeight > 0
+        ? Math.min(mid, Math.round(lastTextBottomY + topPad))
+        : mid;
+
+      // Sub Text (SUB-TXT): মাঝখানের লাইনের ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid + 8;
+      const subStartY = effectiveMid + 8;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -902,8 +913,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, mid);
-        ctx.lineTo(CANVAS_W, mid);
+        ctx.moveTo(0, effectiveMid);
+        ctx.lineTo(CANVAS_W, effectiveMid);
         ctx.stroke();
         ctx.restore();
       }
