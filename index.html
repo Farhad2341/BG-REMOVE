@@ -172,7 +172,6 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল -->
   <div class="panel left">
     <div class="box">
       <div class="group">
@@ -181,7 +180,6 @@
       </div>
     </div>
 
-    <!-- মার্জিন টিক মার্ক ছোট বক্স -->
     <div class="box tiny">
       <label class="chk-row">
         <input type="checkbox" id="showMarginsChk" checked />
@@ -243,14 +241,12 @@
     </div>
   </div>
 
-  <!-- মাঝখানে ক্যানভাস -->
   <div class="preview-area">
     <div class="checkerboard">
       <canvas id="canvas" width="1000" height="1080"></canvas>
     </div>
   </div>
 
-  <!-- ডান প্যানেল -->
   <div class="panel right">
     <div class="box">
       <div class="group">
@@ -419,29 +415,32 @@
         return { fontSize: 16, lines: [] };
       }
 
-      let low = 12;
+      const safeWidth = Math.max(10, boxWidth - 4);
+      const safeHeight = Math.max(10, boxHeight - 4);
+
+      let low = 10;
       let high = maxAllowedSize
-        ? Math.max(low, Math.min(Math.floor(boxHeight), maxAllowedSize))
-        : Math.max(16, Math.floor(boxHeight));
+        ? Math.max(low, Math.min(Math.floor(safeHeight), maxAllowedSize))
+        : Math.max(16, Math.floor(safeHeight));
       let bestSize = low;
-      let bestLines = wrapLines(text, boxWidth, low, fontFamily);
+      let bestLines = wrapLines(text, safeWidth, low, fontFamily);
 
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
-        const lines = wrapLines(text, boxWidth, midSize, fontFamily);
-        const lineHeight = midSize * 1.25;
+        const lines = wrapLines(text, safeWidth, midSize, fontFamily);
+        const lineHeight = midSize * 1.38;
         const totalHeight = lines.length * lineHeight;
 
         let fitsWidth = true;
         measureCtx.font = `normal ${midSize}px ${fontFamily}`;
         for (const ln of lines) {
-          if (measureCtx.measureText(ln).width > boxWidth) {
+          if (measureCtx.measureText(ln).width > safeWidth) {
             fitsWidth = false;
             break;
           }
         }
 
-        if (fitsWidth && totalHeight <= boxHeight) {
+        if (fitsWidth && totalHeight <= safeHeight) {
           bestSize = midSize;
           bestLines = lines;
           low = midSize + 1;
@@ -646,7 +645,7 @@
       const { left, right, top, bottom, mid } = getMargins();
       const selectedFont = fontSelect.value;
 
-      // ( " ) চিহ্ন: পিক্সেল-একুরেট বাউন্ডিং বক্স দিয়ে ঠিক (left, top)-এ বাম ও উপরের মার্জিনের সাথে লেগে থাকবে এবং এখান থেকেই বড়-ছোট হবে
+      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে (y = top) এবং বাম মার্জিনের সাথে লেগে থাকবে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
@@ -655,11 +654,11 @@
       ctx.font = `normal ${quoteSize}px ${selectedFont}`;
       const qMetrics = ctx.measureText('"');
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
-      const qAscent = qMetrics.actualBoundingBoxAscent || quoteSize * 0.7;
-      ctx.fillText('"', left + qLeftOffset, top + qAscent);
+      const qDescent = qMetrics.actualBoundingBoxDescent || 0;
+      ctx.fillText('"', left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // প্রধান টেক্সট: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর
+      // প্রধান টেক্সট: উপরের মার্জিন ও মাঝের লাইনের মাঝে, ডান-বাম মার্জিনের ভেতর, কাটাকাটা ছাড়া অটো-ফিট
       const textBoxLeft = left;
       const textBoxTop = top;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
@@ -675,60 +674,68 @@
         );
 
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(textBoxLeft, textBoxTop, textBoxWidth, textBoxHeight);
-        ctx.clip();
-
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.font = `normal ${fontSize}px ${selectedFont}`;
 
-        const lineHeight = fontSize * 1.25;
-        let curY = textBoxTop;
+        const lineHeight = fontSize * 1.38;
+        let curY = textBoxTop + 2;
         for (const line of lines) {
-          ctx.fillText(line, textBoxLeft, curY);
+          ctx.fillText(line, textBoxLeft + 2, curY);
           curY += lineHeight;
         }
         ctx.restore();
       }
 
-      // মাঝের লাইনের নিচে এবং বাম পাশের মার্জিন ধরে সাব-টেক্সট
+      // SUB-TXT: মাঝের লাইনের নিচে ও বাম মার্জিন ধরে, পেছনে গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
-      const subBoxLeft = left;
-      const subBoxTop = mid + 8;
-      const subBoxWidth = Math.max(0, CANVAS_W - left - right);
-      const subBoxHeight = Math.max(0, CANVAS_H - bottom - subBoxTop);
+      const subStartX = left;
+      const subStartY = mid + 8;
+      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
+      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
 
-      if (rawSubText.trim() && subBoxWidth > 0 && subBoxHeight > 0) {
+      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
           rawSubText,
-          subBoxWidth,
-          subBoxHeight,
+          subMaxWidth,
+          subMaxHeight,
           selectedFont,
           36
         );
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(subBoxLeft, subBoxTop, subBoxWidth, subBoxHeight);
-        ctx.clip();
+        const padX = 12;
+        const padY = 8;
+        const lineHeight = fontSize * 1.35;
 
-        ctx.fillStyle = "#000000";
+        measureCtx.font = `normal ${fontSize}px ${selectedFont}`;
+        let maxLineW = 0;
+        for (const ln of lines) {
+          const w = measureCtx.measureText(ln).width;
+          if (w > maxLineW) maxLineW = w;
+        }
+
+        const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + padX * 2));
+        const bgH = Math.min(subMaxHeight, Math.ceil(lines.length * lineHeight + padY * 2));
+
+        ctx.save();
+        ctx.fillStyle = "#8b0000";
+        ctx.fillRect(subStartX, subStartY, bgW, bgH);
+
+        ctx.fillStyle = "#ffffff";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.font = `normal ${fontSize}px ${selectedFont}`;
 
-        const lineHeight = fontSize * 1.25;
-        let curY = subBoxTop;
+        let curY = subStartY + padY;
         for (const line of lines) {
-          ctx.fillText(line, subBoxLeft, curY);
+          ctx.fillText(line, subStartX + padX, curY);
           curY += lineHeight;
         }
         ctx.restore();
       }
 
-      // টিক মার্ক অন থাকলে সকল মার্জিন ও মাঝের লাইন কালো রঙে দেখা যাবে
+      // MRG টিক থাকলে ৪ মার্জিন ও মাঝের লাইন কালো রঙে দেখা যাবে
       if (showMarginsChk.checked) {
         ctx.save();
         ctx.strokeStyle = "#000000";
