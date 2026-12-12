@@ -465,8 +465,8 @@
         <input type="file" id="logoInput" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Scale (L-SCL)</span><span id="logoScaleVal">100%</span></label>
-        <input type="range" id="logoScaleSlider" min="100" max="300" value="100" />
+        <label><span>Logo Size Boost</span><span id="logoBoostVal">100%</span></label>
+        <input type="range" id="logoBoostSlider" min="100" max="300" value="100" />
       </div>
     </div>
 
@@ -570,7 +570,6 @@
         }
       }
 
-      // Softened relief for gentle highlight texture
       const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.14;
       const imgData = tCtx.getImageData(0, 0, tileW, tileH);
       const px = imgData.data;
@@ -612,8 +611,8 @@
 
     const bgInput = document.getElementById("bgInput");
     const logoInput = document.getElementById("logoInput");
-    const logoScaleSlider = document.getElementById("logoScaleSlider");
-    const logoScaleVal = document.getElementById("logoScaleVal");
+    const logoBoostSlider = document.getElementById("logoBoostSlider");
+    const logoBoostVal = document.getElementById("logoBoostVal");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
@@ -1517,13 +1516,13 @@
 
       // লোগো: লোগোর নিজস্ব সাইজ * স্কেল; নিচের প্রান্ত কখনোই top মার্জিনের নিচে আসবে না
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-        const scaleMult = (parseInt(logoScaleSlider.value, 10) || 100) / 100;
+        const boostMult = (parseInt(logoBoostSlider.value, 10) || 100) / 100;
         const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
         const availTopH = Math.max(8, maxBottomY);
         const availHorizW = Math.max(8, CANVAS_W - left - right);
 
-        let logoW = Math.max(8, Math.round(logoImg.naturalWidth * scaleMult));
-        let logoH = Math.max(8, Math.round(logoImg.naturalHeight * scaleMult));
+        let logoW = Math.max(8, Math.round(logoImg.naturalWidth * boostMult));
+        let logoH = Math.max(8, Math.round(logoImg.naturalHeight * boostMult));
 
         const fitScale = Math.min(1, availTopH / logoH, availHorizW / logoW);
         logoW = Math.max(8, Math.round(logoW * fitScale));
@@ -1721,7 +1720,7 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
-      logoScaleVal.textContent = logoScaleSlider.value + "%";
+      logoBoostVal.textContent = logoBoostSlider.value + "%";
     }
 
     bgInput.addEventListener("change", (e) => {
@@ -1751,7 +1750,7 @@
       img.src = url;
     });
 
-    logoScaleSlider.addEventListener("input", () => {
+    logoBoostSlider.addEventListener("input", () => {
       syncMarginLabels();
       render();
     });
