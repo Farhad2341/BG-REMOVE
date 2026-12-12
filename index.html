@@ -254,7 +254,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট লাইন ও সাব-টেক্সট -->
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট অংশ ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -351,8 +351,8 @@
     <div class="box">
       <div class="box-title">Yellow Highlight Text</div>
       <div class="group">
-        <label for="hltTextInput">Highlight Lines</label>
-        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে লাইনগুলো হলুদ হাইলাইট করবেন তা লিখুন..."></textarea>
+        <label for="hltTextInput">Highlight Words / Lines</label>
+        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে শব্দ বা লাইন হাইলাইট করবেন তা লিখুন..."></textarea>
       </div>
     </div>
 
@@ -758,20 +758,119 @@
       return { fontSize: bestSize, lines: bestLines };
     }
 
-    function normalizeSpaces(str) {
-      return str.replace(/\s+/g, " ").trim();
-    }
+    // হাইলাইট বক্সের লেখা থেকে প্রতিটি আলাদা শব্দ/অংশ সংগ্রহ করা
+    // (নতুন লাইন বা কমা দিয়ে আলাদা করা অংশ, এবং তার ভেতরে একাধিক শব্দ থাকলে প্রতিটি শব্দও আলাদা করে রাখা হয়)
+    function extractHighlightTokens(highlightRaw) {
+      const trimmed = highlightRaw.trim();
+      if (!trimmed) return [];
 
-    function isLineHighlighted(line, highlightRaw) {
-      const cleanLine = normalizeSpaces(line);
-      if (!cleanLine || !highlightRaw.trim()) return false;
-
-      const items = highlightRaw
+      const chunks = trimmed
         .split(/[\n,]+/)
-        .map((s) => normalizeSpaces(s))
+        .map((s) => s.replace(/\s+/g, " ").trim())
         .filter(Boolean);
 
-      return items.some((item) => cleanLine.includes(item) || item.includes(cleanLine));
+      const tokenSet = new Set();
+      for (const chunk of chunks) {
+        tokenSet.add(chunk);
+        const words = chunk.split(" ").map((w) => w.trim()).filter(Boolean);
+        for (const w of words) {
+          tokenSet.add(w);
+        }
+      }
+
+      // বড় অংশ আগে যাতে overlap থাকলে পূর্ণ অংশ ঠিকভাবে ধরা যায়
+      return Array.from(tokenSet).sort((a, b) => b.length - a.length);
+    }
+
+    // মেইন লাইনে token খুঁজে বের করা (স্পেস নর্মালাইজ করে)
+    function findTokenMatchesInLine(line, token) {
+      const matches = [];
+      if (!line || !token) return matches;
+
+      // ১. সরাসরি substring ম্যাচ
+      let pos = 0;
+      while (pos <= line.length - token.length) {
+        const idx = line.indexOf(token, pos);
+        if (idx === -1) break;
+        matches.push({ start: idx, end: idx + token.length });
+        pos = idx + token.length;
+      }
+      if (matches.length > 0) return matches;
+
+      // ২. একাধিক স্পেস নর্মালাইজ করে ম্যাচ
+      let normLine = "";
+      const normToOrig = [];
+      let prevSpace = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (/\s/.test(ch)) {
+          if (!prevSpace && normLine.length > 0) {
+            normLine += " ";
+            normToOrig.push(i);
+            prevSpace = true;
+          }
+        } else {
+          normLine += ch;
+          normToOrig.push(i);
+          prevSpace = false;
+        }
+      }
+
+      const normToken = token.replace(/\s+/g, " ").trim();
+      if (!normToken) return matches;
+
+      let nPos = 0;
+      while (nPos <= normLine.length - normToken.length) {
+        const idx = normLine.indexOf(normToken, nPos);
+        if (idx === -1) break;
+        const start = normToOrig[idx];
+        const end = normToOrig[idx + normToken.length - 1] + 1;
+        matches.push({ start, end });
+        nPos = idx + normToken.length;
+      }
+
+      return matches;
+    }
+
+    // প্রতিটি লাইনের কোন কোন অংশ হাইলাইট হবে তা বের করা
+    // (প্যারা বা অংশ লাইন ভেঙে পরের লাইনে গেলে যেটুকু যে লাইনে আছে সেভাবেই আলাদা সেগমেন্ট তৈরি হয়)
+    function buildHighlightSegments(lines, highlightRaw) {
+      const tokens = extractHighlightTokens(highlightRaw);
+      if (!tokens.length || !lines.length) return [];
+
+      const segments = [];
+
+      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+        const line = lines[lineIdx];
+        if (!line) continue;
+
+        const lineRanges = [];
+
+        for (const token of tokens) {
+          const hits = findTokenMatchesInLine(line, token);
+          for (const hit of hits) {
+            const covered = lineRanges.some(
+              (r) => hit.start >= r.start && hit.end <= r.end
+            );
+            if (!covered) {
+              lineRanges.push({ start: hit.start, end: hit.end });
+            }
+          }
+        }
+
+        lineRanges.sort((a, b) => a.start - b.start);
+
+        for (const r of lineRanges) {
+          segments.push({
+            lineIndex: lineIdx,
+            prefix: line.slice(0, r.start),
+            text: line.slice(r.start, r.end)
+          });
+        }
+      }
+
+      return segments;
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -1001,7 +1100,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও হাইলাইট লাইনগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600)
+      // Main Text (TXT) ও নির্ধারিত শব্দ/অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 0;
@@ -1020,27 +1119,10 @@
         );
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
+        const hltSegments = buildHighlightSegments(lines, rawHlt);
         const layers = doubleLayerChk.checked ? 2 : 1;
 
-        // ১. যে লাইনগুলো হাইলাইট বক্সে দেওয়া আছে, সেগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড আঁকা (ওপরের দিক একটু ওপরে, নিচের দিক ঠিক রেখে)
-        ctx.save();
-        ctx.fillStyle = "#ffd600";
-        measureCtx.font = `normal ${fontSize}px ${mainFont}`;
-
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          if (!line || !isLineHighlighted(line, rawHlt)) continue;
-
-          const lineW = Math.min(textBoxWidth, Math.ceil(measureCtx.measureText(line).width + 4));
-          const lineTop = textBoxTop + i * lineHeight;
-          const bgTop = Math.round(lineTop + fontSize * 0.04);
-          const bgBottom = Math.round(lineTop + fontSize * 0.94);
-
-          ctx.fillRect(textBoxLeft, bgTop, lineW, Math.max(2, bgBottom - bgTop));
-        }
-        ctx.restore();
-
-        // ২. মেইন টেক্সট আঁকা (হলুদ ব্যাকগ্রাউন্ডের ওপর স্পষ্টভাবে দেখা যাবে)
+        // ১. মেইন টেক্সট আঁকা
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
@@ -1055,6 +1137,38 @@
           }
         }
         ctx.restore();
+
+        // ২. যে শব্দ বা অংশগুলো হাইলাইট বক্সে আছে, প্রতিটি লাইনে সেগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
+        if (hltSegments.length > 0) {
+          ctx.save();
+          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
+
+          for (const seg of hltSegments) {
+            const prefixW = seg.prefix ? measureCtx.measureText(seg.prefix).width : 0;
+            const segW = measureCtx.measureText(seg.text).width;
+            const segX = textBoxLeft + prefixW;
+            const lineTop = textBoxTop + seg.lineIndex * lineHeight;
+            const bgTop = Math.round(lineTop + fontSize * 0.04);
+            const bgBottom = Math.round(lineTop + fontSize * 0.94);
+
+            ctx.fillStyle = "#ffd600";
+            ctx.fillRect(
+              Math.floor(segX),
+              bgTop,
+              Math.ceil(segW),
+              Math.max(2, bgBottom - bgTop)
+            );
+
+            ctx.fillStyle = "#000000";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.font = `normal ${fontSize}px ${mainFont}`;
+            for (let layer = 0; layer < layers; layer++) {
+              ctx.fillText(seg.text, segX, lineTop);
+            }
+          }
+          ctx.restore();
+        }
       }
 
       // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) কে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
