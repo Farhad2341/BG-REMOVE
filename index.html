@@ -214,10 +214,39 @@
       </div>
     </div>
 
+    <!-- SUB-FOT আলাদা ফন্ট বক্স -->
+    <div class="box">
+      <div class="group">
+        <label for="subFontSelect">SUB-FOT</label>
+        <select id="subFontSelect">
+          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
+          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
+          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
+          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
+          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
+          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
+          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- FNT বক্স: মূল ফন্ট এবং শুধু Q-SZ এর ফন্ট -->
     <div class="box">
       <div class="group">
         <label for="fontSelect">FNT</label>
         <select id="fontSelect">
+          <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
+          <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
+          <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
+          <option value="'FN Shorif Opekkha Unicode', 'Tiro Bangla', serif">FN Shorif Opekkha Unicode</option>
+          <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
+          <option value="'Noto Sans Bengali', sans-serif">Noto Sans Bengali</option>
+          <option value="'Tiro Bangla', serif">Tiro Bangla</option>
+        </select>
+      </div>
+      <div class="group">
+        <label for="quoteFontSelect">Q-FNT</label>
+        <select id="quoteFontSelect">
           <option value="'Kalpurush', 'Noto Sans Bengali', sans-serif">Kalpurush</option>
           <option value="'Shurjobold', 'Hind Siliguri', sans-serif">Shurjobold</option>
           <option value="'Shorif Jonota Unicode', 'Noto Sans Bengali', sans-serif">Shorif Jonota Unicode</option>
@@ -311,7 +340,9 @@
     const subSizeVal = document.getElementById("subSizeVal");
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
+    const subFontSelect = document.getElementById("subFontSelect");
     const fontSelect = document.getElementById("fontSelect");
+    const quoteFontSelect = document.getElementById("quoteFontSelect");
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
 
@@ -681,15 +712,17 @@
       }
 
       const { left, right, top, bottom, mid } = getMargins();
-      const selectedFont = fontSelect.value;
+      const mainFont = fontSelect.value;
+      const quoteFont = quoteFontSelect.value;
+      const subFont = subFontSelect.value;
 
-      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে
+      // Q-SZ ( " ): উপরের মার্জিনের ঠিক ওপরে ও বাম মার্জিনের সাথে লেগে থাকবে, নিজস্ব Q-FNT দিয়ে
       const quoteSize = parseInt(quoteSlider.value, 10) || 72;
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
-      ctx.font = `normal ${quoteSize}px ${selectedFont}`;
+      ctx.font = `normal ${quoteSize}px ${quoteFont}`;
       const qMetrics = ctx.measureText('"');
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
       const qDescent = qMetrics.actualBoundingBoxDescent || 0;
@@ -709,14 +742,14 @@
           rawText,
           textBoxWidth,
           textBoxHeight,
-          selectedFont
+          mainFont
         );
 
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
-        ctx.font = `normal ${fontSize}px ${selectedFont}`;
+        ctx.font = `normal ${fontSize}px ${mainFont}`;
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
         let curY = textBoxTop;
@@ -727,7 +760,7 @@
         ctx.restore();
       }
 
-      // SUB-TXT: মাঝের লাইনের নিচে ও বাম মার্জিন ধরে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা, ১ম ও ২য় লাইনের আলাদা সাইজ
+      // SUB-TXT: চারদিক থেকে সমান প্যাডিংয়ে গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা, SUB-FOT ফন্টে
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = mid + 8;
@@ -737,23 +770,42 @@
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
 
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const padX = 12;
-        const padY = 8;
-        const innerMaxW = Math.max(10, subMaxWidth - padX * 2);
-        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, selectedFont);
+        const pad = 10;
+        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
+        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subFont);
 
         if (subLines.length > 0) {
           let maxLineW = 0;
-          let totalH = 0;
-          for (const item of subLines) {
-            measureCtx.font = `normal ${item.size}px ${selectedFont}`;
-            const w = measureCtx.measureText(item.text).width;
+          const lineEntries = [];
+          let runningY = 0;
+
+          for (let i = 0; i < subLines.length; i++) {
+            const item = subLines[i];
+            measureCtx.font = `normal ${item.size}px ${subFont}`;
+            const metrics = measureCtx.measureText(item.text);
+            const w = metrics.width;
             if (w > maxLineW) maxLineW = w;
-            totalH += item.size * LINE_GAP_RATIO;
+
+            const ascent = metrics.actualBoundingBoxAscent || item.size * 0.8;
+            const descent = metrics.actualBoundingBoxDescent || item.size * 0.25;
+            const glyphHeight = ascent + descent;
+
+            lineEntries.push({
+              text: item.text,
+              size: item.size,
+              ascent,
+              glyphHeight,
+              offsetY: runningY
+            });
+
+            runningY += glyphHeight + Math.round(item.size * 0.16);
           }
 
-          const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + padX * 2));
-          const bgH = Math.min(subMaxHeight, Math.ceil(totalH + padY * 2));
+          const lastEntry = lineEntries[lineEntries.length - 1];
+          const contentHeight = lastEntry.offsetY + lastEntry.glyphHeight;
+
+          const bgW = Math.min(subMaxWidth, Math.ceil(maxLineW + pad * 2));
+          const bgH = Math.min(subMaxHeight, Math.ceil(contentHeight + pad * 2));
 
           ctx.save();
           ctx.fillStyle = "#8b0000";
@@ -761,13 +813,11 @@
 
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "left";
-          ctx.textBaseline = "top";
+          ctx.textBaseline = "alphabetic";
 
-          let curY = subStartY + padY;
-          for (const item of subLines) {
-            ctx.font = `normal ${item.size}px ${selectedFont}`;
-            ctx.fillText(item.text, subStartX + padX, curY);
-            curY += item.size * LINE_GAP_RATIO;
+          for (const entry of lineEntries) {
+            ctx.font = `normal ${entry.size}px ${subFont}`;
+            ctx.fillText(entry.text, subStartX + pad, subStartY + pad + entry.offsetY + entry.ascent);
           }
           ctx.restore();
         }
@@ -849,6 +899,7 @@
     showMarginsChk.addEventListener("change", render);
     textInput.addEventListener("input", render);
     subTextInput.addEventListener("input", render);
+    subFontSelect.addEventListener("change", render);
     subSizeSlider.addEventListener("input", () => {
       syncMarginLabels();
       render();
@@ -858,6 +909,7 @@
       render();
     });
     fontSelect.addEventListener("change", render);
+    quoteFontSelect.addEventListener("change", render);
     quoteSlider.addEventListener("input", () => {
       syncMarginLabels();
       render();
