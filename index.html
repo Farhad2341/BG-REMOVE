@@ -77,7 +77,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       border-bottom: 1px solid #26263a;
       padding-bottom: 4px;
     }
@@ -117,8 +117,8 @@
     .chk-row {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 3px;
+      font-size: 10px;
       font-weight: bold;
       color: #e4e4f4;
       cursor: pointer;
@@ -316,6 +316,10 @@
           <span>Margins & Guides</span>
           <span id="marginArrow">▸</span>
         </div>
+        <label class="chk-row" title="Lock Top, Bottom, Left, Right Margins (Middle Line stays movable)">
+          <input type="checkbox" id="lockMarginsChk" />
+          <span>LOCK</span>
+        </label>
         <label class="chk-row" title="Toggle Margin Lines">
           <input type="checkbox" id="showMarginsChk" checked />
           <span>MRG</span>
@@ -479,8 +483,8 @@
         <input type="file" id="logo2Input" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Logo Scale</span><span id="logo2ScaleVal">50%</span></label>
-        <input type="range" id="logo2ScaleSlider" min="10" max="300" value="50" />
+        <label><span>Logo Scale</span><span id="logo2ScaleVal">90%</span></label>
+        <input type="range" id="logo2ScaleSlider" min="10" max="300" value="90" />
       </div>
     </div>
 
@@ -616,6 +620,7 @@
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
     const marginArrow = document.getElementById("marginArrow");
+    const lockMarginsChk = document.getElementById("lockMarginsChk");
     const makeDefaultMarginBtn = document.getElementById("makeDefaultMarginBtn");
     const resetDefaultMarginBtn = document.getElementById("resetDefaultMarginBtn");
 
@@ -702,6 +707,7 @@
     bgImg.onload = () => render();
 
     let logo2Img = null;
+    let logoTrimmedCanvas = null; // শুধুমাত্র নন-এম্পটি লোগো অংশের ক্যানভাস
     let logoCustomPos = null;
     let currentLogoRect = null;
     let draggingLogo = false;
@@ -730,6 +736,77 @@
 
     let cachedLayoutKey = "";
     let cachedMainLayout = null;
+
+    function sanitizePastedText(str) {
+      // লেখার সাথে থাকা /, *, ;, > চিহ্নগুলো বাদ দিয়ে পরিষ্কার লেখা রাখবে
+      return str.replace(/[/*;>]/g, "");
+    }
+
+    function attachCleanPasteHandler(el, onCleanChange) {
+      el.addEventListener("paste", (e) => {
+        const clipboardData = e.clipboardData || window.clipboardData;
+        if (!clipboardData) return;
+        const pasted = clipboardData.getData("text");
+        if (typeof pasted !== "string") return;
+
+        const cleaned = sanitizePastedText(pasted);
+        if (cleaned === pasted) return;
+
+        e.preventDefault();
+        const start = el.selectionStart ?? el.value.length;
+        const end = el.selectionEnd ?? el.value.length;
+        const nextVal = el.value.slice(0, start) + cleaned + el.value.slice(end);
+        el.value = nextVal;
+        const cursorPos = start + cleaned.length;
+        el.setSelectionRange(cursorPos, cursorPos);
+        if (typeof onCleanChange === "function") {
+          onCleanChange();
+        }
+      });
+    }
+
+    function extractNonEmptyLogoCanvas(sourceImg) {
+      const w = sourceImg.naturalWidth || sourceImg.width;
+      const h = sourceImg.naturalHeight || sourceImg.height;
+      if (!w || !h) return null;
+
+      const tmp = document.createElement("canvas");
+      tmp.width = w;
+      tmp.height = h;
+      const tCtx = tmp.getContext("2d");
+      tCtx.drawImage(sourceImg, 0, 0, w, h);
+
+      const { data } = tCtx.getImageData(0, 0, w, h);
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const alpha = data[(y * w + x) * 4 + 3];
+          if (alpha > 0) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        return null;
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+      const cropped = document.createElement("canvas");
+      cropped.width = cropW;
+      cropped.height = cropH;
+      const cCtx = cropped.getContext("2d");
+      cCtx.drawImage(tmp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+      return cropped;
+    }
 
     function invalidateMainLayoutCache() {
       cachedLayoutKey = "";
@@ -837,6 +914,12 @@
     quoteToggleBtn.addEventListener("click", () => {
       const isCollapsed = quoteBox.classList.toggle("collapsed");
       quoteArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    lockMarginsChk.addEventListener("change", () => {
+      if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") {
+        draggingGuide = null;
+      }
     });
 
     function getMargins() {
@@ -1338,7 +1421,6 @@
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, upFontFamily, downFontFamily) {
-      // নিচের বা মাঝের খালি লাইন/স্পেস বাদ দিয়ে শুধু বাস্তব টেক্সট থাকা লাইনগুলো নেওয়া হবে
       const paragraphs = text
         .replace(/\r\n/g, "\n")
         .split("\n")
@@ -1456,18 +1538,25 @@
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
       const { top, bottom, left, right, mid } = getMargins();
+      const locked = lockMarginsChk.checked;
       const hitDist = 18;
-      const candidates = [
-        { name: "top", d: Math.abs(pos.y - top) },
-        { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
-        { name: "mid", d: Math.abs(pos.y - mid) },
-        { name: "left", d: Math.abs(pos.x - left) },
-        { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
-      ].filter((c) => c.d <= hitDist);
+      const candidates = [];
 
-      if (!candidates.length) return null;
-      candidates.sort((a, b) => a.d - b.d);
-      return candidates[0].name;
+      // LOCK চালু থাকলে মাঝের লাইন (mid) বাদে বাকি মার্জিনগুলো কোনো রেস্পোন্স করবে না
+      if (!locked) {
+        candidates.push(
+          { name: "top", d: Math.abs(pos.y - top) },
+          { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
+          { name: "left", d: Math.abs(pos.x - left) },
+          { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
+        );
+      }
+      candidates.push({ name: "mid", d: Math.abs(pos.y - mid) });
+
+      const matched = candidates.filter((c) => c.d <= hitDist);
+      if (!matched.length) return null;
+      matched.sort((a, b) => a.d - b.d);
+      return matched[0].name;
     }
 
     function isNearStartPoint(pos) {
@@ -1560,14 +1649,14 @@
       const subUpFont = subFontSelect.value;
       const subDownFont = subDownFontSelect.value;
 
-      // নতুন লোগো (LOGO 2): পুরো ক্যানভাসের স্কেল ও অনুপাত ধরে সাইজ হিসাব হবে; টেনে ডান-বাম বা উপর-নিচে সরানো যাবে
+      // লোগো (LOGO 2): ফাঁকা অংশ বাদ দিয়ে শুধুমাত্র দৃশ্যমান অংশের বাউন্ডিং বক্স ব্যবহার হবে
       currentLogoRect = null;
-      if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
-        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 50) / 100;
-        const canvasFitScale = Math.min(CANVAS_W / logo2Img.naturalWidth, CANVAS_H / logo2Img.naturalHeight);
+      if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
+        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 90) / 100;
+        const canvasFitScale = Math.min(CANVAS_W / logoTrimmedCanvas.width, CANVAS_H / logoTrimmedCanvas.height);
 
-        const logoW = Math.max(8, Math.round(logo2Img.naturalWidth * canvasFitScale * scaleMult));
-        const logoH = Math.max(8, Math.round(logo2Img.naturalHeight * canvasFitScale * scaleMult));
+        const logoW = Math.max(8, Math.round(logoTrimmedCanvas.width * canvasFitScale * scaleMult));
+        const logoH = Math.max(8, Math.round(logoTrimmedCanvas.height * canvasFitScale * scaleMult));
 
         let logoX;
         let logoY;
@@ -1585,7 +1674,7 @@
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(logo2Img, logoX, logoY, logoW, logoH);
+        ctx.drawImage(logoTrimmedCanvas, logoX, logoY, logoW, logoH);
         ctx.restore();
       }
 
@@ -1836,6 +1925,7 @@
       const img = new Image();
       img.onload = () => {
         logo2Img = img;
+        logoTrimmedCanvas = extractNonEmptyLogoCanvas(img);
         logoCustomPos = null;
         URL.revokeObjectURL(url);
         render();
@@ -1850,7 +1940,8 @@
 
     showMarginsChk.addEventListener("change", render);
     doubleLayerChk.addEventListener("change", render);
-    textInput.addEventListener("input", () => {
+
+    const handleMainTextChange = () => {
       const len = textInput.value.length;
       highlightRanges = highlightRanges
         .map((r) => ({
@@ -1863,9 +1954,14 @@
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
-    });
+    };
+
+    textInput.addEventListener("input", handleMainTextChange);
+    attachCleanPasteHandler(textInput, handleMainTextChange);
 
     subTextInput.addEventListener("input", render);
+    attachCleanPasteHandler(subTextInput, () => render());
+
     subFontSelect.addEventListener("change", render);
     subDownFontSelect.addEventListener("change", render);
     subSizeSlider.addEventListener("input", () => {
@@ -1910,13 +2006,13 @@
       }
 
       if (draggingGuide) {
-        if (draggingGuide === "top") {
+        if (draggingGuide === "top" && !lockMarginsChk.checked) {
           mTopSlider.value = Math.max(0, Math.min(400, Math.round(pos.y)));
-        } else if (draggingGuide === "bottom") {
+        } else if (draggingGuide === "bottom" && !lockMarginsChk.checked) {
           mBottomSlider.value = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
-        } else if (draggingGuide === "left") {
+        } else if (draggingGuide === "left" && !lockMarginsChk.checked) {
           mLeftSlider.value = Math.max(0, Math.min(350, Math.round(pos.x)));
-        } else if (draggingGuide === "right") {
+        } else if (draggingGuide === "right" && !lockMarginsChk.checked) {
           mRightSlider.value = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
         } else if (draggingGuide === "mid") {
           midLineSlider.value = Math.max(80, Math.min(980, Math.round(pos.y)));
