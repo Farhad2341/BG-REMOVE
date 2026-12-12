@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1000x1080 Hard-Edge AI Background Remover</title>
+  <title>1000x1080 Hard-Edge AI BG Remover + Lasso</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -45,6 +45,9 @@
       aspect-ratio: 1000 / 1080;
       display: block;
     }
+    canvas.lasso-active {
+      cursor: crosshair;
+    }
     .panel {
       width: 280px;
       min-width: 280px;
@@ -52,30 +55,14 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       border-left: 1px solid #303048;
       overflow-y: auto;
-    }
-    h2 {
-      margin: 0;
-      font-size: 16px;
-      color: #4caf50;
-      border-bottom: 1px solid #303048;
-      padding-bottom: 8px;
-    }
-    .status-box {
-      background: #151521;
-      border: 1px solid #2d2d44;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      line-height: 1.45;
-      color: #9ec5ff;
     }
     .group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     label {
       font-size: 12px;
@@ -84,10 +71,10 @@
       display: flex;
       justify-content: space-between;
     }
-    input[type="file"], input[type="color"] {
+    input[type="file"], select {
       width: 100%;
-      height: 34px;
-      padding: 4px;
+      height: 36px;
+      padding: 4px 6px;
       border-radius: 6px;
       border: 1px solid #444;
       background: #151521;
@@ -105,7 +92,7 @@
     }
     button {
       flex: 1;
-      padding: 9px 10px;
+      padding: 8px 9px;
       border: none;
       border-radius: 6px;
       font-weight: bold;
@@ -126,11 +113,13 @@
       background: #2196f3;
       border-color: #2196f3;
     }
-    .btn-download {
-      background: #4caf50;
-      font-size: 13px;
-      padding: 11px;
-      margin-top: auto;
+    .btn-action {
+      background: #ff9800;
+      color: #111;
+    }
+    .btn-cut {
+      background: #00acc1;
+      color: #111;
     }
   </style>
 </head>
@@ -143,20 +132,14 @@
   </div>
 
   <div class="panel">
-    <h2>BG Remover (1000×1080)</h2>
-
     <div class="group">
       <label for="imgInput">ছবি নির্বাচন করুন</label>
       <input type="file" id="imgInput" accept="image/*" />
     </div>
 
-    <div class="status-box" id="statusBox">
-      ছবি দিলে 1000×1080 ক্যানভাসে ফিট হয়ে কাট কাট মাস্ক তৈরি হবে।
-    </div>
-
     <div class="group">
       <label>
-        <span>Edge Trim (ভেতর থেকে কাটা):</span>
+        <span>Edge Trim:</span>
         <span id="trimVal">2 px</span>
       </label>
       <input type="range" id="trimSlider" min="0" max="15" value="2" />
@@ -171,14 +154,18 @@
     </div>
 
     <div class="group">
-      <label for="bgColorPicker">ব্যাকগ্রাউন্ড প্রিভিউ</label>
+      <label><span>পলিগোনাল লেসো টুল</span></label>
+      <button class="btn-tool" id="toggleLassoBtn" disabled>Lasso টুল: বন্ধ</button>
+      <select id="lassoActionMode" disabled>
+        <option value="remove-inside">পলিগনের ভেতরের অংশ মুছুন</option>
+        <option value="keep-inside">শুধু পলিগনের ভেতরের অংশ রাখুন</option>
+      </select>
       <div class="row">
-        <input type="color" id="bgColorPicker" value="#ffffff" />
-        <button class="btn-tool" id="toggleBgBtn" disabled>স্বচ্ছ</button>
+        <button class="btn-action" id="undoLassoBtn" disabled>Undo</button>
+        <button class="btn-action" id="clearLassoBtn" disabled>বাতিল</button>
+        <button class="btn-cut" id="applyLassoBtn" disabled>কাটুন</button>
       </div>
     </div>
-
-    <button class="btn-download" id="downloadBtn" disabled>PNG ডাউনলোড</button>
   </div>
 
   <script type="module">
@@ -191,14 +178,17 @@
     const CANVAS_H = 1080;
 
     const imgInput = document.getElementById("imgInput");
-    const statusBox = document.getElementById("statusBox");
     const trimSlider = document.getElementById("trimSlider");
     const trimVal = document.getElementById("trimVal");
     const threshSlider = document.getElementById("threshSlider");
     const threshVal = document.getElementById("threshVal");
-    const bgColorPicker = document.getElementById("bgColorPicker");
-    const toggleBgBtn = document.getElementById("toggleBgBtn");
-    const downloadBtn = document.getElementById("downloadBtn");
+
+    const toggleLassoBtn = document.getElementById("toggleLassoBtn");
+    const lassoActionMode = document.getElementById("lassoActionMode");
+    const undoLassoBtn = document.getElementById("undoLassoBtn");
+    const clearLassoBtn = document.getElementById("clearLassoBtn");
+    const applyLassoBtn = document.getElementById("applyLassoBtn");
+
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
@@ -224,7 +214,10 @@
     let processor = null;
     let hasImage = false;
     let hasAiMask = false;
-    let useSolidBg = false;
+
+    let lassoActive = false;
+    let lassoPoints = [];
+    let lassoMousePos = null;
 
     function getFittedRect(imgW, imgH) {
       const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
@@ -237,7 +230,6 @@
 
     async function loadAIModel() {
       if (model && processor) return;
-      statusBox.textContent = "AI মডেল লোড হচ্ছে...";
       const modelId = "briaai/RMBG-1.4";
       model = await AutoModel.from_pretrained(modelId, {
         config: { model_type: "custom" }
@@ -308,16 +300,75 @@
       maskCtx.putImageData(outImg, 0, 0);
     }
 
-    function render(forExport = false) {
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+        y: ((e.clientY - rect.top) / rect.height) * CANVAS_H
+      };
+    }
 
-      if (!hasImage) {
-        ctx.fillStyle = "#9aa0b8";
-        ctx.font = "26px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("ডান প্যানেল থেকে ছবি নির্বাচন করুন (1000×1080)", CANVAS_W / 2, CANVAS_H / 2);
-        return;
-      }
+    function isNearStartPoint(pos) {
+      if (lassoPoints.length < 3) return false;
+      const dist = Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y);
+      return dist <= 16;
+    }
+
+    function updateLassoButtons() {
+      const canEdit = hasImage && lassoActive;
+      undoLassoBtn.disabled = !(canEdit && lassoPoints.length > 0);
+      clearLassoBtn.disabled = !(canEdit && lassoPoints.length > 0);
+      applyLassoBtn.disabled = !(canEdit && lassoPoints.length >= 3);
+    }
+
+    function applyLassoPolygon() {
+      if (!hasImage || lassoPoints.length < 3) return;
+
+      const mode = lassoActionMode.value;
+
+      [rawAlphaCtx, maskCtx].forEach((mCtx) => {
+        mCtx.save();
+        mCtx.beginPath();
+        mCtx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+        for (let i = 1; i < lassoPoints.length; i++) {
+          mCtx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+        }
+        mCtx.closePath();
+
+        if (mode === "remove-inside") {
+          mCtx.globalCompositeOperation = "destination-out";
+          mCtx.fillStyle = "#ffffff";
+          mCtx.fill();
+        } else {
+          const polyCopy = document.createElement("canvas");
+          polyCopy.width = CANVAS_W;
+          polyCopy.height = CANVAS_H;
+          const pCtx = polyCopy.getContext("2d");
+          pCtx.drawImage(mCtx.canvas, 0, 0);
+
+          mCtx.globalCompositeOperation = "copy";
+          mCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          mCtx.beginPath();
+          mCtx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+          for (let i = 1; i < lassoPoints.length; i++) {
+            mCtx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+          }
+          mCtx.closePath();
+          mCtx.clip();
+          mCtx.drawImage(polyCopy, 0, 0);
+        }
+        mCtx.restore();
+      });
+
+      lassoPoints = [];
+      lassoMousePos = null;
+      updateLassoButtons();
+      render();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      if (!hasImage) return;
 
       const tempCanvas = document.createElement("canvas");
       tempCanvas.width = CANVAS_W;
@@ -329,14 +380,110 @@
       tCtx.globalCompositeOperation = "destination-in";
       tCtx.drawImage(maskCanvas, 0, 0);
 
-      if (!forExport && useSolidBg) {
-        ctx.fillStyle = bgColorPicker.value;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      }
-
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(tempCanvas, 0, 0);
+
+      if (lassoActive && lassoPoints.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = "#00ffcc";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+        for (let i = 1; i < lassoPoints.length; i++) {
+          ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+        }
+        if (lassoMousePos) {
+          const target = isNearStartPoint(lassoMousePos) ? lassoPoints[0] : lassoMousePos;
+          ctx.lineTo(target.x, target.y);
+        }
+        ctx.stroke();
+
+        for (let i = 0; i < lassoPoints.length; i++) {
+          ctx.beginPath();
+          ctx.arc(lassoPoints[i].x, lassoPoints[i].y, i === 0 ? 8 : 5, 0, Math.PI * 2);
+          ctx.fillStyle = i === 0 ? "#4caf50" : "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#000000";
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (!hasImage || !lassoActive) return;
+      lassoMousePos = getCanvasCoords(e);
+      if (lassoPoints.length > 0) render();
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (!hasImage || !lassoActive) return;
+      const pos = getCanvasCoords(e);
+
+      if (isNearStartPoint(pos)) {
+        applyLassoPolygon();
+        return;
+      }
+
+      lassoPoints.push(pos);
+      updateLassoButtons();
+      render();
+    });
+
+    canvas.addEventListener("dblclick", () => {
+      if (!hasImage || !lassoActive || lassoPoints.length < 3) return;
+      lassoPoints.pop();
+      if (lassoPoints.length >= 3) {
+        applyLassoPolygon();
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!hasImage || !lassoActive) return;
+      if (e.key === "Enter" && lassoPoints.length >= 3) {
+        e.preventDefault();
+        applyLassoPolygon();
+      } else if (e.key === "Backspace" && lassoPoints.length > 0) {
+        e.preventDefault();
+        lassoPoints.pop();
+        updateLassoButtons();
+        render();
+      } else if (e.key === "Escape") {
+        lassoPoints = [];
+        lassoMousePos = null;
+        updateLassoButtons();
+        render();
+      }
+    });
+
+    toggleLassoBtn.addEventListener("click", () => {
+      lassoActive = !lassoActive;
+      toggleLassoBtn.textContent = lassoActive ? "Lasso টুল: চালু" : "Lasso টুল: বন্ধ";
+      toggleLassoBtn.classList.toggle("active", lassoActive);
+      canvas.classList.toggle("lasso-active", lassoActive);
+      if (!lassoActive) {
+        lassoPoints = [];
+        lassoMousePos = null;
+      }
+      updateLassoButtons();
+      render();
+    });
+
+    undoLassoBtn.addEventListener("click", () => {
+      lassoPoints.pop();
+      updateLassoButtons();
+      render();
+    });
+
+    clearLassoBtn.addEventListener("click", () => {
+      lassoPoints = [];
+      lassoMousePos = null;
+      updateLassoButtons();
+      render();
+    });
+
+    applyLassoBtn.addEventListener("click", applyLassoPolygon);
 
     trimSlider.addEventListener("input", () => {
       trimVal.textContent = trimSlider.value + " px";
@@ -354,24 +501,16 @@
       }
     });
 
-    toggleBgBtn.addEventListener("click", () => {
-      useSolidBg = !useSolidBg;
-      toggleBgBtn.textContent = useSolidBg ? "সলিড" : "স্বচ্ছ";
-      toggleBgBtn.classList.toggle("active", useSolidBg);
-      render();
-    });
-
-    bgColorPicker.addEventListener("input", () => {
-      if (useSolidBg) render();
-    });
-
     imgInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
       hasAiMask = false;
-      toggleBgBtn.disabled = true;
-      downloadBtn.disabled = true;
+      lassoPoints = [];
+      lassoMousePos = null;
+      toggleLassoBtn.disabled = true;
+      lassoActionMode.disabled = true;
+      updateLassoButtons();
 
       const imgUrl = URL.createObjectURL(file);
       const img = new Image();
@@ -395,7 +534,6 @@
 
         try {
           await loadAIModel();
-          statusBox.textContent = "সাবজেক্ট আলাদা করা হচ্ছে...";
 
           const rawImg = await RawImage.fromURL(imgUrl);
           const { pixel_values } = await processor(rawImg);
@@ -425,28 +563,17 @@
           hasAiMask = true;
           buildHardEdgeMask();
           render();
-          statusBox.textContent = "সম্পন্ন! Edge Trim ও Threshold দিয়ে প্রান্ত ঠিক করুন।";
         } catch (err) {
           console.error(err);
-          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। নেটওয়ার্ক বা সার্ভার চেক করুন।";
         } finally {
-          toggleBgBtn.disabled = false;
-          downloadBtn.disabled = false;
+          toggleLassoBtn.disabled = false;
+          lassoActionMode.disabled = false;
+          updateLassoButtons();
           URL.revokeObjectURL(imgUrl);
         }
       };
 
       img.src = imgUrl;
-    });
-
-    downloadBtn.addEventListener("click", () => {
-      if (!hasImage) return;
-      render(true);
-      const link = document.createElement("a");
-      link.download = "bg-removed-1000x1080.png";
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-      render(false);
     });
 
     render();
