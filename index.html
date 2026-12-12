@@ -614,15 +614,13 @@
 
     let draggingGuide = null;
 
-    // হাইলাইট করা অংশগুলো: [{ id, start, end }] (textInput-এর ক্যারেক্টার ইনডেক্স অনুযায়ী)
     let highlightRanges = [];
     let nextHighlightId = 1;
 
-    // ক্যানভাসে মাউস দিয়ে টেক্সট সিলেকশন ও হাইলাইট পপআপ স্টেট
     let canvasTextSelecting = false;
     let canvasSelAnchor = null;
     let canvasSelFocus = null;
-    let pendingSelection = null; // { start, end }
+    let pendingSelection = null;
     let targetHighlightIdToRemove = null;
     let lastRenderedTextLayout = null;
 
@@ -737,7 +735,6 @@
       return { top, bottom, left, right, mid };
     }
 
-    // প্রতিটি লাইনের সাথে মূল rawText-এর start ও end ইনডেক্স ধরে র‍্যাপ করা
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       const raw = text.replace(/\r\n/g, "\n");
@@ -752,7 +749,6 @@
         if (para === "") {
           lines.push({ text: "", start: paraStart, end: paraStart });
         } else {
-          // শব্দ ও তাদের মূল পজিশন বের করা
           const tokenRegex = /\S+/g;
           const tokens = [];
           let m;
@@ -911,11 +907,18 @@
       return { fontSize: bestSize, lineItems: bestItems };
     }
 
-    // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া (মাঝখানের স্পেসসহ একটানা)
+    // কোনো ক্যারেক্টার রেঞ্জ [selStart, selEnd] কে প্রতিটি র‍্যাপড লাইনের অংশে ভেঙে দেওয়া:
+    // ওপরের সীমা মাত্রাগুলোর অর্ধেক পর্যন্ত এবং নিচের সীমা অক্ষরের নিচের সীমান্ত বরাবর থাকবে
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
+
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
+      measureCtx.textBaseline = "top";
+      // বাংলা মাত্রাযুক্ত ও মাত্রাহীন অক্ষর দিয়ে গ্লিফের ওপর-নিচ মেপে নেওয়া
+      const refMetrics = measureCtx.measureText("কখগঘআঈউ");
+      const matraAscent = refMetrics.actualBoundingBoxAscent || fontSize * 0.22;
+      const bodyDescent = refMetrics.actualBoundingBoxDescent || fontSize * 0.78;
 
       const segments = [];
 
@@ -937,8 +940,15 @@
         const segW = measureCtx.measureText(segText).width;
         const x = textBoxLeft + prefixW;
         const lineTop = textBoxTop + i * lineHeight;
-        const bgTop = Math.round(lineTop + fontSize * 0.04);
-        const bgBottom = Math.round(lineTop + fontSize * 0.94);
+
+        const segMetrics = measureCtx.measureText(segText);
+        const segAscent = segMetrics.actualBoundingBoxAscent || matraAscent;
+        const segDescent = segMetrics.actualBoundingBoxDescent || bodyDescent;
+
+        // ওপরের দিক: মাত্রাগুলোর অর্ধেক পর্যন্ত উঠবে (যতটুকু মাত্রার উচ্চতা তার অর্ধেক)
+        const bgTop = Math.round(lineTop + segAscent * 0.5);
+        // নিচের দিক: অক্ষরের সীমান্ত বরাবর থাকবে
+        const bgBottom = Math.round(lineTop + Math.max(bodyDescent, segDescent));
 
         segments.push({
           lineIndex: i,
@@ -993,7 +1003,6 @@
       const e = Math.max(0, Math.max(start, end));
       if (s >= e) return;
 
-      // ওভারল্যাপ বা পাশাপাশি থাকা হাইলাইট একসাথে জুড়ে দেওয়া
       const overlapping = highlightRanges.filter(
         (r) => !(e < r.start || s > r.end)
       );
@@ -1076,7 +1085,6 @@
       }
     });
 
-    // ক্যানভাসের কোনো পয়েন্টের সবচেয়ে কাছের টেক্সট ইনডেক্স খুঁজে বের করা
     function getCharIndexAtCanvasPoint(pos, layout) {
       if (!layout || !layout.lineItems.length) return null;
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop, textBoxWidth } = layout;
@@ -1429,7 +1437,8 @@
         }
         ctx.restore();
 
-        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
+        // ২. হাইলাইট করা রেঞ্জগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড:
+        // ওপরের অংশ মাত্রাগুলোর অর্ধেক পর্যন্ত এবং নিচের অংশ অক্ষরের সীমান্ত বরাবর
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
