@@ -254,7 +254,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট অংশ ও সাব-টেক্সট -->
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, হাইলাইট লাইন ও সাব-টেক্সট -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -351,8 +351,8 @@
     <div class="box">
       <div class="box-title">Yellow Highlight Text</div>
       <div class="group">
-        <label for="hltTextInput">Which Words/Parts to Highlight</label>
-        <textarea id="hltTextInput" class="hlt-txt" placeholder="মেইন লেখার যে অংশ হাইলাইট করবেন তা লিখুন..."></textarea>
+        <label for="hltTextInput">Highlight Lines</label>
+        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে লাইনগুলো হলুদ হাইলাইট করবেন তা লিখুন..."></textarea>
       </div>
     </div>
 
@@ -758,104 +758,20 @@
       return { fontSize: bestSize, lines: bestLines };
     }
 
-    // বাংলা ব্যঞ্জনের মূল বডি/মাত্রার ওপর-নিচ (ই-কার, ঈ-কার, ঐ-কার ও নিচের উ-কার/চিহ্ন বাদ দিয়ে)
-    function getConsonantCoreMetrics(fontSize, fontFamily) {
-      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
-      const mMatra = measureCtx.measureText("ক");
-      const mBase = measureCtx.measureText("ন");
-      const matraTop = -(mMatra.actualBoundingBoxAscent || fontSize * 0.72);
-      const coreTop = Math.round(matraTop - fontSize * 0.08);
-      const coreBottom = Math.round(mBase.actualBoundingBoxDescent || fontSize * 0.16);
-      return { coreTop, coreBottom };
+    function normalizeSpaces(str) {
+      return str.replace(/\s+/g, " ").trim();
     }
 
-    // একটি লাইনে target শব্দ/বাক্যাংশ খুঁজে বের করা (একাধিক স্পেস থাকলে স্বাভাবিক করেও মেলায়)
-    function findInLine(line, target) {
-      if (!line || !target) return null;
+    function isLineHighlighted(line, highlightRaw) {
+      const cleanLine = normalizeSpaces(line);
+      if (!cleanLine || !highlightRaw.trim()) return false;
 
-      const directIdx = line.indexOf(target);
-      if (directIdx !== -1) {
-        return { start: directIdx, end: directIdx + target.length };
-      }
-
-      let normLine = "";
-      const normToOrig = [];
-      let prevSpace = false;
-
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (/\s/.test(ch)) {
-          if (!prevSpace && normLine.length > 0) {
-            normLine += " ";
-            normToOrig.push(i);
-            prevSpace = true;
-          }
-        } else {
-          normLine += ch;
-          normToOrig.push(i);
-          prevSpace = false;
-        }
-      }
-
-      const normTarget = target.trim().replace(/\s+/g, " ");
-      if (!normTarget) return null;
-
-      const idx = normLine.indexOf(normTarget);
-      if (idx === -1) return null;
-
-      return {
-        start: normToOrig[idx],
-        end: normToOrig[idx + normTarget.length - 1] + 1
-      };
-    }
-
-    // মেইন লেখার লাইনগুলোর ভেতর যে শব্দ/অংশ হাইলাইট বক্সে দেওয়া আছে তা খুঁজে বের করা
-    function findHighlightSegments(lines, highlightInputText) {
-      const rawQuery = highlightInputText.trim();
-      if (!rawQuery || !lines.length) return [];
-
-      const targets = rawQuery
+      const items = highlightRaw
         .split(/[\n,]+/)
-        .map((s) => s.replace(/\s+/g, " ").trim())
+        .map((s) => normalizeSpaces(s))
         .filter(Boolean);
 
-      if (!targets.length) return [];
-
-      const segments = [];
-
-      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-        const line = lines[lineIdx];
-        if (!line) continue;
-
-        for (const target of targets) {
-          let searchOffset = 0;
-          while (searchOffset < line.length) {
-            const subLine = line.slice(searchOffset);
-            const hit = findInLine(subLine, target);
-            if (!hit) break;
-
-            const start = searchOffset + hit.start;
-            const end = searchOffset + hit.end;
-
-            const alreadyCovered = segments.some(
-              (seg) => seg.lineIndex === lineIdx && start >= seg.start && end <= seg.end
-            );
-
-            if (!alreadyCovered) {
-              segments.push({
-                lineIndex: lineIdx,
-                start,
-                end,
-                prefix: line.slice(0, start),
-                text: line.slice(start, end)
-              });
-            }
-            searchOffset = end;
-          }
-        }
-      }
-
-      return segments;
+      return items.some((item) => cleanLine.includes(item) || item.includes(cleanLine));
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -1085,7 +1001,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও তার ভেতরের নির্ধারিত অংশে হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর পরিষ্কার লেখা
+      // Main Text (TXT) ও হাইলাইট লাইনগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড (#ffd600)
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 0;
@@ -1093,7 +1009,7 @@
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
-      const rawHltQuery = hltTextInput.value;
+      const rawHlt = hltTextInput.value;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
@@ -1104,11 +1020,27 @@
         );
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
-        const { coreTop, coreBottom } = getConsonantCoreMetrics(fontSize, mainFont);
-        const hltSegments = findHighlightSegments(lines, rawHltQuery);
         const layers = doubleLayerChk.checked ? 2 : 1;
 
-        // ১. মেইন টেক্সট আঁকা
+        // ১. যে লাইনগুলো হাইলাইট বক্সে দেওয়া আছে, সেগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড আঁকা (ওপরের দিক একটু ওপরে, নিচের দিক ঠিক রেখে)
+        ctx.save();
+        ctx.fillStyle = "#ffd600";
+        measureCtx.font = `normal ${fontSize}px ${mainFont}`;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (!line || !isLineHighlighted(line, rawHlt)) continue;
+
+          const lineW = Math.min(textBoxWidth, Math.ceil(measureCtx.measureText(line).width + 4));
+          const lineTop = textBoxTop + i * lineHeight;
+          const bgTop = Math.round(lineTop + fontSize * 0.04);
+          const bgBottom = Math.round(lineTop + fontSize * 0.94);
+
+          ctx.fillRect(textBoxLeft, bgTop, lineW, Math.max(2, bgBottom - bgTop));
+        }
+        ctx.restore();
+
+        // ২. মেইন টেক্সট আঁকা (হলুদ ব্যাকগ্রাউন্ডের ওপর স্পষ্টভাবে দেখা যাবে)
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
@@ -1123,39 +1055,6 @@
           }
         }
         ctx.restore();
-
-        // ২. হাইলাইট সেগমেন্টগুলোর নিচে হলুদ ব্যাকগ্রাউন্ড এবং ব্যাকগ্রাউন্ডের ওপর হাইলাইট লেখা আঁকা
-        if (hltSegments.length > 0) {
-          ctx.save();
-          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
-
-          for (const seg of hltSegments) {
-            const prefixW = seg.prefix ? measureCtx.measureText(seg.prefix).width : 0;
-            const segW = measureCtx.measureText(seg.text).width;
-            const segX = textBoxLeft + prefixW;
-            const lineTop = textBoxTop + seg.lineIndex * lineHeight;
-            const baselineY = lineTop + fontSize * 0.78;
-            const bgTop = baselineY + coreTop;
-            const bgBottom = baselineY + coreBottom;
-
-            ctx.fillStyle = "#ffd600";
-            ctx.fillRect(
-              Math.floor(segX),
-              Math.round(bgTop),
-              Math.ceil(segW),
-              Math.max(2, Math.round(bgBottom - bgTop))
-            );
-
-            ctx.fillStyle = "#000000";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "top";
-            ctx.font = `normal ${fontSize}px ${mainFont}`;
-            for (let layer = 0; layer < layers; layer++) {
-              ctx.fillText(seg.text, segX, lineTop);
-            }
-          }
-          ctx.restore();
-        }
       }
 
       // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) কে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
