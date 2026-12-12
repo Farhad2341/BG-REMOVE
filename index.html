@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hard-Edge AI Background Remover</title>
+  <title>1000x1080 Hard-Edge AI Background Remover</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -15,91 +15,6 @@
       height: 100vh;
       overflow: hidden;
     }
-    .sidebar {
-      width: 340px;
-      background: #1e1e2d;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      border-right: 1px solid #303048;
-      overflow-y: auto;
-    }
-    h2 {
-      margin: 0;
-      font-size: 18px;
-      color: #4caf50;
-      border-bottom: 1px solid #303048;
-      padding-bottom: 10px;
-    }
-    .status-box {
-      background: #151521;
-      border: 1px solid #2d2d44;
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: #9ec5ff;
-    }
-    .group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    label {
-      font-size: 13px;
-      color: #d6d6e8;
-      font-weight: bold;
-      display: flex;
-      justify-content: space-between;
-    }
-    input[type="file"], input[type="color"] {
-      width: 100%;
-      height: 38px;
-      padding: 5px;
-      border-radius: 6px;
-      border: 1px solid #444;
-      background: #151521;
-      color: #fff;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #4caf50;
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-    button {
-      flex: 1;
-      padding: 11px;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      color: #fff;
-      font-size: 13px;
-      transition: opacity 0.2s;
-    }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .btn-tool {
-      background: #2b2b40;
-      border: 1px solid #444466;
-    }
-    .btn-tool.active {
-      background: #2196f3;
-      border-color: #2196f3;
-    }
-    .btn-download {
-      background: #4caf50;
-      font-size: 15px;
-      padding: 13px;
-      margin-top: auto;
-    }
     .preview-area {
       flex: 1;
       display: flex;
@@ -107,6 +22,7 @@
       justify-content: center;
       padding: 20px;
       background: #0d0d14;
+      overflow: hidden;
     }
     .checkerboard {
       background-image:
@@ -123,23 +39,119 @@
     }
     canvas {
       max-width: 100%;
-      max-height: 88vh;
+      max-height: 90vh;
+      width: auto;
+      height: auto;
+      aspect-ratio: 1000 / 1080;
       display: block;
+    }
+    .panel {
+      width: 280px;
+      min-width: 280px;
+      background: #1e1e2d;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-left: 1px solid #303048;
+      overflow-y: auto;
+    }
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      color: #4caf50;
+      border-bottom: 1px solid #303048;
+      padding-bottom: 8px;
+    }
+    .status-box {
+      background: #151521;
+      border: 1px solid #2d2d44;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #9ec5ff;
+    }
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label {
+      font-size: 12px;
+      color: #d6d6e8;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="file"], input[type="color"] {
+      width: 100%;
+      height: 34px;
+      padding: 4px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #151521;
+      color: #fff;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #4caf50;
+      cursor: pointer;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      flex: 1;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      font-size: 12px;
+      transition: opacity 0.2s;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-tool {
+      background: #2b2b40;
+      border: 1px solid #444466;
+    }
+    .btn-tool.active {
+      background: #2196f3;
+      border-color: #2196f3;
+    }
+    .btn-download {
+      background: #4caf50;
+      font-size: 13px;
+      padding: 11px;
+      margin-top: auto;
     }
   </style>
 </head>
 <body>
 
-  <div class="sidebar">
-    <h2>Hard-Edge BG Remover</h2>
+  <div class="preview-area">
+    <div class="checkerboard">
+      <canvas id="canvas" width="1000" height="1080"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>BG Remover (1000×1080)</h2>
 
     <div class="group">
-      <label for="imgInput">১. ছবি নির্বাচন করুন</label>
+      <label for="imgInput">ছবি নির্বাচন করুন</label>
       <input type="file" id="imgInput" accept="image/*" />
     </div>
 
     <div class="status-box" id="statusBox">
-      ছবি আপলোড করুন। ফেদার ছাড়া কাট কাট প্রান্ত ও বর্ডারের ব্যাকগ্রাউন্ড ঝাপ দূর করে অটোমেটিক মাস্ক তৈরি হবে।
+      ছবি দিলে 1000×1080 ক্যানভাসে ফিট হয়ে কাট কাট মাস্ক তৈরি হবে।
     </div>
 
     <div class="group">
@@ -152,27 +164,21 @@
 
     <div class="group">
       <label>
-        <span>Hard Cut Threshold (কাট কাট ধার):</span>
+        <span>Hard Cut Threshold:</span>
         <span id="threshVal">140</span>
       </label>
       <input type="range" id="threshSlider" min="30" max="230" value="140" />
     </div>
 
     <div class="group">
-      <label for="bgColorPicker">ব্যাকগ্রাউন্ড কালার প্রিভিউ (ঐচ্ছিক)</label>
+      <label for="bgColorPicker">ব্যাকগ্রাউন্ড প্রিভিউ</label>
       <div class="row">
         <input type="color" id="bgColorPicker" value="#ffffff" />
-        <button class="btn-tool" id="toggleBgBtn" disabled>স্বচ্ছ (Transparent)</button>
+        <button class="btn-tool" id="toggleBgBtn" disabled>স্বচ্ছ</button>
       </div>
     </div>
 
-    <button class="btn-download" id="downloadBtn" disabled>PNG ডাউনলোড করুন</button>
-  </div>
-
-  <div class="preview-area">
-    <div class="checkerboard">
-      <canvas id="canvas" width="800" height="600"></canvas>
-    </div>
+    <button class="btn-download" id="downloadBtn" disabled>PNG ডাউনলোড</button>
   </div>
 
   <script type="module">
@@ -180,6 +186,9 @@
 
     env.allowLocalModels = false;
     env.useBrowserCache = true;
+
+    const CANVAS_W = 1000;
+    const CANVAS_H = 1080;
 
     const imgInput = document.getElementById("imgInput");
     const statusBox = document.getElementById("statusBox");
@@ -193,13 +202,22 @@
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+
     const origCanvas = document.createElement("canvas");
+    origCanvas.width = CANVAS_W;
+    origCanvas.height = CANVAS_H;
     const origCtx = origCanvas.getContext("2d");
 
     const rawAlphaCanvas = document.createElement("canvas");
+    rawAlphaCanvas.width = CANVAS_W;
+    rawAlphaCanvas.height = CANVAS_H;
     const rawAlphaCtx = rawAlphaCanvas.getContext("2d");
 
     const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = CANVAS_W;
+    maskCanvas.height = CANVAS_H;
     const maskCtx = maskCanvas.getContext("2d");
 
     let model = null;
@@ -208,9 +226,18 @@
     let hasAiMask = false;
     let useSolidBg = false;
 
+    function getFittedRect(imgW, imgH) {
+      const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
+      const drawW = Math.round(imgW * scale);
+      const drawH = Math.round(imgH * scale);
+      const dx = Math.round((CANVAS_W - drawW) / 2);
+      const dy = Math.round((CANVAS_H - drawH) / 2);
+      return { dx, dy, drawW, drawH };
+    }
+
     async function loadAIModel() {
       if (model && processor) return;
-      statusBox.textContent = "AI মডেল ডাউনলোড হচ্ছে (প্রথমবার একটু সময় নেবে)...";
+      statusBox.textContent = "AI মডেল লোড হচ্ছে...";
       const modelId = "briaai/RMBG-1.4";
       model = await AutoModel.from_pretrained(modelId, {
         config: { model_type: "custom" }
@@ -232,10 +259,8 @@
     }
 
     function buildHardEdgeMask() {
-      const w = maskCanvas.width;
-      const h = maskCanvas.height;
-      if (!w || !h) return;
-
+      const w = CANVAS_W;
+      const h = CANVAS_H;
       const threshold = parseInt(threshSlider.value, 10) || 140;
       const trimPx = parseInt(trimSlider.value, 10) || 0;
 
@@ -243,8 +268,7 @@
       const binary = new Uint8Array(w * h);
 
       for (let i = 0; i < w * h; i++) {
-        const alpha = srcData[i * 4 + 3];
-        binary[i] = alpha >= threshold ? 1 : 0;
+        binary[i] = srcData[i * 4 + 3] >= threshold ? 1 : 0;
       }
 
       let current = binary;
@@ -285,19 +309,19 @@
     }
 
     function render(forExport = false) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
       if (!hasImage) {
         ctx.fillStyle = "#9aa0b8";
-        ctx.font = "20px sans-serif";
+        ctx.font = "26px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("বাম পাশ থেকে একটি ছবি আপলোড করুন", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("ডান প্যানেল থেকে ছবি নির্বাচন করুন (1000×1080)", CANVAS_W / 2, CANVAS_H / 2);
         return;
       }
 
       const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = canvas.width;
-      tempCanvas.height = canvas.height;
+      tempCanvas.width = CANVAS_W;
+      tempCanvas.height = CANVAS_H;
       const tCtx = tempCanvas.getContext("2d");
 
       tCtx.imageSmoothingEnabled = false;
@@ -307,7 +331,7 @@
 
       if (!forExport && useSolidBg) {
         ctx.fillStyle = bgColorPicker.value;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
       }
 
       ctx.imageSmoothingEnabled = false;
@@ -332,7 +356,7 @@
 
     toggleBgBtn.addEventListener("click", () => {
       useSolidBg = !useSolidBg;
-      toggleBgBtn.textContent = useSolidBg ? "সলিড কালার চালু" : "স্বচ্ছ (Transparent)";
+      toggleBgBtn.textContent = useSolidBg ? "সলিড" : "স্বচ্ছ";
       toggleBgBtn.classList.toggle("active", useSolidBg);
       render();
     });
@@ -353,24 +377,18 @@
       const img = new Image();
 
       img.onload = async () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
-        origCanvas.width = img.width;
-        origCanvas.height = img.height;
-        rawAlphaCanvas.width = img.width;
-        rawAlphaCanvas.height = img.height;
-        maskCanvas.width = img.width;
-        maskCanvas.height = img.height;
+        const { dx, dy, drawW, drawH } = getFittedRect(img.width, img.height);
 
-        origCtx.drawImage(img, 0, 0);
+        origCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        origCtx.drawImage(img, dx, dy, drawW, drawH);
 
-        rawAlphaCtx.clearRect(0, 0, rawAlphaCanvas.width, rawAlphaCanvas.height);
+        rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         rawAlphaCtx.fillStyle = "#ffffff";
-        rawAlphaCtx.fillRect(0, 0, rawAlphaCanvas.width, rawAlphaCanvas.height);
+        rawAlphaCtx.fillRect(dx, dy, drawW, drawH);
 
-        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        maskCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         maskCtx.fillStyle = "#ffffff";
-        maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+        maskCtx.fillRect(dx, dy, drawW, drawH);
 
         hasImage = true;
         render();
@@ -384,26 +402,33 @@
           const { output } = await model({ input: pixel_values });
 
           const maskTensor = output[0].mul(255).to("uint8");
-          const maskImage = await RawImage.fromTensor(maskTensor).resize(img.width, img.height);
+          const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
 
-          const alphaImgData = rawAlphaCtx.createImageData(img.width, img.height);
+          const fittedCanvas = document.createElement("canvas");
+          fittedCanvas.width = drawW;
+          fittedCanvas.height = drawH;
+          const fCtx = fittedCanvas.getContext("2d");
+          const fImgData = fCtx.createImageData(drawW, drawH);
+
           for (let i = 0; i < maskImage.data.length; i++) {
-            const alpha = maskImage.data[i];
             const idx = i * 4;
-            alphaImgData.data[idx] = 255;
-            alphaImgData.data[idx + 1] = 255;
-            alphaImgData.data[idx + 2] = 255;
-            alphaImgData.data[idx + 3] = alpha;
+            fImgData.data[idx] = 255;
+            fImgData.data[idx + 1] = 255;
+            fImgData.data[idx + 2] = 255;
+            fImgData.data[idx + 3] = maskImage.data[i];
           }
-          rawAlphaCtx.putImageData(alphaImgData, 0, 0);
+          fCtx.putImageData(fImgData, 0, 0);
+
+          rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
 
           hasAiMask = true;
           buildHardEdgeMask();
           render();
-          statusBox.textContent = "কাট কাট মাস্ক তৈরি হয়েছে! Edge Trim ও Threshold দিয়ে প্রান্ত ঠিক করুন।";
+          statusBox.textContent = "সম্পন্ন! Edge Trim ও Threshold দিয়ে প্রান্ত ঠিক করুন।";
         } catch (err) {
           console.error(err);
-          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। নেটওয়ার্ক বা সার্ভার পরিবেশ চেক করুন।";
+          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। নেটওয়ার্ক বা সার্ভার চেক করুন।";
         } finally {
           toggleBgBtn.disabled = false;
           downloadBtn.disabled = false;
@@ -418,7 +443,7 @@
       if (!hasImage) return;
       render(true);
       const link = document.createElement("a");
-      link.download = "hard-edge-cutout.png";
+      link.download = "bg-removed-1000x1080.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
       render(false);
