@@ -351,8 +351,8 @@
     <div class="box">
       <div class="box-title">Yellow Highlight Text</div>
       <div class="group">
-        <label for="hltTextInput">Highlight Part of Main Text</label>
-        <textarea id="hltTextInput" class="hlt-txt"></textarea>
+        <label for="hltTextInput">Which Words/Parts to Highlight</label>
+        <textarea id="hltTextInput" class="hlt-txt" placeholder="মেইন লেখার যে অংশ হাইলাইট করবেন তা লিখুন..."></textarea>
       </div>
     </div>
 
@@ -769,68 +769,51 @@
       return { coreTop, coreBottom };
     }
 
-    // প্রতিটি লাইনে শুধু পুরো ফ্রেজ/অংশটি একসাথে মিললে তার আসল শুরু ও শেষ ইন্ডেক্স বের করা
-    function findExactPhraseInLine(line, phrase) {
-      if (!line || !phrase) return null;
+    // মেইন লেখার লাইনগুলোর ভেতর যে শব্দ/অংশ হাইলাইট বক্সে দেওয়া আছে তা খুঁজে বের করা
+    function findHighlightSegments(lines, highlightInputText) {
+      const rawQuery = highlightInputText.trim();
+      if (!rawQuery || !lines.length) return [];
 
-      // সরাসরি হুবহু ম্যাচ
-      const directIdx = line.indexOf(phrase);
-      if (directIdx !== -1) {
-        return { start: directIdx, end: directIdx + phrase.length };
-      }
+      // কমা বা নতুন লাইন দিয়ে আলাদা করা অংশগুলো বের করা
+      const targets = rawQuery
+        .split(/[\n,]+/)
+        .map((s) => s.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
 
-      // একাধিক স্পেসকে এক স্পেসে নর্মালাইজ করে আসল ক্যারেক্টার পজিশন ম্যাপ করা
-      let normLine = "";
-      const normToOrig = [];
-      let prevWasSpace = false;
+      if (!targets.length) return [];
 
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (/\s/.test(ch)) {
-          if (!prevWasSpace && normLine.length > 0) {
-            normLine += " ";
-            normToOrig.push(i);
-            prevWasSpace = true;
-          }
-        } else {
-          normLine += ch;
-          normToOrig.push(i);
-          prevWasSpace = false;
-        }
-      }
+      const segments = [];
 
-      const normPhrase = phrase.trim().replace(/\s+/g, " ");
-      if (!normPhrase) return null;
-
-      const matchIdx = normLine.indexOf(normPhrase);
-      if (matchIdx === -1) return null;
-
-      const start = normToOrig[matchIdx];
-      const lastNormCharIdx = matchIdx + normPhrase.length - 1;
-      const end = normToOrig[lastNormCharIdx] + 1;
-      return { start, end };
-    }
-
-    function findHighlightRangesInLines(lines, highlightQuery) {
-      const cleanQuery = highlightQuery.replace(/\s+/g, " ").trim();
-      if (!cleanQuery || !lines.length) return [];
-
-      const ranges = [];
-      const queryLines = cleanQuery.split(/\n+/).map((s) => s.trim()).filter(Boolean);
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+        const line = lines[lineIdx];
         if (!line) continue;
 
-        for (const q of queryLines) {
-          const hit = findExactPhraseInLine(line, q);
-          if (hit) {
-            ranges.push({ lineIndex: i, start: hit.start, end: hit.end });
+        for (const target of targets) {
+          let searchStart = 0;
+          while (searchStart <= line.length - target.length) {
+            const idx = line.indexOf(target, searchStart);
+            if (idx === -1) break;
+
+            const endIdx = idx + target.length;
+            const alreadyCovered = segments.some(
+              (seg) => seg.lineIndex === lineIdx && idx >= seg.start && endIdx <= seg.end
+            );
+
+            if (!alreadyCovered) {
+              segments.push({
+                lineIndex: lineIdx,
+                start: idx,
+                end: endIdx,
+                prefix: line.slice(0, idx),
+                text: line.slice(idx, endIdx)
+              });
+            }
+            searchStart = endIdx;
           }
         }
       }
 
-      return ranges;
+      return segments;
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, fontFamily) {
@@ -1080,29 +1063,24 @@
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
         const { coreTop, coreBottom } = getConsonantCoreMetrics(fontSize, mainFont);
-        const hltRanges = findHighlightRangesInLines(lines, rawHltQuery);
+        const hltSegments = findHighlightSegments(lines, rawHltQuery);
 
-        // ১. হাইলাইট অংশের নিচে হলুদ ব্যাকগ্রাউন্ড (শুধু পুরো ম্যাচ হওয়া অংশ, ওপরের দিক আরেকটু ওপরে ও নিচের দিক ঠিক রেখে)
-        if (hltRanges.length > 0) {
+        // ১. মেইন লেখার যে অংশ হাইলাইট বক্সে দেওয়া আছে তার নিচে হলুদ ব্যাকগ্রাউন্ড
+        if (hltSegments.length > 0) {
           ctx.save();
           ctx.fillStyle = "#ffd600";
           measureCtx.font = `normal ${fontSize}px ${mainFont}`;
 
-          for (const r of hltRanges) {
-            const line = lines[r.lineIndex];
-            const prefix = line.slice(0, r.start);
-            const target = line.slice(r.start, r.end);
-            if (!target) continue;
-
-            const startX = textBoxLeft + (prefix ? measureCtx.measureText(prefix).width : 0);
-            const segW = measureCtx.measureText(target).width;
-            const lineTop = textBoxTop + r.lineIndex * lineHeight;
+          for (const seg of hltSegments) {
+            const prefixW = seg.prefix ? measureCtx.measureText(seg.prefix).width : 0;
+            const segW = measureCtx.measureText(seg.text).width;
+            const lineTop = textBoxTop + seg.lineIndex * lineHeight;
             const baselineY = lineTop + fontSize * 0.78;
             const bgTop = baselineY + coreTop;
             const bgBottom = baselineY + coreBottom;
 
             ctx.fillRect(
-              Math.floor(startX),
+              Math.floor(textBoxLeft + prefixW),
               Math.round(bgTop),
               Math.ceil(segW),
               Math.max(2, Math.round(bgBottom - bgTop))
