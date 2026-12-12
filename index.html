@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Auto Background Remover</title>
+  <title>Hard-Edge AI Background Remover</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -21,7 +21,7 @@
       padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 14px;
       border-right: 1px solid #303048;
       overflow-y: auto;
     }
@@ -132,7 +132,7 @@
 <body>
 
   <div class="sidebar">
-    <h2>AI অটো ব্যাকগ্রাউন্ড রিমুভার</h2>
+    <h2>Hard-Edge BG Remover</h2>
 
     <div class="group">
       <label for="imgInput">১. ছবি নির্বাচন করুন</label>
@@ -140,11 +140,27 @@
     </div>
 
     <div class="status-box" id="statusBox">
-      ছবি আপলোড করুন। প্রথমবার AI মডেল লোড হতে ১০–২০ সেকেন্ড লাগতে পারে, এরপর প্রতি ছবি ২–৩ সেকেন্ডে রিমুভ হবে।
+      ছবি আপলোড করুন। ফেদার ছাড়া কাট কাট প্রান্ত ও বর্ডারের ব্যাকগ্রাউন্ড ঝাপ দূর করে মাস্ক তৈরি হবে।
     </div>
 
     <div class="group">
-      <label><span>ফাইন-টিউন ব্রাশ (প্রয়োজনে):</span></label>
+      <label>
+        <span>Edge Trim (ভেতর থেকে কাটা):</span>
+        <span id="trimVal">2 px</span>
+      </label>
+      <input type="range" id="trimSlider" min="0" max="15" value="2" />
+    </div>
+
+    <div class="group">
+      <label>
+        <span>Hard Cut Threshold (কাট কাট ধার):</span>
+        <span id="threshVal">140</span>
+      </label>
+      <input type="range" id="threshSlider" min="30" max="230" value="140" />
+    </div>
+
+    <div class="group">
+      <label><span>ফাইন-টিউন ব্রাশ:</span></label>
       <div class="row">
         <button class="btn-tool active" id="eraseBtn" disabled>মুছুন (Erase)</button>
         <button class="btn-tool" id="restoreBtn" disabled>ফিরিয়ে আনুন</button>
@@ -179,12 +195,15 @@
   <script type="module">
     import { AutoModel, AutoProcessor, RawImage, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2";
 
-    // ব্রাউজারে ক্যাশ ব্যবহার চালু রাখা যাতে দ্বিতীয়বার দ্রুত লোড হয়
     env.allowLocalModels = false;
     env.useBrowserCache = true;
 
     const imgInput = document.getElementById("imgInput");
     const statusBox = document.getElementById("statusBox");
+    const trimSlider = document.getElementById("trimSlider");
+    const trimVal = document.getElementById("trimVal");
+    const threshSlider = document.getElementById("threshSlider");
+    const threshVal = document.getElementById("threshVal");
     const eraseBtn = document.getElementById("eraseBtn");
     const restoreBtn = document.getElementById("restoreBtn");
     const brushSlider = document.getElementById("brushSlider");
@@ -197,12 +216,18 @@
 
     const origCanvas = document.createElement("canvas");
     const origCtx = origCanvas.getContext("2d");
+
+    // rawAlphaCanvas-এ AI-এর মূল আলফা মাস্ক রাখা হয় যাতে স্লাইডার সরালে নন-ডেস্ট্রাকটিভভাবে পুনরায় প্রসেস করা যায়
+    const rawAlphaCanvas = document.createElement("canvas");
+    const rawAlphaCtx = rawAlphaCanvas.getContext("2d");
+
     const maskCanvas = document.createElement("canvas");
     const maskCtx = maskCanvas.getContext("2d");
 
     let model = null;
     let processor = null;
     let hasImage = false;
+    let hasAiMask = false;
     let toolMode = "erase";
     let isDrawing = false;
     let useSolidBg = false;
@@ -230,6 +255,64 @@
       });
     }
 
+    // Hard threshold + Edge erode করে একদম কাট কাট ও ঝাপমুক্ত মাস্ক তৈরি
+    function buildHardEdgeMask() {
+      const w = maskCanvas.width;
+      const h = maskCanvas.height;
+      if (!w || !h) return;
+
+      const threshold = parseInt(threshSlider.value, 10) || 140;
+      const trimPx = parseInt(trimSlider.value, 10) || 0;
+
+      const srcData = rawAlphaCtx.getImageData(0, 0, w, h).data;
+      const binary = new Uint8Array(w * h);
+
+      // ১. ধাপ: থ্রেশহোল্ড অনুযায়ী বাইনারি মাস্ক (০ বা ১) — কোনো ফেদার/গ্রে আলফা থাকবে না
+      for (let i = 0; i < w * h; i++) {
+        const alpha = srcData[i * 4 + 3];
+        binary[i] = alpha >= threshold ? 1 : 0;
+      }
+
+      // ২. ধাপ: ভেতর থেকে trimPx পরিমাণ পিক্সেল কেটে বাদ দেওয়া (বর্ডারের ব্যাকগ্রাউন্ড ঝাপ দূর করতে)
+      let current = binary;
+      for (let step = 0; step < trimPx; step++) {
+        const next = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            if (!current[idx]) {
+              next[idx] = 0;
+              continue;
+            }
+            // চারপাশের যেকোনো একটি পিক্সেল বাইরে/স্বচ্ছ হলে এই পিক্সেলও বাদ যাবে
+            if (
+              x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
+              !current[idx - 1] || !current[idx + 1] ||
+              !current[idx - w] || !current[idx + w]
+            ) {
+              next[idx] = 0;
+            } else {
+              next[idx] = 1;
+            }
+          }
+        }
+        current = next;
+      }
+
+      // ৩. ধাপ: পুরো সলিড (255) বা পুরো স্বচ্ছ (0) আলফা দিয়ে maskCanvas আপডেট
+      const outImg = maskCtx.createImageData(w, h);
+      const outData = outImg.data;
+      for (let i = 0; i < w * h; i++) {
+        const pIdx = i * 4;
+        const solid = current[i] ? 255 : 0;
+        outData[pIdx] = 255;
+        outData[pIdx + 1] = 255;
+        outData[pIdx + 2] = 255;
+        outData[pIdx + 3] = solid;
+      }
+      maskCtx.putImageData(outImg, 0, 0);
+    }
+
     function render(forExport = false) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -241,21 +324,22 @@
         return;
       }
 
-      // কাটআউট লেয়ার তৈরি
       const tempCanvas = document.createElement("canvas");
       tempCanvas.width = canvas.width;
       tempCanvas.height = canvas.height;
       const tCtx = tempCanvas.getContext("2d");
 
+      tCtx.imageSmoothingEnabled = false;
       tCtx.drawImage(origCanvas, 0, 0);
       tCtx.globalCompositeOperation = "destination-in";
       tCtx.drawImage(maskCanvas, 0, 0);
 
-      if (useSolidBg) {
+      if (!forExport && useSolidBg) {
         ctx.fillStyle = bgColorPicker.value;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
+      ctx.imageSmoothingEnabled = false;
       ctx.drawImage(tempCanvas, 0, 0);
     }
 
@@ -270,13 +354,18 @@
     function applyBrush(pos) {
       if (!hasImage) return;
       const r = (parseInt(brushSlider.value, 10) || 25) / 2;
-      maskCtx.save();
-      maskCtx.beginPath();
-      maskCtx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-      maskCtx.globalCompositeOperation = toolMode === "erase" ? "destination-out" : "source-over";
-      maskCtx.fillStyle = "#ffffff";
-      maskCtx.fill();
-      maskCtx.restore();
+
+      // ম্যানুয়াল ব্রাশ rawAlphaCanvas ও maskCanvas দুটোতেই প্রয়োগ করা হয় যাতে স্লাইডার নড়ালেও কাজ থাকে
+      [rawAlphaCtx, maskCtx].forEach((mCtx) => {
+        mCtx.save();
+        mCtx.beginPath();
+        mCtx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+        mCtx.globalCompositeOperation = toolMode === "erase" ? "destination-out" : "source-over";
+        mCtx.fillStyle = "#ffffff";
+        mCtx.fill();
+        mCtx.restore();
+      });
+
       render();
     }
 
@@ -311,6 +400,22 @@
       brushSizeVal.textContent = brushSlider.value + " px";
     });
 
+    trimSlider.addEventListener("input", () => {
+      trimVal.textContent = trimSlider.value + " px";
+      if (hasImage && hasAiMask) {
+        buildHardEdgeMask();
+        render();
+      }
+    });
+
+    threshSlider.addEventListener("input", () => {
+      threshVal.textContent = threshSlider.value;
+      if (hasImage && hasAiMask) {
+        buildHardEdgeMask();
+        render();
+      }
+    });
+
     toggleBgBtn.addEventListener("click", () => {
       useSolidBg = !useSolidBg;
       toggleBgBtn.textContent = useSolidBg ? "সলিড কালার চালু" : "স্বচ্ছ (Transparent)";
@@ -326,6 +431,7 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      hasAiMask = false;
       eraseBtn.disabled = true;
       restoreBtn.disabled = true;
       toggleBgBtn.disabled = true;
@@ -339,10 +445,18 @@
         canvas.height = img.height;
         origCanvas.width = img.width;
         origCanvas.height = img.height;
+        rawAlphaCanvas.width = img.width;
+        rawAlphaCanvas.height = img.height;
         maskCanvas.width = img.width;
         maskCanvas.height = img.height;
 
         origCtx.drawImage(img, 0, 0);
+
+        rawAlphaCtx.clearRect(0, 0, rawAlphaCanvas.width, rawAlphaCanvas.height);
+        rawAlphaCtx.fillStyle = "#ffffff";
+        rawAlphaCtx.fillRect(0, 0, rawAlphaCanvas.width, rawAlphaCanvas.height);
+
+        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
         maskCtx.fillStyle = "#ffffff";
         maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
@@ -357,26 +471,27 @@
           const { pixel_values } = await processor(rawImg);
           const { output } = await model({ input: pixel_values });
 
-          // AI আউটপুট মাস্ককে ছবির আসল সাইজে রূপান্তর
           const maskTensor = output[0].mul(255).to("uint8");
           const maskImage = await RawImage.fromTensor(maskTensor).resize(img.width, img.height);
 
-          const maskImgData = maskCtx.createImageData(img.width, img.height);
+          const alphaImgData = rawAlphaCtx.createImageData(img.width, img.height);
           for (let i = 0; i < maskImage.data.length; i++) {
             const alpha = maskImage.data[i];
             const idx = i * 4;
-            maskImgData.data[idx] = 255;
-            maskImgData.data[idx + 1] = 255;
-            maskImgData.data[idx + 2] = 255;
-            maskImgData.data[idx + 3] = alpha;
+            alphaImgData.data[idx] = 255;
+            alphaImgData.data[idx + 1] = 255;
+            alphaImgData.data[idx + 2] = 255;
+            alphaImgData.data[idx + 3] = alpha;
           }
-          maskCtx.putImageData(maskImgData, 0, 0);
+          rawAlphaCtx.putImageData(alphaImgData, 0, 0);
 
+          hasAiMask = true;
+          buildHardEdgeMask();
           render();
-          statusBox.textContent = "ব্যাকগ্রাউন্ড রিমুভ সম্পন্ন! প্রয়োজনে ব্রাশ দিয়ে সূক্ষ্ম অংশ ঠিক করুন।";
+          statusBox.textContent = "কাট কাট মাস্ক তৈরি হয়েছে! Edge Trim ও Threshold দিয়ে প্রান্ত ঠিক করুন।";
         } catch (err) {
           console.error(err);
-          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। তবে নিচের ব্রাশ দিয়ে ম্যানুয়ালি মুছতে পারবেন।";
+          statusBox.textContent = "AI মডেল লোডে সমস্যা হয়েছে। ব্রাশ দিয়ে ম্যানুয়ালি মুছতে পারবেন।";
         } finally {
           eraseBtn.disabled = false;
           restoreBtn.disabled = false;
@@ -393,9 +508,10 @@
       if (!hasImage) return;
       render(true);
       const link = document.createElement("a");
-      link.download = "bg-removed.png";
+      link.download = "hard-edge-cutout.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
+      render(false);
     });
 
     render();
