@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Subject Polygon Remover</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #14141f;
+      color: #fff;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 340px;
+      background: #1f1f2e;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-right: 1px solid #32324a;
+      overflow-y: auto;
+    }
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #4caf50;
+      border-bottom: 1px solid #32324a;
+      padding-bottom: 10px;
+    }
+    .status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #161622;
+      border: 1px solid #2e2e44;
+      color: #9ec5ff;
+      line-height: 1.5;
+    }
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 13px;
+      color: #d6d6e8;
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="file"], input[type="color"] {
+      width: 100%;
+      height: 36px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #161622;
+      color: #fff;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #4caf50;
+      cursor: pointer;
+    }
+    .chk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button {
+      padding: 11px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      font-size: 14px;
+    }
+    .btn-download {
+      background: #4caf50;
+      margin-top: auto;
+    }
+    .preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #0e0e16;
+    }
+    .checker {
+      background-image:
+        linear-gradient(45deg, #2a2a35 25%, transparent 25%),
+        linear-gradient(-45deg, #2a2a35 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2a2a35 75%),
+        linear-gradient(-45deg, transparent 75%, #2a2a35 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-color: #1c1c24;
+      border: 2px solid #444;
+      display: flex;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 88vh;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>Auto Subject Polygon</h2>
+
+    <div class="group">
+      <label for="imgInput">১. ছবি আপলোড করুন</label>
+      <input type="file" id="imgInput" accept="image/*" />
+    </div>
+
+    <div class="status" id="statusBox">ছবি দিলে অটোমেটিক সাবজেক্ট ধরে বহুভুজ আকারে কাটবে। (প্রথমবার মডেল লোড হতে কয়েক সেকেন্ড সময় নিতে পারে)</div>
+
+    <div class="group">
+      <label>
+        <span>বহুভুজ সরলীকরণ (Polygon Corners):</span>
+        <span id="epsVal">12 px</span>
+      </label>
+      <input type="range" id="epsSlider" min="2" max="60" value="12" />
+    </div>
+
+    <div class="group">
+      <label>
+        <span>বর্ডার পুরুত্ব:</span>
+        <span id="borderVal">0 px</span>
+      </label>
+      <input type="range" id="borderSlider" min="0" max="20" value="0" />
+    </div>
+
+    <div class="group">
+      <label for="borderColor">বর্ডার রঙ</label>
+      <input type="color" id="borderColor" value="#ffffff" />
+    </div>
+
+    <label class="chk">
+      <input type="checkbox" id="showVertices" />
+      বহুভুজের কোণাগুলো (Vertices) দেখুন
+    </label>
+
+    <button class="btn-download" id="downloadBtn">PNG ডাউনলোড করুন</button>
+  </div>
+
+  <div class="preview">
+    <div class="checker">
+      <canvas id="canvas" width="800" height="600"></canvas>
+    </div>
+  </div>
+
+  <script type="module">
+    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+
+    const imgInput = document.getElementById("imgInput");
+    const statusBox = document.getElementById("statusBox");
+    const epsSlider = document.getElementById("epsSlider");
+    const epsVal = document.getElementById("epsVal");
+    const borderSlider = document.getElementById("borderSlider");
+    const borderVal = document.getElementById("borderVal");
+    const borderColor = document.getElementById("borderColor");
+    const showVertices = document.getElementById("showVertices");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let originalImg = null;
+    let rawContour = [];
+    let polygonPoints = [];
+
+    // আলফা মাস্ক থেকে বাইরের কন্টুর পয়েন্ট সংগ্রহ
+    function extractContourFromAlpha(imageData, alphaThreshold = 128) {
+      const { width: w, height: h, data } = imageData;
+      const isFg = (x, y) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return false;
+        return data[(y * w + x) * 4 + 3] >= alphaThreshold;
+      };
+
+      const boundary = [];
+      const step = Math.max(1, Math.floor(Math.max(w, h) / 450));
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          if (isFg(x, y) && (!isFg(x + step, y) || !isFg(x - step, y) || !isFg(x, y + step) || !isFg(x, y - step))) {
+            boundary.push({ x, y });
+          }
+        }
+      }
+      if (boundary.length < 3) return [];
+
+      // সেন্ট্রয়েড সাপেক্ষে অ্যাঙ্গেল অনুসারে সাজিয়ে একটি ক্লোজড পলিগন রিং তৈরি
+      const cx = boundary.reduce((acc, p) => acc + p.x, 0) / boundary.length;
+      const cy = boundary.reduce((acc, p) => acc + p.y, 0) / boundary.length;
+
+      // অ্যাঙ্গেল বিনে সর্বোচ্চ দূরের পয়েন্ট নিয়ে ক্লিন আউটার রিং
+      const bins = 180;
+      const bestPerBin = new Array(bins).fill(null);
+
+      for (const p of boundary) {
+        const ang = Math.atan2(p.y - cy, p.x - cx); // -PI to PI
+        const norm = (ang + Math.PI) / (Math.PI * 2);
+        const idx = Math.min(bins - 1, Math.floor(norm * bins));
+        const dist = Math.hypot(p.x - cx, p.y - cy);
+        if (!bestPerBin[idx] || dist > bestPerBin[idx].dist) {
+          bestPerBin[idx] = { x: p.x, y: p.y, dist };
+        }
+      }
+      return bestPerBin.filter(Boolean).map(({ x, y }) => ({ x, y }));
+    }
+
+    // বিন্দু থেকে রেখার লম্ব দূরত্ব (Ramer-Douglas-Peucker)
+    function perpDistance(pt, a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (dx === 0 && dy === 0) return Math.hypot(pt.x - a.x, pt.y - a.y);
+      const t = ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / (dx * dx + dy * dy);
+      const clamped = Math.max(0, Math.min(1, t));
+      const projX = a.x + clamped * dx;
+      const projY = a.y + clamped * dy;
+      return Math.hypot(pt.x - projX, pt.y - projY);
+    }
+
+    function douglasPeucker(pts, epsilon) {
+      if (pts.length <= 2) return pts.slice();
+      let maxDist = 0;
+      let index = 0;
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d = perpDistance(pts[i], first, last);
+        if (d > maxDist) {
+          maxDist = d;
+          index = i;
+        }
+      }
+
+      if (maxDist > epsilon) {
+        const left = douglasPeucker(pts.slice(0, index + 1), epsilon);
+        const right = douglasPeucker(pts.slice(index), epsilon);
+        return left.slice(0, -1).concat(right);
+      }
+      return [first, last];
+    }
+
+    function rebuildPolygon() {
+      const eps = parseInt(epsSlider.value, 10) || 12;
+      epsVal.textContent = eps + " px";
+      if (rawContour.length < 3) {
+        polygonPoints = [];
+        return;
+      }
+      // ক্লোজড লুপের জন্য প্রথম পয়েন্ট শেষে যোগ করে সিম্পলিফাই
+      const closed = rawContour.concat([rawContour[0]]);
+      const simplified = douglasPeucker(closed, eps);
+      simplified.pop();
+      polygonPoints = simplified;
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!originalImg || polygonPoints.length < 3) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(polygonPoints[0].x, polygonPoints[0].y);
+      for (let i = 1; i < polygonPoints.length; i++) {
+        ctx.lineTo(polygonPoints[i].x, polygonPoints[i].y);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(originalImg, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      const bWidth = parseInt(borderSlider.value, 10) || 0;
+      if (bWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(polygonPoints[0].x, polygonPoints[0].y);
+        for (let i = 1; i < polygonPoints.length; i++) {
+          ctx.lineTo(polygonPoints[i].x, polygonPoints[i].y);
+        }
+        ctx.closePath();
+        ctx.lineWidth = bWidth;
+        ctx.strokeStyle = borderColor.value;
+        ctx.lineJoin = "miter";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (showVertices.checked) {
+        ctx.save();
+        for (const p of polygonPoints) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(4, canvas.width * 0.005), 0, Math.PI * 2);
+          ctx.fillStyle = "#00ffcc";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#000";
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    imgInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      statusBox.textContent = "সাবজেক্ট ডিটেক্ট করা হচ্ছে...";
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = async () => {
+        originalImg = img;
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        try {
+          const cutBlob = await removeBackground(file);
+          const cutUrl = URL.createObjectURL(cutBlob);
+          const cutImg = new Image();
+          cutImg.onload = () => {
+            const temp = document.createElement("canvas");
+            temp.width = canvas.width;
+            temp.height = canvas.height;
+            const tCtx = temp.getContext("2d");
+            tCtx.drawImage(cutImg, 0, 0, temp.width, temp.height);
+            const alphaData = tCtx.getImageData(0, 0, temp.width, temp.height);
+
+            rawContour = extractContourFromAlpha(alphaData);
+            rebuildPolygon();
+            render();
+            statusBox.textContent = `সম্পন্ন! বহুভুজের কোণা: ${polygonPoints.length}টি। স্লাইডার দিয়ে কম-বেশি করতে পারেন।`;
+            URL.revokeObjectURL(cutUrl);
+          };
+          cutImg.src = cutUrl;
+        } catch (err) {
+          console.error(err);
+          statusBox.textContent = "অটো-ডিটেকশন ব্যর্থ হয়েছে (নেটওয়ার্ক বা মডেল লোড সমস্যা হতে পারে)।";
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.src = url;
+    });
+
+    epsSlider.addEventListener("input", () => {
+      rebuildPolygon();
+      render();
+      if (polygonPoints.length >= 3) {
+        statusBox.textContent = `বহুভুজের কোণা: ${polygonPoints.length}টি`;
+      }
+    });
+
+    borderSlider.addEventListener("input", () => {
+      borderVal.textContent = borderSlider.value + " px";
+      render();
+    });
+
+    borderColor.addEventListener("input", render);
+    showVertices.addEventListener("change", render);
+
+    downloadBtn.addEventListener("click", () => {
+      if (!originalImg || polygonPoints.length < 3) return;
+      const prevVert = showVertices.checked;
+      showVertices.checked = false;
+      render();
+      const link = document.createElement("a");
+      link.download = "auto-polygon-subject.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showVertices.checked = prevVert;
+      render();
+    });
+  </script>
+</body>
+</html>
