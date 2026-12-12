@@ -278,23 +278,30 @@
       </div>
     </div>
 
-    <div class="box">
-      <div class="box-title">Quote Mark ( “ )</div>
-      <div class="group">
-        <label for="quoteFontSelect">Quote Font (Q-FNT)</label>
-        <select id="quoteFontSelect">
-          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-          <option value='"Kalpurush"'>Kalpurush</option>
-          <option value='"Shurjobold"'>Shurjobold</option>
-          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-        </select>
+    <div class="box collapsed" id="quoteBox">
+      <div class="box-header">
+        <div class="box-toggle" id="quoteToggleBtn">
+          <span>Quote Mark ( “ )</span>
+          <span id="quoteArrow">▸</span>
+        </div>
       </div>
-      <div class="group">
-        <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">72 px</span></label>
-        <input type="range" id="quoteSlider" min="16" max="520" value="72" />
+      <div class="box-body">
+        <div class="group">
+          <label for="quoteFontSelect">Quote Font (Q-FNT)</label>
+          <select id="quoteFontSelect">
+            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+            <option value='"Kalpurush"'>Kalpurush</option>
+            <option value='"Shurjobold"'>Shurjobold</option>
+            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+          </select>
+        </div>
+        <div class="group">
+          <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">72 px</span></label>
+          <input type="range" id="quoteSlider" min="16" max="520" value="72" />
+        </div>
       </div>
     </div>
 
@@ -411,6 +418,10 @@
     const marginToggleBtn = document.getElementById("marginToggleBtn");
     const marginArrow = document.getElementById("marginArrow");
 
+    const quoteBox = document.getElementById("quoteBox");
+    const quoteToggleBtn = document.getElementById("quoteToggleBtn");
+    const quoteArrow = document.getElementById("quoteArrow");
+
     const bgInput = document.getElementById("bgInput");
     const showMarginsChk = document.getElementById("showMarginsChk");
     const textInput = document.getElementById("textInput");
@@ -483,11 +494,15 @@
     let lassoMousePos = null;
 
     let draggingGuide = null;
-    let currentMidLineY = 420;
 
     marginToggleBtn.addEventListener("click", () => {
       const isCollapsed = marginBox.classList.toggle("collapsed");
       marginArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    quoteToggleBtn.addEventListener("click", () => {
+      const isCollapsed = quoteBox.classList.toggle("collapsed");
+      quoteArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
     function getMargins() {
@@ -697,12 +712,12 @@
 
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
-      const { top, bottom, left, right } = getMargins();
+      const { top, bottom, left, right, mid } = getMargins();
       const hitDist = 18;
       const candidates = [
         { name: "top", d: Math.abs(pos.y - top) },
         { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
-        { name: "mid", d: Math.abs(pos.y - currentMidLineY) },
+        { name: "mid", d: Math.abs(pos.y - mid) },
         { name: "left", d: Math.abs(pos.x - left) },
         { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
       ].filter((c) => c.d <= hitDist);
@@ -814,7 +829,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন পর্যন্ত ফিট
+      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন (mid) পর্যন্ত ফিট
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 8;
@@ -822,8 +837,6 @@
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
       const rawText = textInput.value;
-
-      let textBottomEdge = textBoxTop;
 
       if (rawText.trim() && textBoxWidth > 0 && textBoxHeight > 0) {
         const { fontSize, lines } = fitTextInBox(
@@ -845,27 +858,13 @@
           ctx.fillText(line, textBoxLeft, curY);
           curY += lineHeight;
         }
-        if (lines.length > 0) {
-          measureCtx.font = `normal ${fontSize}px ${mainFont}`;
-          const lastMetrics = measureCtx.measureText(lines[lines.length - 1]);
-          const lastLineTop = textBoxTop + (lines.length - 1) * lineHeight;
-          const lastAscent = lastMetrics.actualBoundingBoxAscent || fontSize * 0.78;
-          const lastDescent = lastMetrics.actualBoundingBoxDescent || fontSize * 0.22;
-          textBottomEdge = lastLineTop + lastAscent + lastDescent;
-        }
         ctx.restore();
       }
 
-      // মাঝখানের লাইন: লেখা থাকলে লেখার ঠিক নিচে (textBottomEdge + midGap) থাকবে
-      const effectiveMid = rawText.trim() && textBoxHeight > 0
-        ? Math.min(CANVAS_H - bottom - 20, Math.round(textBottomEdge + midGap))
-        : mid;
-      currentMidLineY = effectiveMid;
-
-      // Sub Text (SUB-TXT): মাঝখানের লাইনের ঠিক নিচে, গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
+      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) কে ঘেঁষে (কোনো ফাঁক নেই), গাঢ় লাল ব্যাকগ্রাউন্ড ও সাদা লেখা
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = effectiveMid + 8;
+      const subStartY = mid;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -937,8 +936,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, effectiveMid);
-        ctx.lineTo(CANVAS_W, effectiveMid);
+        ctx.moveTo(0, mid);
+        ctx.lineTo(CANVAS_W, mid);
         ctx.stroke();
         ctx.restore();
       }
