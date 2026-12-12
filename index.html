@@ -264,12 +264,12 @@
           <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
         </div>
         <div class="group">
-          <label><span>Left Margin</span><span id="mLeftVal">70 px</span></label>
-          <input type="range" id="mLeftSlider" min="0" max="350" value="70" />
+          <label><span>Left Margin</span><span id="mLeftVal">55 px</span></label>
+          <input type="range" id="mLeftSlider" min="0" max="350" value="55" />
         </div>
         <div class="group">
-          <label><span>Right Margin</span><span id="mRightVal">70 px</span></label>
-          <input type="range" id="mRightSlider" min="0" max="350" value="70" />
+          <label><span>Right Margin</span><span id="mRightVal">110 px</span></label>
+          <input type="range" id="mRightSlider" min="0" max="350" value="110" />
         </div>
         <div class="group">
           <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
@@ -568,7 +568,7 @@
       }
 
       const safeWidth = Math.max(10, boxWidth - 4);
-      const safeHeight = Math.max(10, boxHeight - 2);
+      const safeHeight = Math.max(10, boxHeight);
 
       let low = 10;
       let high = Math.max(16, Math.floor(safeHeight));
@@ -579,7 +579,8 @@
         const midSize = Math.floor((low + high) / 2);
         const lines = wrapLines(text, safeWidth, midSize, fontFamily);
         const lineHeight = midSize * LINE_GAP_RATIO;
-        const totalHeight = lines.length * lineHeight;
+        const lastLineOffset = lines.length > 0 ? (lines.length - 1) * lineHeight : 0;
+        const totalHeight = lastLineOffset + midSize * 1.02;
 
         let fitsWidth = true;
         measureCtx.font = `normal ${midSize}px ${fontFamily}`;
@@ -829,10 +830,10 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT): উপরের মার্জিন থেকে সামান্য নিচে এবং মাঝখানের লাইন (mid) পর্যন্ত ফিট
+      // Main Text (TXT): মাঝখানের লাইন (mid) নিচের লাইনের খুব কাছাকাছি যেতে পারবে, তারপর সাইজ চেঞ্জ হবে
       const textBoxLeft = left;
       const topPad = 10;
-      const midGap = 8;
+      const midGap = 2;
       const textBoxTop = top + topPad;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
       const textBoxHeight = Math.max(0, mid - midGap - textBoxTop);
