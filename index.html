@@ -351,8 +351,8 @@
     <div class="box">
       <div class="box-title">Yellow Highlight Text</div>
       <div class="group">
-        <label for="hltTextInput">Highlight Words / Lines</label>
-        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে শব্দ বা লাইন হাইলাইট করবেন তা লিখুন..."></textarea>
+        <label for="hltTextInput">Highlight Parts / Lines</label>
+        <textarea id="hltTextInput" class="hlt-txt" placeholder="যে অংশগুলো হাইলাইট করবেন তা লিখুন..."></textarea>
       </div>
     </div>
 
@@ -758,39 +758,28 @@
       return { fontSize: bestSize, lines: bestLines };
     }
 
-    // হাইলাইট বক্সের লেখা থেকে প্রতিটি আলাদা শব্দ/অংশ সংগ্রহ করা
-    function extractHighlightTokens(highlightRaw) {
+    // হাইলাইট বক্সে দেওয়া প্রতিটি অংশকে আস্ত একটি অংশ/প্যারা হিসেবে নেওয়া হয় (শব্দে ভাঙা হয় না)
+    function getHighlightTargets(highlightRaw) {
       const trimmed = highlightRaw.trim();
       if (!trimmed) return [];
 
-      const chunks = trimmed
+      return trimmed
         .split(/[\n,]+/)
         .map((s) => s.replace(/\s+/g, " ").trim())
         .filter(Boolean);
-
-      const tokenSet = new Set();
-      for (const chunk of chunks) {
-        tokenSet.add(chunk);
-        const words = chunk.split(" ").map((w) => w.trim()).filter(Boolean);
-        for (const w of words) {
-          tokenSet.add(w);
-        }
-      }
-
-      return Array.from(tokenSet).sort((a, b) => b.length - a.length);
     }
 
-    // মেইন লাইনে token খুঁজে বের করা (স্পেস নর্মালাইজ করে)
-    function findTokenMatchesInLine(line, token) {
+    // একটি লাইনে আস্ত target অংশটি কোথায় আছে তা বের করা (একাধিক স্পেস থাকলে স্বাভাবিক করেও মেলায়)
+    function findExactTargetInLine(line, target) {
       const matches = [];
-      if (!line || !token) return matches;
+      if (!line || !target) return matches;
 
       let pos = 0;
-      while (pos <= line.length - token.length) {
-        const idx = line.indexOf(token, pos);
+      while (pos <= line.length - target.length) {
+        const idx = line.indexOf(target, pos);
         if (idx === -1) break;
-        matches.push({ start: idx, end: idx + token.length });
-        pos = idx + token.length;
+        matches.push({ start: idx, end: idx + target.length });
+        pos = idx + target.length;
       }
       if (matches.length > 0) return matches;
 
@@ -813,46 +802,94 @@
         }
       }
 
-      const normToken = token.replace(/\s+/g, " ").trim();
-      if (!normToken) return matches;
+      const normTarget = target.replace(/\s+/g, " ").trim();
+      if (!normTarget) return matches;
 
       let nPos = 0;
-      while (nPos <= normLine.length - normToken.length) {
-        const idx = normLine.indexOf(normToken, nPos);
+      while (nPos <= normLine.length - normTarget.length) {
+        const idx = normLine.indexOf(normTarget, nPos);
         if (idx === -1) break;
         const start = normToOrig[idx];
-        const end = normToOrig[idx + normToken.length - 1] + 1;
+        const end = normToOrig[idx + normTarget.length - 1] + 1;
         matches.push({ start, end });
-        nPos = idx + normToken.length;
+        nPos = idx + normTarget.length;
       }
 
       return matches;
     }
 
-    // প্রতিটি লাইনের হাইলাইটেড রেঞ্জগুলো বের করা এবং কোনো স্পেস বা সামান্য গ্যাপ থাকলে তা জুড়ে একটানা করা
-    function buildMergedHighlightSegments(lines, highlightRaw) {
-      const tokens = extractHighlightTokens(highlightRaw);
-      if (!tokens.length || !lines.length) return [];
+    // কোনো টার্গেট অংশ মেইন লাইনে র‍্যাপ হয়ে থাকলে (যেমন প্রথম লাইনের শেষে শুরু হয়ে পরের লাইনে শেষ হলে),
+    // সেই অংশটুকু লাইন অনুযায়ী কেটে প্রতিটি লাইনের হাইলাইট রেঞ্জ তৈরি করা
+    function buildHighlightSegments(lines, highlightRaw) {
+      const targets = getHighlightTargets(highlightRaw);
+      if (!targets.length || !lines.length) return [];
 
-      const segments = [];
+      const lineRangesMap = new Map();
+      const addRange = (lineIdx, start, end) => {
+        if (start >= end || !lines[lineIdx]) return;
+        if (!lineRangesMap.has(lineIdx)) {
+          lineRangesMap.set(lineIdx, []);
+        }
+        lineRangesMap.get(lineIdx).push({ start, end });
+      };
 
-      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-        const line = lines[lineIdx];
-        if (!line) continue;
+      const joinedLines = lines.join("\n");
+      const lineStartOffsets = [];
+      let cursor = 0;
+      for (let i = 0; i < lines.length; i++) {
+        lineStartOffsets.push(cursor);
+        cursor += lines[i].length + 1;
+      }
 
-        const ranges = [];
-        for (const token of tokens) {
-          const hits = findTokenMatchesInLine(line, token);
-          for (const hit of hits) {
-            ranges.push({ start: hit.start, end: hit.end });
+      for (const target of targets) {
+        let matchedAny = false;
+
+        // ১. একই লাইনে সরাসরি বা নর্মালাইজড স্পেসসহ ম্যাচ
+        for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+          const hits = findExactTargetInLine(lines[lineIdx], target);
+          if (hits.length > 0) {
+            matchedAny = true;
+            for (const h of hits) {
+              addRange(lineIdx, h.start, h.end);
+            }
           }
         }
 
-        if (!ranges.length) continue;
+        // ২. এক লাইনে না মিললে, লাইন ভেঙে পরের লাইনে চলে যাওয়া অংশ হিসেবে পুরো টেক্সটে ম্যাচ
+        if (!matchedAny) {
+          let searchPos = 0;
+          while (searchPos <= joinedLines.length - target.length) {
+            const idx = joinedLines.indexOf(target, searchPos);
+            if (idx === -1) break;
 
+            const matchStart = idx;
+            const matchEnd = idx + target.length;
+
+            for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+              const lStart = lineStartOffsets[lineIdx];
+              const lEnd = lStart + lines[lineIdx].length;
+              const overlapStart = Math.max(matchStart, lStart);
+              const overlapEnd = Math.min(matchEnd, lEnd);
+
+              if (overlapStart < overlapEnd) {
+                addRange(lineIdx, overlapStart - lStart, overlapEnd - lStart);
+              }
+            }
+
+            searchPos = matchEnd;
+          }
+        }
+      }
+
+      const segments = [];
+      const sortedLineIndices = Array.from(lineRangesMap.keys()).sort((a, b) => a - b);
+
+      for (const lineIdx of sortedLineIndices) {
+        const line = lines[lineIdx];
+        const ranges = lineRangesMap.get(lineIdx);
         ranges.sort((a, b) => a.start - b.start || b.end - a.end);
 
-        // একই লাইনে দুটি ম্যাচের মাঝে শুধু স্পেস বা সামান্য গ্যাপ থাকলে একসাথে জুড়ে দেওয়া
+        // একই লাইনে পাশাপাশি থাকা রেঞ্জ ও মাঝের স্পেস একসাথে জুড়ে দেওয়া
         const merged = [{ start: ranges[0].start, end: ranges[0].end }];
         for (let i = 1; i < ranges.length; i++) {
           const prev = merged[merged.length - 1];
@@ -1104,7 +1141,7 @@
       ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
       ctx.restore();
 
-      // Main Text (TXT) ও স্পেস ছাড়া একটানা হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
+      // Main Text (TXT) ও নির্ধারিত অংশের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড (#ffd600) + তার ওপর লেখা
       const textBoxLeft = left;
       const topPad = 10;
       const midGap = 0;
@@ -1123,7 +1160,7 @@
         );
 
         const lineHeight = fontSize * LINE_GAP_RATIO;
-        const hltSegments = buildMergedHighlightSegments(lines, rawHlt);
+        const hltSegments = buildHighlightSegments(lines, rawHlt);
         const layers = doubleLayerChk.checked ? 2 : 1;
 
         // ১. মেইন টেক্সট আঁকা
@@ -1142,7 +1179,7 @@
         }
         ctx.restore();
 
-        // ২. প্রতিটি হাইলাইট সেগমেন্টের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড (মাঝখানের স্পেসসহ) ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
+        // ২. প্রতিটি হাইলাইট সেগমেন্টের নিচে একটানা হলুদ ব্যাকগ্রাউন্ড ও ওপরের দিক একটু ওপরে রেখে হাইলাইট
         if (hltSegments.length > 0) {
           ctx.save();
           measureCtx.font = `normal ${fontSize}px ${mainFont}`;
