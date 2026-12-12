@@ -869,7 +869,6 @@
       return lastIndex * lineHeight + fontSize * 0.78 + glyphBottom;
     }
 
-    // মাঝখানের লাইন (lineY) এর সাথে ঠিক লেগে থাকার জন্য ফন্ট সাইজ ও লাইন হিসাব করা
     function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
       const availHeight = Math.max(4, lineY - textBoxTop);
       if (!text.trim() || boxWidth <= 8 || availHeight <= 4) {
@@ -1442,6 +1441,9 @@
       const rawText = textInput.value;
       const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
 
+      // মেইন টেক্সটের শেষ লাইনের নিচের প্রান্ত ও মাঝখানের লাইনের পজিশন যেন হাইলাইট থাকলেও না বদলায়
+      let guideMidY = mid;
+
       if (layout && layout.lineItems.length > 0) {
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
@@ -1496,10 +1498,10 @@
         }
       }
 
-      // Sub Text (SUB-TXT): মাঝখানের লাইন (mid) এর সাথে ঠিক লেগে থাকবে, কোনো ফাঁক নেই
+      // Sub Text (SUB-TXT): মাঝখানের লাইন (guideMidY) এর সাথে একদম লেগে থাকবে
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid;
+      const subStartY = guideMidY;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -1557,7 +1559,7 @@
         }
       }
 
-      // MRG মার্জিন ও মাঝের লাইন (mid)
+      // MRG মার্জিন ও মাঝের লাইন (guideMidY)
       if (showMarginsChk.checked) {
         ctx.save();
         ctx.strokeStyle = "#000000";
@@ -1571,8 +1573,8 @@
         ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0);
         ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, mid);
-        ctx.lineTo(CANVAS_W, mid);
+        ctx.moveTo(0, guideMidY);
+        ctx.lineTo(CANVAS_W, guideMidY);
         ctx.stroke();
         ctx.restore();
       }
