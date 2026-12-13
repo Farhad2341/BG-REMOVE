@@ -533,21 +533,21 @@
       </div>
     </div>
 
-    <!-- subject bg-এর ঠিক নিচে কালার লেয়ার প্যানেল -->
+    <!-- subject bg-এর ঠিক নিচে ক্লিপিং মাস্ক কালার লেয়ার ও ক্যানভাস টেক্সচার প্যানেল -->
     <div class="box" id="subjectBgColorBox">
       <div class="box-title">
         <span>subject bg Color</span>
-        <label class="chk-row" title="Enable Texture on Image">
+        <label class="chk-row" title="Enable Canvas Texture on Image">
           <input type="checkbox" id="bacfontTextureEnableChk" checked />
           <span>TEX</span>
         </label>
-        <label class="chk-row" title="Enable Multiply Color Layer">
+        <label class="chk-row" title="Enable Clipping Mask Color Layer">
           <input type="checkbox" id="bacfontColorEnableChk" checked />
           <span>ON</span>
         </label>
       </div>
       <div class="row">
-        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
+        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Clipping Color</span></label>
         <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
       </div>
     </div>
@@ -956,7 +956,7 @@
     }
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, "#ffd600");
-    // শুধু subject bg ইমেজের ওপর কড়া ক্যানভাস টেক্সচার
+    // শুধু subject bg ইমেজের ওপর ক্যানভাস টেক্সচার
     const strongSubjectBgTexture = createSoftPhotoshopCanvasTexturePattern(2.6, "#dfdfdf");
 
     const bacfontCompositeCanvas = document.createElement("canvas");
@@ -1910,12 +1910,13 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
+        // অফস্ক্রিন ক্যানভাসে বেস ইমেজের ওপর Clipping Mask দিয়ে কালার লেয়ার এবং Canvas Texture বসানো হচ্ছে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
 
-        // শুধু ইমেজের আলফা অঞ্চলের ভেতরে কালার এবং (টিক দেওয়া থাকলে) টেক্সচার প্রযোজ্য
+        // Clipping Mask: শুধু ইমেজের আলফা শেপের ভেতরেই কালার ও টেক্সচার সীমাবদ্ধ থাকবে
         bacfontCompositeCtx.globalCompositeOperation = "source-atop";
         if (bacfontColorEnableChk.checked) {
           bacfontCompositeCtx.save();
