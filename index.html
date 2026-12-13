@@ -53,7 +53,7 @@
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
-      z-index: 10;
+      z-10;
     }
     .panel.left {
       border-right: 1px solid #303048;
@@ -138,21 +138,6 @@
       color: #d6d6e8;
       font-weight: bold;
     }
-    .btn-mini-toggle {
-      flex: 0 0 auto;
-      padding: 2px 7px;
-      font-size: 10px;
-      background: #2b2b40;
-      border: 1px solid #444466;
-      color: #cfd3ee;
-      border-radius: 4px;
-    }
-    .btn-mini-toggle:hover {
-      background: #3a3a54;
-    }
-    .hidden-control {
-      display: none !important;
-    }
     .chk-row {
       display: inline-flex;
       align-items: center;
@@ -205,31 +190,6 @@
       width: 100%;
       accent-color: #4caf50;
       cursor: pointer;
-    }
-    .scale-control {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .scale-control input[type="range"] {
-      flex: 1;
-    }
-    .btn-step {
-      flex: 0 0 28px;
-      height: 28px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      line-height: 1;
-      background: #2b2b40;
-      border: 1px solid #444466;
-      color: #ffffff;
-      border-radius: 5px;
-    }
-    .btn-step:hover {
-      background: #3a3a54;
     }
     .row {
       display: flex;
@@ -521,25 +481,13 @@
     <div class="box collapsed" id="logoBox">
       <div class="box-header">
         <div class="box-toggle" id="logoToggleBtn">
-          <span>Logo (LOGO 2)</span>
+          <span>Logo</span>
           <span id="logoArrow">▸</span>
         </div>
       </div>
       <div class="box-body">
         <div class="group">
           <input type="file" id="logo2Input" accept="image/*" />
-        </div>
-        <div class="group">
-          <div class="label-row">
-            <span>Logo Scale</span>
-            <button type="button" class="btn-mini-toggle" id="toggleLogoScaleBtn">Show</button>
-          </div>
-          <div class="scale-control hidden-control" id="logoScaleControlRow">
-            <button type="button" class="btn-step" id="logoScaleDecBtn" title="Decrease by 1%">−</button>
-            <input type="range" id="logo2ScaleSlider" min="1" max="300" step="1" value="20" />
-            <span id="logo2ScaleVal" style="font-size: 11px; min-width: 34px; text-align: right;">20%</span>
-            <button type="button" class="btn-step" id="logoScaleIncBtn" title="Increase by 1%">+</button>
-          </div>
         </div>
       </div>
     </div>
@@ -611,7 +559,6 @@
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
     const SUB_MID_GAP = 14;
-    const LOGO_TOP_OFFSET = 14;
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
@@ -629,16 +576,12 @@
     const QUOTE_OFFSET_STORAGE_KEY = "canvas_quote_offset_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
-    const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
-    const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
 
     const ALL_BACKUP_KEYS = [
       MARGIN_STORAGE_KEY,
       QUOTE_OFFSET_STORAGE_KEY,
       BG_STORAGE_KEY,
-      BORDER_STORAGE_KEY,
-      LOGO_STORAGE_KEY,
-      LOGO_POS_STORAGE_KEY
+      BORDER_STORAGE_KEY
     ];
 
     const CANVAS_TEX_SCALING = 92;
@@ -734,12 +677,6 @@
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
-    const toggleLogoScaleBtn = document.getElementById("toggleLogoScaleBtn");
-    const logoScaleControlRow = document.getElementById("logoScaleControlRow");
-    const logo2ScaleSlider = document.getElementById("logo2ScaleSlider");
-    const logo2ScaleVal = document.getElementById("logo2ScaleVal");
-    const logoScaleDecBtn = document.getElementById("logoScaleDecBtn");
-    const logoScaleIncBtn = document.getElementById("logoScaleIncBtn");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
@@ -857,7 +794,6 @@
           loadSavedQuoteOffsets();
           loadSavedBg();
           loadSavedBorderPng();
-          loadSavedLogo();
           syncLabels();
           invalidateMainLayoutCache();
           render();
@@ -1033,11 +969,6 @@
 
     let borderPngImg = null;
     let logo2Img = null;
-    let logoTrimmedCanvas = null;
-    let logoCustomPos = null;
-    let currentLogoRect = null;
-    let draggingLogo = false;
-    let logoDragOffset = { x: 0, y: 0 };
 
     let model = null;
     let processor = null;
@@ -1302,11 +1233,6 @@
       sl.addEventListener("input", scheduleRawRender);
     });
 
-    toggleLogoScaleBtn.addEventListener("click", () => {
-      const isHidden = logoScaleControlRow.classList.toggle("hidden-control");
-      toggleLogoScaleBtn.textContent = isHidden ? "Show" : "Hide";
-    });
-
     function sanitizePastedText(str) {
       return str.replace(/[/*;>]/g, "");
     }
@@ -1328,93 +1254,6 @@
         el.setSelectionRange(cursorPos, cursorPos);
         if (typeof onCleanChange === "function") onCleanChange();
       });
-    }
-
-    function extractNonEmptyLogoCanvas(sourceImg) {
-      const w = sourceImg.naturalWidth || sourceImg.width;
-      const h = sourceImg.naturalHeight || sourceImg.height;
-      if (!w || !h) return null;
-
-      const tmp = document.createElement("canvas");
-      tmp.width = w;
-      tmp.height = h;
-      const tCtx = tmp.getContext("2d");
-      tCtx.drawImage(sourceImg, 0, 0, w, h);
-
-      const { data } = tCtx.getImageData(0, 0, w, h);
-      let minX = w, minY = h, maxX = -1, maxY = -1;
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          if (data[(y * w + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      if (maxX < minX || maxY < minY) return null;
-
-      const cropW = maxX - minX + 1;
-      const cropH = maxY - minY + 1;
-      const cropped = document.createElement("canvas");
-      cropped.width = cropW;
-      cropped.height = cropH;
-      cropped.getContext("2d").drawImage(tmp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-      return cropped;
-    }
-
-    function saveLogoAsDefault(trimmedCanvas) {
-      if (!trimmedCanvas) return;
-      try {
-        const maxSide = 600;
-        const scale = Math.min(1, maxSide / Math.max(trimmedCanvas.width, trimmedCanvas.height));
-        const outW = Math.max(1, Math.round(trimmedCanvas.width * scale));
-        const outH = Math.max(1, Math.round(trimmedCanvas.height * scale));
-        const out = document.createElement("canvas");
-        out.width = outW;
-        out.height = outH;
-        const oCtx = out.getContext("2d");
-        oCtx.imageSmoothingEnabled = true;
-        oCtx.drawImage(trimmedCanvas, 0, 0, outW, outH);
-        localStorage.setItem(LOGO_STORAGE_KEY, out.toDataURL("image/png"));
-      } catch (e) {}
-    }
-
-    function saveLogoPositionAsDefault(pos) {
-      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
-      try {
-        localStorage.setItem(LOGO_POS_STORAGE_KEY, JSON.stringify({ x: Math.round(pos.x), y: Math.round(pos.y) }));
-      } catch (e) {}
-    }
-
-    function loadSavedLogoPosition() {
-      try {
-        const raw = localStorage.getItem(LOGO_POS_STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-          return { x: parsed.x, y: parsed.y };
-        }
-      } catch (e) {}
-      return null;
-    }
-
-    function loadSavedLogo() {
-      logoCustomPos = loadSavedLogoPosition();
-      try {
-        const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
-        if (!savedDataUrl) return;
-        const img = new Image();
-        img.onload = () => {
-          logo2Img = img;
-          logoTrimmedCanvas = extractNonEmptyLogoCanvas(img) || img;
-          render();
-        };
-        img.src = savedDataUrl;
-      } catch (e) {}
     }
 
     function invalidateMainLayoutCache() {
@@ -1527,17 +1366,6 @@
         draggingGuide = null;
       }
     });
-
-    function setLogoScaleValue(nextVal) {
-      const minV = parseInt(logo2ScaleSlider.min, 10) || 1;
-      const maxV = parseInt(logo2ScaleSlider.max, 10) || 300;
-      logo2ScaleSlider.value = String(Math.max(minV, Math.min(maxV, Math.round(nextVal))));
-      syncLabels();
-      render();
-    }
-
-    logoScaleDecBtn.addEventListener("click", () => setLogoScaleValue((parseInt(logo2ScaleSlider.value, 10) || 20) - 1));
-    logoScaleIncBtn.addEventListener("click", () => setLogoScaleValue((parseInt(logo2ScaleSlider.value, 10) || 20) + 1));
 
     function getMargins() {
       return marginsState;
@@ -1904,16 +1732,6 @@
         pos.x <= currentQuoteRect.x + currentQuoteRect.w + 10 &&
         pos.y >= currentQuoteRect.y - 10 &&
         pos.y <= currentQuoteRect.y + currentQuoteRect.h + 10
-      );
-    }
-
-    function hitTestLogo(pos) {
-      if (!currentLogoRect) return false;
-      return (
-        pos.x >= currentLogoRect.x &&
-        pos.x <= currentLogoRect.x + currentLogoRect.w &&
-        pos.y >= currentLogoRect.y &&
-        pos.y <= currentLogoRect.y + currentLogoRect.h
       );
     }
 
@@ -2292,27 +2110,11 @@
         currentSubjectRect = computeSubjectVisualBounds();
       }
 
-      currentLogoRect = null;
-      if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
-        const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
-        const canvasFitScale = Math.min(CANVAS_W / logoTrimmedCanvas.width, CANVAS_H / logoTrimmedCanvas.height);
-        const logoW = Math.max(8, Math.round(logoTrimmedCanvas.width * canvasFitScale * scaleMult));
-        const logoH = Math.max(8, Math.round(logoTrimmedCanvas.height * canvasFitScale * scaleMult));
-
-        let logoX, logoY;
-        if (logoCustomPos) {
-          logoX = Math.max(0, Math.min(CANVAS_W - logoW, Math.round(logoCustomPos.x)));
-          logoY = Math.max(0, Math.min(CANVAS_H - logoH, Math.round(logoCustomPos.y)));
-        } else {
-          const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
-          logoX = Math.max(left, (CANVAS_W - right) - logoW);
-          logoY = Math.max(0, maxBottomY - logoH);
-        }
-
-        currentLogoRect = { x: logoX, y: logoY, w: logoW, h: logoH };
+      if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
+        const fit = getFittedRect(logo2Img.naturalWidth, logo2Img.naturalHeight);
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(logoTrimmedCanvas, logoX, logoY, logoW, logoH);
+        ctx.drawImage(logo2Img, fit.dx, fit.dy, fit.drawW, fit.drawH);
         ctx.restore();
       }
 
@@ -2549,7 +2351,7 @@
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
       if (lassoToolEnabled) { canvas.style.cursor = "crosshair"; return; }
-      if (draggingQuote || draggingLogo || draggingSubject) { canvas.style.cursor = "grabbing"; return; }
+      if (draggingQuote || draggingSubject) { canvas.style.cursor = "grabbing"; return; }
       if (resizingSubjectTop || hitTestSubjectTopHandle(pos)) { canvas.style.cursor = "ns-resize"; return; }
 
       const hovered = hitTestGuide(pos);
@@ -2557,7 +2359,7 @@
         canvas.style.cursor = "ns-resize";
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
-      } else if (hitTestQuote(pos) || hitTestLogo(pos) || hitTestSubject(pos)) {
+      } else if (hitTestQuote(pos) || hitTestSubject(pos)) {
         canvas.style.cursor = "grab";
       } else if (
         cachedMainLayout &&
@@ -2573,7 +2375,6 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
-      logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
     }
 
     function setRawControlsEnabled(enabled) {
@@ -2794,17 +2595,10 @@
       const img = new Image();
       img.onload = () => {
         logo2Img = img;
-        logoTrimmedCanvas = extractNonEmptyLogoCanvas(img);
-        if (logoTrimmedCanvas) saveLogoAsDefault(logoTrimmedCanvas);
         URL.revokeObjectURL(url);
         render();
       };
       img.src = url;
-    });
-
-    logo2ScaleSlider.addEventListener("input", () => {
-      syncLabels();
-      render();
     });
 
     showMarginsChk.addEventListener("change", render);
@@ -2897,16 +2691,6 @@
         return;
       }
 
-      if (draggingLogo && currentLogoRect) {
-        logoCustomPos = {
-          x: Math.max(0, Math.min(CANVAS_W - currentLogoRect.w, pos.x - logoDragOffset.x)),
-          y: Math.max(0, Math.min(CANVAS_H - currentLogoRect.h, pos.y - logoDragOffset.y))
-        };
-        canvas.style.cursor = "grabbing";
-        render();
-        return;
-      }
-
       if (draggingSubject) {
         subjectPos = { x: pos.x - subjectDragOffset.x, y: pos.y - subjectDragOffset.y };
         canvas.style.cursor = "grabbing";
@@ -2942,7 +2726,7 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingQuote && !draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
+      if (!draggingQuote && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
         canvas.style.cursor = "default";
       }
     });
@@ -2993,17 +2777,6 @@
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingGuide = hovered;
-        render();
-        return;
-      }
-
-      if (hitTestLogo(pos) && currentLogoRect) {
-        subjectSelected = false;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        draggingLogo = true;
-        logoDragOffset = { x: pos.x - currentLogoRect.x, y: pos.y - currentLogoRect.y };
-        canvas.style.cursor = "grabbing";
         render();
         return;
       }
@@ -3091,11 +2864,6 @@
       if (draggingQuote) {
         draggingQuote = false;
         saveQuoteOffsets();
-      }
-
-      if (draggingLogo) {
-        draggingLogo = false;
-        if (logoCustomPos) saveLogoPositionAsDefault(logoCustomPos);
       }
 
       const rect = canvas.getBoundingClientRect();
@@ -3227,7 +2995,6 @@
     loadSavedQuoteOffsets();
     loadSavedBg();
     loadSavedBorderPng();
-    loadSavedLogo();
     syncLabels();
     syncRawLabels();
     applyStageTransform();
