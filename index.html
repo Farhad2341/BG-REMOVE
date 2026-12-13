@@ -500,9 +500,9 @@
         </div>
       </div>
       <div class="box-body">
-        <div class="group">
+        <div class="group" id="bacfontDropGroup">
           <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
-          <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File</button>
+          <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File / Drop Image</button>
         </div>
       </div>
     </div>
@@ -589,6 +589,7 @@
     const previewArea = document.getElementById("previewArea");
     const canvasStage = document.getElementById("canvasStage");
     const subjectDropGroup = document.getElementById("subjectDropGroup");
+    const bacfontDropGroup = document.getElementById("bacfontDropGroup");
 
     const backupBox = document.getElementById("backupBox");
     const backupToggleBtn = document.getElementById("backupToggleBtn");
@@ -764,7 +765,7 @@
       reader.readAsText(file);
     });
 
-    function createSoftPhotoshopCanvasTexturePattern() {
+    function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = "#ffd600") {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
       const cell = Math.max(4, Math.round(8 * scaleFactor));
       const tileW = cell * 4;
@@ -775,7 +776,7 @@
       tile.height = tileH;
       const tCtx = tile.getContext("2d");
 
-      tCtx.fillStyle = "#ffd600";
+      tCtx.fillStyle = baseHex;
       tCtx.fillRect(0, 0, tileW, tileH);
 
       const hData = new Float32Array(tileW * tileH);
@@ -796,7 +797,7 @@
         }
       }
 
-      const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.14;
+      const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.14 * strengthMultiplier;
       const imgData = tCtx.getImageData(0, 0, tileW, tileH);
       const px = imgData.data;
 
@@ -812,7 +813,7 @@
             px[idx + 1] = Math.min(255, Math.round(px[idx + 1] + lightDelta * 58));
             px[idx + 2] = Math.min(255, Math.round(px[idx + 2] + lightDelta * 30));
           } else {
-            const shade = Math.min(0.22, -lightDelta * 0.65);
+            const shade = Math.min(0.55, -lightDelta * (0.65 * strengthMultiplier));
             px[idx] = Math.max(0, Math.round(px[idx] * (1 - shade)));
             px[idx + 1] = Math.max(0, Math.round(px[idx + 1] * (1 - shade)));
             px[idx + 2] = Math.max(0, Math.round(px[idx + 2] * (1 - shade)));
@@ -824,7 +825,9 @@
       return ctx.createPattern(tile, "repeat");
     }
 
-    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern();
+    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, "#ffd600");
+    // subject bg-এর জন্য একই ক্যানভাস টেক্সচার তবে আরেকটু কড়া করে
+    const strongSubjectBgTexture = createSoftPhotoshopCanvasTexturePattern(2.4, "#e8e8e8");
 
     const subjectCanvas = document.createElement("canvas");
     subjectCanvas.width = CANVAS_W;
@@ -1779,6 +1782,11 @@
         ctx.rect(0, subBgMinTopY, CANVAS_W, Math.max(0, CANVAS_H - subBgMinTopY));
         ctx.clip();
         ctx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
+
+        if (strongSubjectBgTexture) {
+          ctx.fillStyle = strongSubjectBgTexture;
+          ctx.fillRect(0, subBgMinTopY, CANVAS_W, Math.max(0, CANVAS_H - subBgMinTopY));
+        }
         ctx.restore();
         currentBacfontRect = computeBacfontVisualBounds();
       }
@@ -2233,15 +2241,13 @@
       }
     });
 
-    async function handleDroppedImageData(dataTransfer) {
-      if (!dataTransfer) return;
+    async function extractImageUrlFromDataTransfer(dataTransfer) {
+      if (!dataTransfer) return null;
 
       if (dataTransfer.files && dataTransfer.files.length > 0) {
         const file = Array.from(dataTransfer.files).find((f) => f.type.startsWith("image/"));
         if (file) {
-          const url = URL.createObjectURL(file);
-          await loadSubjectImageFromUrl(url, true);
-          return;
+          return { url: URL.createObjectURL(file), revokeAfter: true };
         }
       }
 
@@ -2256,11 +2262,10 @@
       if (!candidateUrl && uriList) {
         candidateUrl = uriList.split(/\r?\n/).map((s) => s.trim()).find((s) => s && !s.startsWith("#")) || "";
       }
-      if (!candidateUrl) return;
+      if (!candidateUrl) return null;
 
       if (candidateUrl.startsWith("data:image/")) {
-        await loadSubjectImageFromUrl(candidateUrl, false);
-        return;
+        return { url: candidateUrl, revokeAfter: false };
       }
 
       try {
@@ -2268,14 +2273,24 @@
         if (resp.ok) {
           const blob = await resp.blob();
           if (blob.type.startsWith("image/")) {
-            const blobUrl = URL.createObjectURL(blob);
-            await loadSubjectImageFromUrl(blobUrl, true);
-            return;
+            return { url: URL.createObjectURL(blob), revokeAfter: true };
           }
         }
       } catch (e) {}
 
-      await loadSubjectImageFromUrl(candidateUrl, false);
+      return { url: candidateUrl, revokeAfter: false };
+    }
+
+    async function handleDroppedImageData(dataTransfer, target = "subject") {
+      const extracted = await extractImageUrlFromDataTransfer(dataTransfer);
+      if (!extracted) return;
+      if (target === "bacfont") {
+        bacfontFileHandle = null;
+        await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter);
+      } else {
+        subjectFileHandle = null;
+        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter);
+      }
     }
 
     [subjectDropGroup, previewArea].forEach((zone) => {
@@ -2299,8 +2314,28 @@
         e.preventDefault();
         subjectDropGroup.classList.remove("drop-highlight");
         previewArea.classList.remove("drop-active");
-        await handleDroppedImageData(e.dataTransfer);
+        await handleDroppedImageData(e.dataTransfer, "subject");
       });
+    });
+
+    bacfontDropGroup.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      bacfontDropGroup.classList.add("drop-highlight");
+    });
+
+    bacfontDropGroup.addEventListener("dragleave", (e) => {
+      if (!bacfontDropGroup.contains(e.relatedTarget)) {
+        bacfontDropGroup.classList.remove("drop-highlight");
+      }
+    });
+
+    bacfontDropGroup.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      bacfontDropGroup.classList.remove("drop-highlight");
+      await handleDroppedImageData(e.dataTransfer, "bacfont");
     });
 
     bgInput.addEventListener("change", (e) => {
