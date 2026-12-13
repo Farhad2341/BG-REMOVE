@@ -120,6 +120,12 @@
       flex-direction: column;
       gap: 4px;
     }
+    .group.drop-highlight {
+      outline: 2px dashed #00e5ff;
+      outline-offset: 3px;
+      border-radius: 6px;
+      background: rgba(0, 229, 255, 0.08);
+    }
     .label-row {
       display: flex;
       justify-content: space-between;
@@ -285,6 +291,10 @@
       overflow: hidden;
       position: relative;
       user-select: none;
+    }
+    .preview-area.drop-active .checkerboard {
+      outline: 3px dashed #00e5ff;
+      outline-offset: 6px;
     }
     .checkerboard {
       background-image:
@@ -505,7 +515,7 @@
     </div>
   </div>
 
-  <!-- মাঝখানে ক্যানভাস (Alt + Drag / Scroll দিয়ে প্যান ও জুম করা যাবে) -->
+  <!-- মাঝখানে ক্যানভাস (Alt + Drag/Scroll ও Space + Drag দিয়ে প্যান ও জুম) -->
   <div class="preview-area" id="previewArea">
     <div class="checkerboard" id="canvasStage">
       <canvas id="canvas" width="1000" height="1080"></canvas>
@@ -565,7 +575,7 @@
 
     <div class="box">
       <div class="box-title">Subject & Edge Cutout</div>
-      <div class="group">
+      <div class="group" id="subjectDropGroup">
         <label for="imgInput">Subject Image (SUB)</label>
         <input type="file" id="imgInput" accept="image/*" />
       </div>
@@ -694,6 +704,7 @@
 
     const previewArea = document.getElementById("previewArea");
     const canvasStage = document.getElementById("canvasStage");
+    const subjectDropGroup = document.getElementById("subjectDropGroup");
 
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
@@ -772,7 +783,6 @@
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern();
 
-    // স্থায়ী সাবজেক্ট ক্যানভাসসমূহ
     const sourceSubjectCanvas = document.createElement("canvas");
     sourceSubjectCanvas.width = CANVAS_W;
     sourceSubjectCanvas.height = CANVAS_H;
@@ -796,12 +806,19 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    // Alt + Mouse ক্যানভাস প্যান ও জুম স্টেট
+    // Alt + Mouse ও Space + Mouse ক্যানভাস প্যান ও জুম স্টেট
     let stagePan = { x: 0, y: 0 };
     let stageZoom = 1;
-    let altPanning = false;
-    let altPanStartClient = { x: 0, y: 0 };
-    let altPanStartOffset = { x: 0, y: 0 };
+    let spaceHandHeld = false;
+    let canvasPanning = false;
+    let panStartClient = { x: 0, y: 0 };
+    let panStartOffset = { x: 0, y: 0 };
+
+    function isTypingTarget(el) {
+      if (!el) return false;
+      const tag = el.tagName ? el.tagName.toLowerCase() : "";
+      return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
+    }
 
     function applyStageTransform() {
       canvasStage.style.transform = `translate(${Math.round(stagePan.x)}px, ${Math.round(stagePan.y)}px) scale(${stageZoom.toFixed(3)})`;
@@ -881,10 +898,9 @@
     let hasImage = false;
     let hasAiMask = false;
 
-    // সাবজেক্ট ইমেজের পজিশন, স্কেল ও সিলেকশন হ্যান্ডেল স্টেট
     let subjectPos = { x: 0, y: 0 };
     let subjectScale = 1;
-    let currentSubjectRect = null; // দৃশ্যমান বাউন্ডিং বক্স
+    let currentSubjectRect = null;
     let subjectSelected = false;
     let draggingSubject = false;
     let subjectDragOffset = { x: 0, y: 0 };
@@ -1757,53 +1773,9 @@
       };
     }
 
-    function getUpperTextBottomY() {
-      const { left, right, top, mid } = getMargins();
-      const mainFont = fontSelect.value;
-      const subUpFont = subFontSelect.value;
-      const subDownFont = subDownFontSelect.value;
-
-      const rawText = textInput.value;
-      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
-      const rawSubText = subTextInput.value;
-      const subStartY = mid + SUB_MID_GAP;
-      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
-      const subMaxHeight = Math.max(0, CANVAS_H - (parseInt(mBottomSlider.value, 10) || 0) - subStartY);
-      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
-      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
-
-      let upperBottom = top + 10;
-      if (layout && layout.lineItems.length > 0) {
-        upperBottom = Math.max(
-          upperBottom,
-          layout.textBoxTop + layout.lineItems.length * layout.lineHeight
-        );
-      }
-      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const pad = 6;
-        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
-        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subUpFont, subDownFont);
-        if (subLines.length > 0) {
-          let runningY = 0;
-          for (let i = 0; i < subLines.length; i++) {
-            const item = subLines[i];
-            const baseGlyphH = Math.round(item.size * 1.02);
-            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
-          }
-          const lastItem = subLines[subLines.length - 1];
-          const lastGlyphH = Math.round(lastItem.size * 1.02);
-          const bgH = Math.min(subMaxHeight, Math.ceil(runningY - (Math.max(2, Math.round(lastItem.size * 0.12))) + pad * 2));
-          upperBottom = Math.max(upperBottom, subStartY + bgH);
-        }
-      }
-      return upperBottom;
-    }
-
-    // ব্যাকগ্রুন্ড রিমুভের পর সাবজেক্ট বাম নিচের দিকে থাকবে এবং লেখাকে না ছুঁয়ে সর্বোচ্চ বড় হবে
-    function placeSubjectBottomLeftWithoutTouchingText() {
-      const { left, right } = getMargins();
-      const upperTextBottom = getUpperTextBottomY();
-
+    // ব্যাকগ্রুন্ড রিমুভের পর সাবজেক্ট বাম নিচের দিকে নিজস্ব মাপে বসে (লেখার সাথে অটো স্কেল হয় না)
+    function placeSubjectBottomLeftInitial() {
+      const { left } = getMargins();
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W;
       let minY = CANVAS_H;
@@ -1827,23 +1799,9 @@
         return;
       }
 
-      const cropW = maxX - minX + 1;
-      const cropH = maxY - minY + 1;
-
-      const safeTextGap = 12;
-      const ceilingY = Math.max(24, upperTextBottom - safeTextGap);
-      const maxHeight = Math.max(24, CANVAS_H - ceilingY);
-      const maxWidth = Math.max(24, CANVAS_W - left - right);
-
-      const scale = Math.min(maxWidth / cropW, maxHeight / cropH);
-      subjectScale = Math.max(0.08, scale);
-
-      const targetLeftX = left;
-      const targetBottomY = CANVAS_H;
-
-      const dx = targetLeftX - minX * subjectScale;
-      const dy = targetBottomY - (maxY + 1) * subjectScale;
-
+      subjectScale = 1;
+      const dx = left - minX;
+      const dy = CANVAS_H - (maxY + 1);
       subjectPos = { x: dx, y: dy };
     }
 
@@ -2069,7 +2027,7 @@
       const subUpFont = subFontSelect.value;
       const subDownFont = subDownFontSelect.value;
 
-      // ১. সাবজেক্ট ইমেজ (লোগো ইমেজের নিচে থাকবে)
+      // ১. সাবজেক্ট ইমেজ (লোগো ইমেজের নিচে)
       currentSubjectRect = null;
       if (hasImage) {
         const drawW = CANVAS_W * subjectScale;
@@ -2085,7 +2043,7 @@
         currentSubjectRect = computeSubjectVisualBounds();
       }
 
-      // ২. লোগো ইমেজ (সাবজেক্ট ইমেজের উপরে উঠবে)
+      // ২. লোগো ইমেজ (সাবজেক্ট ইমেজের উপরে)
       currentLogoRect = null;
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
@@ -2326,12 +2284,12 @@
       }
     }
 
-    function updateCanvasCursorAt(pos, isAltPressed = false) {
-      if (altPanning) {
+    function updateCanvasCursorAt(pos, modPressed = false) {
+      if (canvasPanning) {
         canvas.style.cursor = "grabbing";
         return;
       }
-      if (isAltPressed) {
+      if (modPressed || spaceHandHeld) {
         canvas.style.cursor = "grab";
         return;
       }
@@ -2381,6 +2339,181 @@
       subLine2Val.textContent = subLine2Slider.value;
       logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
     }
+
+    // সাবজেক্ট ইমেজ লোড ও ব্যাকগ্রুন্ড রিমুভ করার একক ফাংশন (ফাইল, Blob URL বা ড্রপ করা ইমেজ)
+    async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
+      hasAiMask = false;
+      subjectSelected = false;
+      subjectScale = 1;
+      subjectPos = { x: 0, y: 0 };
+      lassoPoints = [];
+      lassoMousePos = null;
+      toggleLassoBtn.disabled = true;
+      lassoActionMode.disabled = true;
+
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+
+      img.onload = async () => {
+        const { dx, dy, drawW, drawH } = getFittedRect(img.width, img.height);
+
+        sourceSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        sourceSubjectCtx.drawImage(img, dx, dy, drawW, drawH);
+
+        rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        rawAlphaCtx.fillStyle = "#ffffff";
+        rawAlphaCtx.fillRect(dx, dy, drawW, drawH);
+
+        maskCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        maskCtx.fillStyle = "#ffffff";
+        maskCtx.fillRect(dx, dy, drawW, drawH);
+
+        hasImage = true;
+        rebuildBakedSubject();
+        render();
+
+        try {
+          await loadAIModel();
+
+          const rawImg = await RawImage.fromURL(imgUrl);
+          const { pixel_values } = await processor(rawImg);
+          const { output } = await model({ input: pixel_values });
+
+          const maskTensor = output[0].mul(255).to("uint8");
+          const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
+
+          const fittedCanvas = document.createElement("canvas");
+          fittedCanvas.width = drawW;
+          fittedCanvas.height = drawH;
+          const fCtx = fittedCanvas.getContext("2d");
+          const fImgData = fCtx.createImageData(drawW, drawH);
+
+          for (let i = 0; i < maskImage.data.length; i++) {
+            const idx = i * 4;
+            fImgData.data[idx] = 255;
+            fImgData.data[idx + 1] = 255;
+            fImgData.data[idx + 2] = 255;
+            fImgData.data[idx + 3] = maskImage.data[i];
+          }
+          fCtx.putImageData(fImgData, 0, 0);
+
+          rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
+
+          hasAiMask = true;
+          buildHardEdgeMask();
+          placeSubjectBottomLeftInitial();
+          render();
+        } catch (err) {
+          console.error(err);
+        } finally {
+          toggleLassoBtn.disabled = false;
+          lassoActionMode.disabled = false;
+          if (revokeAfter) {
+            URL.revokeObjectURL(imgUrl);
+          }
+        }
+      };
+
+      img.onerror = () => {
+        toggleLassoBtn.disabled = false;
+        lassoActionMode.disabled = false;
+        if (revokeAfter) {
+          URL.revokeObjectURL(imgUrl);
+        }
+      };
+
+      img.src = imgUrl;
+    }
+
+    async function handleDroppedImageData(dataTransfer) {
+      if (!dataTransfer) return;
+
+      // ১. লোকাল ফাইল ড্রপ হলে
+      if (dataTransfer.files && dataTransfer.files.length > 0) {
+        const file = Array.from(dataTransfer.files).find((f) => f.type.startsWith("image/"));
+        if (file) {
+          const url = URL.createObjectURL(file);
+          await loadSubjectImageFromUrl(url, true);
+          return;
+        }
+      }
+
+      // ২. ওয়েবপেজ/ব্রাউজার থেকে ড্র্যাগ করা ইমেজ URL বা HTML হলে
+      const uriList = dataTransfer.getData("text/uri-list") || dataTransfer.getData("text/plain") || "";
+      const htmlData = dataTransfer.getData("text/html") || "";
+      let candidateUrl = "";
+
+      if (htmlData) {
+        const match = htmlData.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (match && match[1]) {
+          candidateUrl = match[1];
+        }
+      }
+      if (!candidateUrl && uriList) {
+        const firstLine = uriList
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .find((s) => s && !s.startsWith("#"));
+        if (firstLine) {
+          candidateUrl = firstLine;
+        }
+      }
+
+      if (!candidateUrl) return;
+
+      if (candidateUrl.startsWith("data:image/")) {
+        await loadSubjectImageFromUrl(candidateUrl, false);
+        return;
+      }
+
+      try {
+        const resp = await fetch(candidateUrl, { mode: "cors" });
+        if (resp.ok) {
+          const blob = await resp.blob();
+          if (blob.type.startsWith("image/")) {
+            const blobUrl = URL.createObjectURL(blob);
+            await loadSubjectImageFromUrl(blobUrl, true);
+            return;
+          }
+        }
+      } catch (e) {
+        // CORS বা নেটওয়ার্ক সীমাবদ্ধতা থাকলে সরাসরি URL দিয়ে চেষ্টা
+      }
+
+      await loadSubjectImageFromUrl(candidateUrl, false);
+    }
+
+    // সাবজেক্ট ড্রপ জোন (SUB ইনপুট বক্স ও ক্যানভাস এরিয়া)
+    [subjectDropGroup, previewArea].forEach((zone) => {
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = "copy";
+        }
+        if (zone === subjectDropGroup) {
+          subjectDropGroup.classList.add("drop-highlight");
+        } else {
+          previewArea.classList.add("drop-active");
+        }
+      });
+
+      zone.addEventListener("dragleave", (e) => {
+        if (zone === subjectDropGroup && !subjectDropGroup.contains(e.relatedTarget)) {
+          subjectDropGroup.classList.remove("drop-highlight");
+        }
+        if (zone === previewArea && !previewArea.contains(e.relatedTarget)) {
+          previewArea.classList.remove("drop-active");
+        }
+      });
+
+      zone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        subjectDropGroup.classList.remove("drop-highlight");
+        previewArea.classList.remove("drop-active");
+        await handleDroppedImageData(e.dataTransfer);
+      });
+    });
 
     bgInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -2470,7 +2603,7 @@
       });
     });
 
-    // Alt + Wheel দিয়ে ক্যানভাস জুম (বড়/ছোট)
+    // Alt + Wheel দিয়ে ক্যানভাস জুম
     previewArea.addEventListener(
       "wheel",
       (e) => {
@@ -2483,24 +2616,23 @@
       { passive: false }
     );
 
-    // Alt + Mouse Down দিয়ে ক্যানভাস প্যান (ডানে-বামে ও উপরে-নিচে সরানো)
+    // Alt + Mouse Down বা Space + Mouse Down দিয়ে ক্যানভাস প্যান (হাত দিয়ে সরানো)
     previewArea.addEventListener("mousedown", (e) => {
-      if (!e.altKey) return;
+      if (!e.altKey && !spaceHandHeld) return;
       e.preventDefault();
-      altPanning = true;
-      altPanStartClient = { x: e.clientX, y: e.clientY };
-      altPanStartOffset = { x: stagePan.x, y: stagePan.y };
+      canvasPanning = true;
+      panStartClient = { x: e.clientX, y: e.clientY };
+      panStartOffset = { x: stagePan.x, y: stagePan.y };
       canvas.style.cursor = "grabbing";
     });
 
     canvas.addEventListener("mousemove", (e) => {
-      if (altPanning) return;
+      if (canvasPanning) return;
       const pos = getCanvasCoords(e);
 
       if (resizingSubjectTop && currentSubjectRect) {
-        const upperLimitY = getUpperTextBottomY() - 8;
         const minTopY = subjectTopResizeAnchor.bottomY - 30;
-        const clampedTopY = Math.max(upperLimitY, Math.min(minTopY, pos.y));
+        const clampedTopY = Math.min(minTopY, pos.y);
         const newHeight = Math.max(30, subjectTopResizeAnchor.bottomY - clampedTopY);
         const ratio = newHeight / Math.max(1, subjectTopResizeAnchor.initialHeight);
         const nextScale = Math.max(0.08, subjectTopResizeAnchor.initialScale * ratio);
@@ -2573,13 +2705,13 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !altPanning) {
+      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld) {
         canvas.style.cursor = lassoActive ? "crosshair" : "default";
       }
     });
 
     canvas.addEventListener("mousedown", (e) => {
-      if (e.altKey) return;
+      if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
 
       if (hasImage && lassoActive) {
@@ -2617,7 +2749,6 @@
         return;
       }
 
-      // লোগো সাবজেক্টের উপরে থাকায় আগে লোগো হিট-টেস্ট হবে
       if (hitTestLogo(pos) && currentLogoRect) {
         subjectSelected = false;
         clearActiveCanvasSelection();
@@ -2684,24 +2815,24 @@
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (!altPanning) return;
+      if (!canvasPanning) return;
       stagePan = {
-        x: altPanStartOffset.x + (e.clientX - altPanStartClient.x),
-        y: altPanStartOffset.y + (e.clientY - altPanStartClient.y)
+        x: panStartOffset.x + (e.clientX - panStartClient.x),
+        y: panStartOffset.y + (e.clientY - panStartClient.y)
       };
       applyStageTransform();
     });
 
     window.addEventListener("mouseup", (e) => {
-      if (altPanning) {
-        altPanning = false;
+      if (canvasPanning) {
+        canvasPanning = false;
         const rect = canvas.getBoundingClientRect();
         const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
         const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
         }
       }
 
@@ -2713,7 +2844,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
         }
       }
 
@@ -2728,7 +2859,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
         }
       }
 
@@ -2740,7 +2871,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
         }
       }
 
@@ -2780,9 +2911,20 @@
     });
 
     window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        if (!spaceHandHeld) {
+          spaceHandHeld = true;
+          if (!canvasPanning) {
+            canvas.style.cursor = "grab";
+          }
+        }
+        return;
+      }
       if (e.key === "Alt") {
-        const rect = canvas.getBoundingClientRect();
-        canvas.style.cursor = "grab";
+        if (!canvasPanning) {
+          canvas.style.cursor = "grab";
+        }
       }
       if (e.key === "Escape") {
         subjectSelected = false;
@@ -2802,7 +2944,14 @@
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.key === "Alt" && !altPanning) {
+      if (e.code === "Space") {
+        spaceHandHeld = false;
+        if (!canvasPanning) {
+          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+        }
+        return;
+      }
+      if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
         canvas.style.cursor = lassoActive ? "crosshair" : "default";
       }
     });
@@ -2839,79 +2988,8 @@
     imgInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
-      hasAiMask = false;
-      subjectSelected = false;
-      subjectScale = 1;
-      subjectPos = { x: 0, y: 0 };
-      lassoPoints = [];
-      lassoMousePos = null;
-      toggleLassoBtn.disabled = true;
-      lassoActionMode.disabled = true;
-
       const imgUrl = URL.createObjectURL(file);
-      const img = new Image();
-
-      img.onload = async () => {
-        const { dx, dy, drawW, drawH } = getFittedRect(img.width, img.height);
-
-        sourceSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        sourceSubjectCtx.drawImage(img, dx, dy, drawW, drawH);
-
-        rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        rawAlphaCtx.fillStyle = "#ffffff";
-        rawAlphaCtx.fillRect(dx, dy, drawW, drawH);
-
-        maskCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        maskCtx.fillStyle = "#ffffff";
-        maskCtx.fillRect(dx, dy, drawW, drawH);
-
-        hasImage = true;
-        rebuildBakedSubject();
-        render();
-
-        try {
-          await loadAIModel();
-
-          const rawImg = await RawImage.fromURL(imgUrl);
-          const { pixel_values } = await processor(rawImg);
-          const { output } = await model({ input: pixel_values });
-
-          const maskTensor = output[0].mul(255).to("uint8");
-          const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
-
-          const fittedCanvas = document.createElement("canvas");
-          fittedCanvas.width = drawW;
-          fittedCanvas.height = drawH;
-          const fCtx = fittedCanvas.getContext("2d");
-          const fImgData = fCtx.createImageData(drawW, drawH);
-
-          for (let i = 0; i < maskImage.data.length; i++) {
-            const idx = i * 4;
-            fImgData.data[idx] = 255;
-            fImgData.data[idx + 1] = 255;
-            fImgData.data[idx + 2] = 255;
-            fImgData.data[idx + 3] = maskImage.data[i];
-          }
-          fCtx.putImageData(fImgData, 0, 0);
-
-          rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-          rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
-
-          hasAiMask = true;
-          buildHardEdgeMask();
-          placeSubjectBottomLeftWithoutTouchingText();
-          render();
-        } catch (err) {
-          console.error(err);
-        } finally {
-          toggleLassoBtn.disabled = false;
-          lassoActionMode.disabled = false;
-          URL.revokeObjectURL(imgUrl);
-        }
-      };
-
-      img.src = imgUrl;
+      await loadSubjectImageFromUrl(imgUrl, true);
     });
 
     loadSavedMargins();
