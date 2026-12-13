@@ -45,8 +45,8 @@
       overflow: hidden;
     }
     .panel {
-      width: 292px;
-      min-width: 292px;
+      width: 296px;
+      min-width: 296px;
       background: #1e1e2d;
       padding: 12px;
       display: flex;
@@ -130,7 +130,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11px;
       color: #d6d6e8;
       font-weight: bold;
     }
@@ -272,6 +272,15 @@
     .btn-tool.active {
       background: #2196f3;
       border-color: #2196f3;
+    }
+    .btn-auto-raw {
+      background: linear-gradient(135deg, #00897b, #26a69a);
+      border: 1px solid #4db6ac;
+      color: #ffffff;
+    }
+    .btn-auto-raw.active {
+      background: linear-gradient(135deg, #00695c, #00bfa5);
+      box-shadow: 0 0 10px rgba(0, 191, 165, 0.35);
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -454,7 +463,7 @@
       </div>
       <div class="group">
         <label for="textInput">Text Content</label>
-        <textarea id="textInput" placeholder="এখানে লেখা দিন এবং মাউস দিয়ে সিলেক্ট করে হাইলাইট করুন..."></textarea>
+        <textarea id="textInput" placeholder="এখানে লেখা দিন এবং ক্যানভাসে সিলেক্ট করে হাইলাইট করুন..."></textarea>
       </div>
       <div class="group">
         <label for="fontSelect">Main Font (FNT)</label>
@@ -567,14 +576,14 @@
     </div>
   </div>
 
-  <!-- সিলেক্ট করার পর হাইলাইট অপশন পপআপ -->
+  <!-- ক্যানভাসে সিলেক্ট করার পর হাইলাইট অপশন পপআপ -->
   <div class="highlight-popover" id="highlightPopover">
     <button type="button" class="pop-btn-yes" id="confirmHighlightBtn">Highlight</button>
     <button type="button" class="pop-btn-remove" id="removeHighlightBtn" style="display: none;">Remove</button>
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল: হাইডযোগ্য BG, Border Image (PNG), Logo বক্স, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
+  <!-- ডান প্যানেল: হাইডযোগ্য BG, Border Image (PNG), Logo বক্স, সাবজেক্ট ইমেজ ও Camera Raw Filter -->
   <div class="panel right">
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
@@ -649,11 +658,82 @@
       </div>
       <div class="group">
         <label><span>Lasso Selection</span></label>
-        <button class="btn-tool" id="toggleLassoBtn" disabled>LASSO OFF</button>
+        <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>LASSO OFF</button>
         <select id="lassoActionMode" disabled>
           <option value="remove-inside">Delete Inside (IN-DEL)</option>
           <option value="keep-inside">Keep Inside (IN-KEEP)</option>
         </select>
+      </div>
+    </div>
+
+    <!-- সাবজেক্ট ইমেজের বক্সের নিচে Camera Raw Filter ও Auto Adjustment -->
+    <div class="box" id="cameraRawBox">
+      <div class="box-header">
+        <div class="box-toggle" id="rawToggleBtn">
+          <span>Camera Raw Filter</span>
+          <span id="rawArrow">▾</span>
+        </div>
+      </div>
+      <div class="box-body">
+        <div class="row">
+          <button type="button" class="btn-auto-raw" id="autoAdjustRawBtn" disabled>Auto Adjustment</button>
+          <button type="button" class="btn-reset" id="resetRawBtn" disabled>Reset</button>
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Exposure</span><span id="rawExpVal">0</span></div>
+          <input type="range" id="rawExposure" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Contrast</span><span id="rawConVal">0</span></div>
+          <input type="range" id="rawContrast" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Highlights</span><span id="rawHighVal">0</span></div>
+          <input type="range" id="rawHighlights" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Shadows</span><span id="rawShadVal">0</span></div>
+          <input type="range" id="rawShadows" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Whites</span><span id="rawWhiteVal">0</span></div>
+          <input type="range" id="rawWhites" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Blacks</span><span id="rawBlackVal">0</span></div>
+          <input type="range" id="rawBlacks" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Clarity</span><span id="rawClarVal">0</span></div>
+          <input type="range" id="rawClarity" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Texture (Smooth / Detail)</span><span id="rawTexVal">0</span></div>
+          <input type="range" id="rawTexture" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Vibrance</span><span id="rawVibVal">0</span></div>
+          <input type="range" id="rawVibrance" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Saturation</span><span id="rawSatVal">0</span></div>
+          <input type="range" id="rawSaturation" min="-100" max="100" value="0" />
+        </div>
+
+        <div class="group">
+          <div class="label-row"><span>Sharpen</span><span id="rawSharpVal">0</span></div>
+          <input type="range" id="rawSharpen" min="0" max="100" value="0" />
+        </div>
       </div>
     </div>
   </div>
@@ -820,6 +900,40 @@
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
 
+    const cameraRawBox = document.getElementById("cameraRawBox");
+    const rawToggleBtn = document.getElementById("rawToggleBtn");
+    const rawArrow = document.getElementById("rawArrow");
+    const autoAdjustRawBtn = document.getElementById("autoAdjustRawBtn");
+    const resetRawBtn = document.getElementById("resetRawBtn");
+
+    const rawSliders = {
+      exposure: document.getElementById("rawExposure"),
+      contrast: document.getElementById("rawContrast"),
+      highlights: document.getElementById("rawHighlights"),
+      shadows: document.getElementById("rawShadows"),
+      whites: document.getElementById("rawWhites"),
+      blacks: document.getElementById("rawBlacks"),
+      clarity: document.getElementById("rawClarity"),
+      texture: document.getElementById("rawTexture"),
+      vibrance: document.getElementById("rawVibrance"),
+      saturation: document.getElementById("rawSaturation"),
+      sharpen: document.getElementById("rawSharpen")
+    };
+
+    const rawLabels = {
+      exposure: document.getElementById("rawExpVal"),
+      contrast: document.getElementById("rawConVal"),
+      highlights: document.getElementById("rawHighVal"),
+      shadows: document.getElementById("rawShadVal"),
+      whites: document.getElementById("rawWhiteVal"),
+      blacks: document.getElementById("rawBlackVal"),
+      clarity: document.getElementById("rawClarVal"),
+      texture: document.getElementById("rawTexVal"),
+      vibrance: document.getElementById("rawVibVal"),
+      saturation: document.getElementById("rawSatVal"),
+      sharpen: document.getElementById("rawSharpVal")
+    };
+
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
@@ -930,7 +1044,6 @@
       return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
     }
 
-    // বাটন বা চেকবক্সে ক্লিক করলে ফোকাস সরিয়ে নেওয়া যাতে স্পেস চাপলে ক্রোমের মেনু/বাটন ট্রিগার না হয়
     document.addEventListener("click", (e) => {
       const target = e.target;
       if (!target) return;
@@ -1047,6 +1160,352 @@
 
     let cachedLayoutKey = "";
     let cachedMainLayout = null;
+    let rawRenderTimer = null;
+
+    function getRawParams() {
+      return {
+        exposure: parseInt(rawSliders.exposure.value, 10) || 0,
+        contrast: parseInt(rawSliders.contrast.value, 10) || 0,
+        highlights: parseInt(rawSliders.highlights.value, 10) || 0,
+        shadows: parseInt(rawSliders.shadows.value, 10) || 0,
+        whites: parseInt(rawSliders.whites.value, 10) || 0,
+        blacks: parseInt(rawSliders.blacks.value, 10) || 0,
+        clarity: parseInt(rawSliders.clarity.value, 10) || 0,
+        texture: parseInt(rawSliders.texture.value, 10) || 0,
+        vibrance: parseInt(rawSliders.vibrance.value, 10) || 0,
+        saturation: parseInt(rawSliders.saturation.value, 10) || 0,
+        sharpen: parseInt(rawSliders.sharpen.value, 10) || 0
+      };
+    }
+
+    function isRawNeutral(p) {
+      return (
+        p.exposure === 0 &&
+        p.contrast === 0 &&
+        p.highlights === 0 &&
+        p.shadows === 0 &&
+        p.whites === 0 &&
+        p.blacks === 0 &&
+        p.clarity === 0 &&
+        p.texture === 0 &&
+        p.vibrance === 0 &&
+        p.saturation === 0 &&
+        p.sharpen === 0
+      );
+    }
+
+    function syncRawLabels() {
+      const p = getRawParams();
+      Object.keys(rawLabels).forEach((k) => {
+        const val = p[k];
+        rawLabels[k].textContent = (k !== "sharpen" && val > 0) ? `+${val}` : String(val);
+      });
+    }
+
+    function setRawParams(params, markAutoActive = false) {
+      Object.keys(rawSliders).forEach((k) => {
+        if (typeof params[k] === "number") {
+          rawSliders[k].value = String(params[k]);
+        }
+      });
+      autoAdjustRawBtn.classList.toggle("active", markAutoActive);
+      syncRawLabels();
+    }
+
+    function applyCameraRawFiltersToCanvas(sourceCanvas, p) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const oCtx = out.getContext("2d");
+      oCtx.drawImage(sourceCanvas, 0, 0);
+
+      if (isRawNeutral(p)) {
+        return out;
+      }
+
+      const imgData = oCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const totalPixels = w * h;
+
+      // Bounding box of non-transparent pixels for fast local clarity/texture/sharpen
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (data[rowOff + x * 4 + 3] > 0) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        return out;
+      }
+
+      const expFactor = Math.pow(2, p.exposure / 65);
+      const contrastVal = p.contrast * 1.45;
+      const contrastFactor = (259 * (contrastVal + 255)) / (255 * (259 - contrastVal));
+      const highAmt = p.highlights / 100;
+      const shadAmt = p.shadows / 100;
+      const whiteAmt = p.whites / 100;
+      const blackAmt = p.blacks / 100;
+      const satAmt = p.saturation / 100;
+      const vibAmt = p.vibrance / 100;
+
+      // Global tonal & color pass (Camera Raw basic tone & presence)
+      for (let i = 0; i < totalPixels * 4; i += 4) {
+        const a = data[i + 3];
+        if (a === 0) continue;
+
+        let r = data[i] * expFactor;
+        let g = data[i + 1] * expFactor;
+        let b = data[i + 2] * expFactor;
+
+        // Luminance estimate (0..1)
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+        // Highlights (affect bright tones > 0.5)
+        if (highAmt !== 0 && lum > 0.45) {
+          const wHigh = Math.min(1, (lum - 0.45) / 0.55);
+          r += highAmt * 68 * wHigh;
+          g += highAmt * 68 * wHigh;
+          b += highAmt * 68 * wHigh;
+        }
+
+        // Shadows (lift or deepen dark/mid-dark tones < 0.6)
+        if (shadAmt !== 0 && lum < 0.65) {
+          const wShad = Math.min(1, (0.65 - lum) / 0.65);
+          r += shadAmt * 72 * wShad;
+          g += shadAmt * 72 * wShad;
+          b += shadAmt * 72 * wShad;
+        }
+
+        // Whites (push near-white highlights)
+        if (whiteAmt !== 0 && lum > 0.68) {
+          const wWhite = Math.min(1, (lum - 0.68) / 0.32);
+          r += whiteAmt * 55 * wWhite;
+          g += whiteAmt * 55 * wWhite;
+          b += whiteAmt * 55 * wWhite;
+        }
+
+        // Blacks (anchor deep blacks)
+        if (blackAmt !== 0 && lum < 0.32) {
+          const wBlack = Math.min(1, (0.32 - lum) / 0.32);
+          r += blackAmt * 55 * wBlack;
+          g += blackAmt * 55 * wBlack;
+          b += blackAmt * 55 * wBlack;
+        }
+
+        // Contrast around mid-gray (128)
+        if (contrastVal !== 0) {
+          r = contrastFactor * (r - 128) + 128;
+          g = contrastFactor * (g - 128) + 128;
+          b = contrastFactor * (b - 128) + 128;
+        }
+
+        // Vibrance (smart saturation protecting already saturated colors & skin tones)
+        if (vibAmt !== 0) {
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const satNow = maxC > 0 ? (maxC - minC) / maxC : 0;
+          const weight = (1 - satNow) * (1 - satNow * 0.45);
+          const grayV = 0.299 * r + 0.587 * g + 0.114 * b;
+          const deltaV = vibAmt * 0.85 * weight;
+          r = grayV + (r - grayV) * (1 + deltaV);
+          g = grayV + (g - grayV) * (1 + deltaV);
+          b = grayV + (b - grayV) * (1 + deltaV);
+        }
+
+        // Saturation
+        if (satAmt !== 0) {
+          const grayS = 0.299 * r + 0.587 * g + 0.114 * b;
+          const factorS = Math.max(0, 1 + satAmt);
+          r = grayS + (r - grayS) * factorS;
+          g = grayS + (g - grayS) * factorS;
+          b = grayS + (b - grayS) * factorS;
+        }
+
+        data[i] = Math.max(0, Math.min(255, Math.round(r)));
+        data[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
+        data[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
+      }
+
+      // Clarity, Texture (negative = smooth glowy skin/fabric, positive = crisp detail) & Sharpen
+      if (p.clarity !== 0 || p.texture !== 0 || p.sharpen > 0) {
+        const pad = 4;
+        const bx0 = Math.max(0, minX - pad);
+        const by0 = Math.max(0, minY - pad);
+        const bx1 = Math.min(w - 1, maxX + pad);
+        const by1 = Math.min(h - 1, maxY + pad);
+
+        const copyBuf = new Uint8ClampedArray(data);
+        const clarAmt = p.clarity / 100;
+        const texAmt = p.texture / 100;
+        const sharpAmt = p.sharpen / 100;
+
+        for (let y = by0; y <= by1; y++) {
+          for (let x = bx0; x <= bx1; x++) {
+            const idx = (y * w + x) * 4;
+            if (copyBuf[idx + 3] === 0) continue;
+
+            // 3x3 fine detail / smooth kernel
+            let sum3R = 0, sum3G = 0, sum3B = 0, cnt3 = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= h) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= w) continue;
+                const nIdx = (ny * w + nx) * 4;
+                if (copyBuf[nIdx + 3] > 0) {
+                  sum3R += copyBuf[nIdx];
+                  sum3G += copyBuf[nIdx + 1];
+                  sum3B += copyBuf[nIdx + 2];
+                  cnt3++;
+                }
+              }
+            }
+            const blur3R = cnt3 ? sum3R / cnt3 : copyBuf[idx];
+            const blur3G = cnt3 ? sum3G / cnt3 : copyBuf[idx + 1];
+            const blur3B = cnt3 ? sum3B / cnt3 : copyBuf[idx + 2];
+
+            // 5x5 mid-tone local contrast / glow kernel
+            let sum5R = 0, sum5G = 0, sum5B = 0, cnt5 = 0;
+            for (let dy = -2; dy <= 2; dy += 2) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= h) continue;
+              for (let dx = -2; dx <= 2; dx += 2) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= w) continue;
+                const nIdx = (ny * w + nx) * 4;
+                if (copyBuf[nIdx + 3] > 0) {
+                  sum5R += copyBuf[nIdx];
+                  sum5G += copyBuf[nIdx + 1];
+                  sum5B += copyBuf[nIdx + 2];
+                  cnt5++;
+                }
+              }
+            }
+            const blur5R = cnt5 ? sum5R / cnt5 : copyBuf[idx];
+            const blur5G = cnt5 ? sum5G / cnt5 : copyBuf[idx + 1];
+            const blur5B = cnt5 ? sum5B / cnt5 : copyBuf[idx + 2];
+
+            let r = copyBuf[idx];
+            let g = copyBuf[idx + 1];
+            let b = copyBuf[idx + 2];
+
+            // Texture: negative smooths fine pores/grain into soft glow; positive enhances fine texture
+            if (texAmt !== 0) {
+              const detailR = r - blur3R;
+              const detailG = g - blur3G;
+              const detailB = b - blur3B;
+              if (texAmt < 0) {
+                const smoothBlend = Math.min(0.75, -texAmt * 0.75);
+                r = r * (1 - smoothBlend) + blur3R * smoothBlend;
+                g = g * (1 - smoothBlend) + blur3G * smoothBlend;
+                b = b * (1 - smoothBlend) + blur3B * smoothBlend;
+              } else {
+                r += detailR * texAmt * 1.1;
+                g += detailG * texAmt * 1.1;
+                b += detailB * texAmt * 1.1;
+              }
+            }
+
+            // Clarity: midtone local contrast or soft luminous glow
+            if (clarAmt !== 0) {
+              const midR = r - blur5R;
+              const midG = g - blur5G;
+              const midB = b - blur5B;
+              if (clarAmt < 0) {
+                const glowBlend = Math.min(0.45, -clarAmt * 0.45);
+                r = r * (1 - glowBlend) + blur5R * glowBlend + (-clarAmt) * 6;
+                g = g * (1 - glowBlend) + blur5G * glowBlend + (-clarAmt) * 5;
+                b = b * (1 - glowBlend) + blur5B * glowBlend + (-clarAmt) * 4;
+              } else {
+                r += midR * clarAmt * 0.85;
+                g += midG * clarAmt * 0.85;
+                b += midB * clarAmt * 0.85;
+              }
+            }
+
+            // Sharpen: crisp edge definition
+            if (sharpAmt > 0) {
+              r += (r - blur3R) * sharpAmt * 1.15;
+              g += (g - blur3G) * sharpAmt * 1.15;
+              b += (b - blur3B) * sharpAmt * 1.15;
+            }
+
+            data[idx] = Math.max(0, Math.min(255, Math.round(r)));
+            data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+            data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+          }
+        }
+      }
+
+      oCtx.putImageData(imgData, 0, 0);
+      return out;
+    }
+
+    function scheduleRawRender() {
+      syncRawLabels();
+      if (rawRenderTimer) clearTimeout(rawRenderTimer);
+      rawRenderTimer = setTimeout(() => {
+        rawRenderTimer = null;
+        render();
+      }, 35);
+    }
+
+    rawToggleBtn.addEventListener("click", () => {
+      const isCollapsed = cameraRawBox.classList.toggle("collapsed");
+      rawArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    autoAdjustRawBtn.addEventListener("click", () => {
+      // গ্লো (soft highlights/clarity glow), ইনহ্যান্স (vibrance, shadows, contrast) ও স্মুথ কোয়ালিটি (texture smooth + sharpen)
+      setRawParams({
+        exposure: 8,
+        contrast: 14,
+        highlights: 12,
+        shadows: 20,
+        whites: 10,
+        blacks: -8,
+        clarity: -14,
+        texture: -26,
+        vibrance: 22,
+        saturation: 8,
+        sharpen: 24
+      }, true);
+      render();
+    });
+
+    resetRawBtn.addEventListener("click", () => {
+      setRawParams({
+        exposure: 0,
+        contrast: 0,
+        highlights: 0,
+        shadows: 0,
+        whites: 0,
+        blacks: 0,
+        clarity: 0,
+        texture: 0,
+        vibrance: 0,
+        saturation: 0,
+        sharpen: 0
+      }, false);
+      render();
+    });
+
+    Object.values(rawSliders).forEach((sl) => {
+      sl.addEventListener("input", () => {
+        autoAdjustRawBtn.classList.remove("active");
+        scheduleRawRender();
+      });
+    });
 
     toggleLogoScaleBtn.addEventListener("click", () => {
       const isHidden = logoScaleControlRow.classList.toggle("hidden-control");
@@ -1624,6 +2083,7 @@
       return layout;
     }
 
+    // হাইলাইট উপর-নিচ দুই দিক থেকে সামান্য বাড়ানো হয়, কিন্তু ই-কার/ঈ-কারের ওপরে উঠে না বা উ-কার/ঊ-কারের নিচে নামে না
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
@@ -1632,14 +2092,13 @@
       measureCtx.textBaseline = "top";
 
       const baseRef = measureCtx.measureText("কখগঘ");
-      const ikarRef = measureCtx.measureText("কি কী");
       const matraLineOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
-      const ikarTipOffset = Math.min(
-        matraLineOffset,
-        ikarRef.actualBoundingBoxAscent !== undefined ? ikarRef.actualBoundingBoxAscent : fontSize * 0.04
-      );
-      const topRatioOffset = (ikarTipOffset + matraLineOffset) * 0.5;
-      const fixedLineDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
+      const baseDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
+
+      const microPad = Math.max(1, Math.round(fontSize * 0.025));
+      const bgTop = Math.round(lineTopBase(0, textBoxTop, lineHeight) + matraLineOffset - microPad);
+      const bgBottom = Math.round(lineTopBase(0, textBoxTop, lineHeight) + baseDescent + microPad);
+      const bandHeight = Math.max(2, bgBottom - bgTop);
 
       const segments = [];
 
@@ -1662,8 +2121,7 @@
         const x = textBoxLeft + prefixW;
         const lineTop = textBoxTop + i * lineHeight;
 
-        const bgTop = Math.round(lineTop + topRatioOffset);
-        const bgBottom = Math.round(lineTop + fixedLineDescent);
+        const segTop = Math.round(lineTop + matraLineOffset - microPad);
 
         segments.push({
           lineIndex: i,
@@ -1671,13 +2129,17 @@
           x,
           yTop: lineTop,
           bgLeft: Math.floor(x),
-          bgTop,
+          bgTop: segTop,
           bgWidth: Math.ceil(segW),
-          bgHeight: Math.max(2, bgBottom - bgTop)
+          bgHeight: bandHeight
         });
       }
 
       return segments;
+    }
+
+    function lineTopBase(i, textBoxTop, lineHeight) {
+      return textBoxTop + i * lineHeight;
     }
 
     function hideHighlightPopover() {
@@ -1744,26 +2206,7 @@
       render();
     }
 
-    function handleTextareaSelectionEnd(e) {
-      const start = textInput.selectionStart;
-      const end = textInput.selectionEnd;
-      if (typeof start === "number" && typeof end === "number" && end > start) {
-        pendingSelection = { start, end };
-        targetHighlightIdToRemove = null;
-        const rect = textInput.getBoundingClientRect();
-        const px = e && e.clientX ? e.clientX : rect.left + rect.width / 2;
-        const py = e && e.clientY ? e.clientY : rect.top + 12;
-        showHighlightPopoverAtClientPos(px, py, { canAdd: true, canRemove: false });
-      }
-    }
-
-    textInput.addEventListener("mouseup", handleTextareaSelectionEnd);
-    textInput.addEventListener("keyup", (e) => {
-      if (e.shiftKey || ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
-        handleTextareaSelectionEnd(null);
-      }
-    });
-
+    // টেক্সট বক্সে সিলেক্ট করলে কোনো পপআপ আসবে না; শুধু ক্যানভাসে সিলেক্ট করলে আসবে
     clearAllHighlightsBtn.addEventListener("click", () => {
       highlightRanges = [];
       clearActiveCanvasSelection();
@@ -1794,17 +2237,16 @@
       render();
     });
 
+    // ক্যানভাসের বাইরে বা প্যানেলে ক্লিক করলে সাবজেক্ট সিলেকশন ও হাইলাইট পপআপ ক্লিয়ার হবে
     document.addEventListener("mousedown", (e) => {
-      if (
-        !highlightPopover.contains(e.target) &&
-        e.target !== textInput &&
-        e.target !== canvas
-      ) {
-        const hadSelection = Boolean(activeCanvasSelection);
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        if (hadSelection) render();
-      }
+      if (highlightPopover.contains(e.target)) return;
+      if (e.target === canvas) return;
+
+      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected;
+      subjectSelected = false;
+      clearActiveCanvasSelection();
+      hideHighlightPopover();
+      if (hadSelection) render();
     });
 
     function getCharIndexAtCanvasPoint(pos, layout) {
@@ -1967,6 +2409,7 @@
       };
     }
 
+    // সাবজেক্ট ইমেজ ডিফল্টভাবে বাম দিকে (left margin) সেট করা
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
@@ -1988,7 +2431,7 @@
 
       if (maxX < minX || maxY < minY) {
         subjectScale = 1;
-        subjectPos = { x: 0, y: 0 };
+        subjectPos = { x: left, y: 0 };
         return;
       }
 
@@ -2155,7 +2598,7 @@
     function isNearStartPoint(pos) {
       if (lassoPoints.length < 3) return false;
       const dist = Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y);
-      return dist <= 16;
+      return dist <= 18;
     }
 
     function applyLassoPolygon() {
@@ -2221,9 +2664,12 @@
       const subDownFont = subDownFontSelect.value;
       const footerFont = bottomFontSelect.value;
 
-      // ১. সাবজেক্ট ইমেজ (লোগো ইমেজের নিচে)
+      // ১. সাবজেক্ট ইমেজ + Camera Raw Filter (লোগো ইমেজের নিচে)
       currentSubjectRect = null;
       if (hasImage) {
+        const rawParams = getRawParams();
+        const subjectToDraw = applyCameraRawFiltersToCanvas(bakedSubjectCanvas, rawParams);
+
         const drawW = CANVAS_W * subjectScale;
         const drawH = CANVAS_H * subjectScale;
         const dx = subjectPos.x;
@@ -2231,7 +2677,7 @@
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(bakedSubjectCanvas, dx, dy, drawW, drawH);
+        ctx.drawImage(subjectToDraw, dx, dy, drawW, drawH);
         ctx.restore();
 
         currentSubjectRect = computeSubjectVisualBounds();
@@ -2266,8 +2712,9 @@
         ctx.restore();
       }
 
-      // বাংলা কোটেশন মার্ক ( “ )
+      // বাংলা কোটেশন মার্ক ( “ ) — উপরের মার্জিন থেকে এক স্পেসের মতো উপরে উঠে থাকে
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
+      const quoteLiftSpace = Math.max(10, Math.round(quoteSize * 0.14));
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
@@ -2276,7 +2723,7 @@
       const qMetrics = ctx.measureText(BANGLA_QUOTE);
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
       const qDescent = qMetrics.actualBoundingBoxDescent || 0;
-      ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent);
+      ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent - quoteLiftSpace);
       ctx.restore();
 
       // Main Text (TXT)
@@ -2430,7 +2877,7 @@
         ctx.restore();
       }
 
-      // বর্ডার ইমেজ (PNG): ক্যানভাসের নিজস্ব সাইজ (1000x1080) অনুযায়ী ফুটারের নিচে বসে
+      // বর্ডার ইমেজ (PNG)
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -2438,11 +2885,10 @@
         ctx.restore();
       }
 
-      // বর্ডার ইমেজের উপরে: ডাউন মার্জিনের নিচে ও ক্যানভাস বর্ডারের উপরে "তথ্য সূত্রঃ ..." এবং ডান মার্জিনের বাম পাশে অটোমেটিক তারিখ
+      // বর্ডার ইমেজের উপরে: "তথ্য সূত্রঃ ..." এবং ডান পাশে অটোমেটিক তারিখ
       const bottomLineY = CANVAS_H - bottom;
       const footerTopY = bottomLineY + 8;
 
-      // অটোমেটিক তারিখ (ডান মার্জিনের বাম পাশ ধরে)
       const autoDateStr = getFormattedBanglaTodayDate();
       const autoDateSize = parseInt(autoDateSizeSlider.value, 10) || 22;
       const dateWidth = measureTextWithCommaFont(autoDateStr, autoDateSize, footerFont);
@@ -2455,7 +2901,6 @@
       drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, autoDateSize, footerFont, "top");
       ctx.restore();
 
-      // বটম টেক্সট: সামনে সবসময় "তথ্য সূত্রঃ " থাকবে এবং এরপর বক্সের লেখা থাকবে
       const rawBottomText = bottomTextInput.value.trim();
       const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : SOURCE_PREFIX;
       const bottomTextSize = parseInt(bottomTextSizeSlider.value, 10) || 22;
@@ -2582,6 +3027,11 @@
       autoDateSizeBadge.textContent = autoDateSizeSlider.value + " px";
     }
 
+    function setRawControlsEnabled(enabled) {
+      autoAdjustRawBtn.disabled = !enabled;
+      resetRawBtn.disabled = !enabled;
+    }
+
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
       hasAiMask = false;
       subjectSelected = false;
@@ -2591,6 +3041,7 @@
       lassoMousePos = null;
       toggleLassoBtn.disabled = true;
       lassoActionMode.disabled = true;
+      setRawControlsEnabled(false);
 
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -2611,6 +3062,7 @@
 
         hasImage = true;
         rebuildBakedSubject();
+        placeSubjectBottomLeftInitial();
         render();
 
         try {
@@ -2650,6 +3102,7 @@
         } finally {
           toggleLassoBtn.disabled = false;
           lassoActionMode.disabled = false;
+          setRawControlsEnabled(true);
           if (revokeAfter) {
             URL.revokeObjectURL(imgUrl);
           }
@@ -2659,6 +3112,7 @@
       img.onerror = () => {
         toggleLassoBtn.disabled = false;
         lassoActionMode.disabled = false;
+        setRawControlsEnabled(hasImage);
         if (revokeAfter) {
           URL.revokeObjectURL(imgUrl);
         }
@@ -3170,10 +3624,7 @@
 
     canvas.addEventListener("dblclick", () => {
       if (!hasImage || !lassoActive || lassoPoints.length < 3) return;
-      lassoPoints.pop();
-      if (lassoPoints.length >= 3) {
-        applyLassoPolygon();
-      }
+      applyLassoPolygon();
     });
 
     window.addEventListener(
@@ -3280,6 +3731,7 @@
     loadSavedBorderPng();
     loadSavedLogo();
     syncMarginLabels();
+    syncRawLabels();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
