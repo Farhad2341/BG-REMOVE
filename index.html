@@ -81,6 +81,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
     .box-header {
       display: flex;
@@ -536,13 +537,17 @@
     <div class="box" id="subjectBgColorBox">
       <div class="box-title">
         <span>subject bg Color</span>
+        <label class="chk-row" title="Enable Texture on Image">
+          <input type="checkbox" id="bacfontTextureEnableChk" checked />
+          <span>TEX</span>
+        </label>
         <label class="chk-row" title="Enable Multiply Color Layer">
           <input type="checkbox" id="bacfontColorEnableChk" checked />
           <span>ON</span>
         </label>
       </div>
       <div class="row">
-        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span><span id="bacfontColorHex">#ffaa00</span></label>
+        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
         <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
       </div>
     </div>
@@ -668,9 +673,9 @@
     const cropBacfontBtn = document.getElementById("cropBacfontBtn");
     const applyCropBacfontBtn = document.getElementById("applyCropBacfontBtn");
 
+    const bacfontTextureEnableChk = document.getElementById("bacfontTextureEnableChk");
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
-    const bacfontColorHex = document.getElementById("bacfontColorHex");
 
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
 
@@ -718,7 +723,7 @@
     let bacfontCropMode = false;
     let bacfontCropDragging = false;
     let bacfontCropStart = null;
-    let bacfontCropRect = null; // { x, y, w, h } in canvas coords
+    let bacfontCropRect = null;
 
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
@@ -731,11 +736,14 @@
     });
 
     bacfontMultiplyColorInput.addEventListener("input", () => {
-      bacfontColorHex.textContent = bacfontMultiplyColorInput.value.toLowerCase();
       render();
     });
 
     bacfontColorEnableChk.addEventListener("change", () => {
+      render();
+    });
+
+    bacfontTextureEnableChk.addEventListener("change", () => {
       render();
     });
 
@@ -951,7 +959,6 @@
     // শুধু subject bg ইমেজের ওপর কড়া ক্যানভাস টেক্সচার
     const strongSubjectBgTexture = createSoftPhotoshopCanvasTexturePattern(2.6, "#dfdfdf");
 
-    // অফস্ক্রিন কম্পোজিট ক্যানভাস (শুধু subject bg ইমেজের ওপর কালার ও টেক্সচার প্রযোজ্য করতে)
     const bacfontCompositeCanvas = document.createElement("canvas");
     bacfontCompositeCanvas.width = CANVAS_W;
     bacfontCompositeCanvas.height = CANVAS_H;
@@ -1903,13 +1910,12 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // অফস্ক্রিন ক্যানভাসে শুধু subject bg ইমেজের ওপর multiply কালার + কড়া টেক্সচার বসানো হচ্ছে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
 
-        // শুধু ইমেজের আলফা অঞ্চলের ভেতরে কালার ও টেক্সচার সীমাবদ্ধ রাখি
+        // শুধু ইমেজের আলফা অঞ্চলের ভেতরে কালার এবং (টিক দেওয়া থাকলে) টেক্সচার প্রযোজ্য
         bacfontCompositeCtx.globalCompositeOperation = "source-atop";
         if (bacfontColorEnableChk.checked) {
           bacfontCompositeCtx.save();
@@ -1918,7 +1924,7 @@
           bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontCompositeCtx.restore();
         }
-        if (strongSubjectBgTexture) {
+        if (bacfontTextureEnableChk.checked && strongSubjectBgTexture) {
           bacfontCompositeCtx.save();
           bacfontCompositeCtx.globalCompositeOperation = "multiply";
           bacfontCompositeCtx.fillStyle = strongSubjectBgTexture;
@@ -2122,7 +2128,6 @@
         ctx.restore();
       }
 
-      // ক্রোপ ওভারলে
       if (bacfontCropMode && bacfontCropRect) {
         const r = bacfontCropRect;
         ctx.save();
@@ -2258,7 +2263,6 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
-      bacfontColorHex.textContent = bacfontMultiplyColorInput.value.toLowerCase();
     }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
