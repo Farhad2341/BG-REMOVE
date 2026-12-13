@@ -479,11 +479,8 @@
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
       </div>
       <div class="group" id="subjectDropGroup">
-        <input type="file" id="imgInput" accept="image/*" />
-      </div>
-      <div class="row">
-        <button type="button" class="btn-tool" id="pickSyncSubjectBtn">Pick & Sync File</button>
-        <button type="button" class="btn-tool" id="syncNowSubjectBtn" disabled>Sync Now</button>
+        <input type="file" id="imgInput" accept="image/*" style="display: none;" />
+        <button type="button" class="btn-tool" id="chooseSubjectBtn">Choose File</button>
       </div>
     </div>
 
@@ -496,7 +493,8 @@
       </div>
       <div class="box-body">
         <div class="group">
-          <input type="file" id="bacfontInput" accept="image/*" />
+          <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
+          <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File</button>
         </div>
       </div>
     </div>
@@ -609,9 +607,10 @@
     const bacfontToggleBtn = document.getElementById("bacfontToggleBtn");
     const bacfontArrow = document.getElementById("bacfontArrow");
     const bacfontInput = document.getElementById("bacfontInput");
+    const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
 
-    const pickSyncSubjectBtn = document.getElementById("pickSyncSubjectBtn");
-    const syncNowSubjectBtn = document.getElementById("syncNowSubjectBtn");
+    const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
+    const imgInput = document.getElementById("imgInput");
 
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
@@ -632,7 +631,6 @@
     const subLine2Val = document.getElementById("subLine2Val");
 
     const bottomTextInput = document.getElementById("bottomTextInput");
-    const imgInput = document.getElementById("imgInput");
 
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
@@ -645,8 +643,12 @@
     let draggingQuote = false;
     let quoteDragOffset = { x: 0, y: 0 };
 
+    // Subject Image ও subject bg উভয়ের জন্য ফাইল হ্যান্ডেল ও লাস্ট মডিফাইড টাইমস্ট্যাম্প
     let subjectFileHandle = null;
     let lastSubjectFileModified = 0;
+
+    let bacfontFileHandle = null;
+    let lastBacfontFileModified = 0;
 
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
@@ -823,7 +825,7 @@
     let resizingSubjectTop = false;
     let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
-    // subject bg ক্যানভাস ও স্টেট (Subject Image-এর মতোই)
+    // subject bg ক্যানভাস ও স্টেট
     const bacfontCanvas = document.createElement("canvas");
     bacfontCanvas.width = CANVAS_W;
     bacfontCanvas.height = CANVAS_H;
@@ -1574,7 +1576,6 @@
       subjectPos = { x: left - minX, y: CANVAS_H - (maxY + 1) };
     }
 
-    // subject bg এর জন্য Subject Image-এর মতো হেল্পার ফাংশনসমূহ
     function getBacfontTopHandleRect() {
       if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null;
       const handleSize = 22;
@@ -2064,9 +2065,6 @@
     }
 
     const supportsFilePicker = typeof window.showOpenFilePicker === "function";
-    if (!supportsFilePicker) {
-      pickSyncSubjectBtn.title = "এই ব্রাউজারে File System Access API সাপোর্ট নেই; উপরের Subject Image ইনপুট ব্যবহার করুন।";
-    }
 
     async function syncSubjectFromHandle(forceReload = false) {
       if (!subjectFileHandle) return;
@@ -2078,11 +2076,25 @@
           await loadSubjectImageFromUrl(url, true);
         }
       } catch (err) {
-        console.warn("ফাইল সিঙ্ক করা যায়নি:", err);
+        console.warn("Subject ফাইল সিঙ্ক করা যায়নি:", err);
       }
     }
 
-    pickSyncSubjectBtn.addEventListener("click", async () => {
+    async function syncBacfontFromHandle(forceReload = false) {
+      if (!bacfontFileHandle) return;
+      try {
+        const file = await bacfontFileHandle.getFile();
+        if (forceReload || file.lastModified !== lastBacfontFileModified) {
+          lastBacfontFileModified = file.lastModified;
+          const url = URL.createObjectURL(file);
+          await loadBacfontImageFromUrl(url, true);
+        }
+      } catch (err) {
+        console.warn("subject bg ফাইল সিঙ্ক করা যায়নি:", err);
+      }
+    }
+
+    chooseSubjectBtn.addEventListener("click", async () => {
       if (!supportsFilePicker) {
         imgInput.click();
         return;
@@ -2101,7 +2113,6 @@
         subjectFileHandle = handle;
         const file = await subjectFileHandle.getFile();
         lastSubjectFileModified = file.lastModified;
-        syncNowSubjectBtn.disabled = false;
 
         const url = URL.createObjectURL(file);
         await loadSubjectImageFromUrl(url, true);
@@ -2112,15 +2123,44 @@
       }
     });
 
-    syncNowSubjectBtn.addEventListener("click", async () => {
-      await syncSubjectFromHandle(true);
+    chooseBacfontBtn.addEventListener("click", async () => {
+      if (!supportsFilePicker) {
+        bacfontInput.click();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [
+            {
+              description: "Images",
+              accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] }
+            }
+          ],
+          multiple: false
+        });
+        if (!handle) return;
+        bacfontFileHandle = handle;
+        const file = await bacfontFileHandle.getFile();
+        lastBacfontFileModified = file.lastModified;
+
+        const url = URL.createObjectURL(file);
+        await loadBacfontImageFromUrl(url, true);
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          console.error(err);
+        }
+      }
     });
 
     window.addEventListener("focus", () => {
       if (subjectFileHandle) syncSubjectFromHandle(false);
+      if (bacfontFileHandle) syncBacfontFromHandle(false);
     });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && subjectFileHandle) syncSubjectFromHandle(false);
+      if (!document.hidden) {
+        if (subjectFileHandle) syncSubjectFromHandle(false);
+        if (bacfontFileHandle) syncBacfontFromHandle(false);
+      }
     });
 
     async function handleDroppedImageData(dataTransfer) {
@@ -2238,8 +2278,17 @@
     bacfontInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      bacfontFileHandle = null;
       const imgUrl = URL.createObjectURL(file);
       await loadBacfontImageFromUrl(imgUrl, true);
+    });
+
+    imgInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      subjectFileHandle = null;
+      const imgUrl = URL.createObjectURL(file);
+      await loadSubjectImageFromUrl(imgUrl, true);
     });
 
     showMarginsChk.addEventListener("change", render);
@@ -2571,15 +2620,6 @@
         canvas.style.cursor = "default";
       }
     }, true);
-
-    imgInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      subjectFileHandle = null;
-      syncNowSubjectBtn.disabled = true;
-      const imgUrl = URL.createObjectURL(file);
-      await loadSubjectImageFromUrl(imgUrl, true);
-    });
 
     loadSavedMargins();
     loadSavedQuoteOffsets();
