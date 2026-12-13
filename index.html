@@ -376,7 +376,7 @@
           <span id="marginArrow">▸</span>
         </div>
         <label class="chk-row" title="Lock Top, Bottom, Left, Right Margins (Middle Line stays movable)">
-          <input type="checkbox" id="lockMarginsChk" />
+          <input type="checkbox" id="lockMarginsChk" checked />
           <span>LOCK</span>
         </label>
         <label class="chk-row" title="Toggle Margin Lines">
@@ -529,7 +529,7 @@
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল: হাইডযোগ্য BG ও Logo বক্স, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
+  <!-- ডান প্যানেল: হাইডযোগ্য BG, Border Image (PNG), Logo বক্স, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
   <div class="panel right">
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
@@ -542,6 +542,21 @@
         <div class="group">
           <label for="bgInput">Select Background</label>
           <input type="file" id="bgInput" accept="image/*" />
+        </div>
+      </div>
+    </div>
+
+    <div class="box collapsed" id="borderBox">
+      <div class="box-header">
+        <div class="box-toggle" id="borderToggleBtn">
+          <span>Border Image (PNG)</span>
+          <span id="borderArrow">▸</span>
+        </div>
+      </div>
+      <div class="box-body">
+        <div class="group">
+          <label for="borderInput">Upload PNG Border</label>
+          <input type="file" id="borderInput" accept="image/png,.png" />
         </div>
       </div>
     </div>
@@ -613,6 +628,7 @@
     const COMMA_FONT = '"Bensen"';
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
+    const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
     const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
 
@@ -721,11 +737,16 @@
     const bgToggleBtn = document.getElementById("bgToggleBtn");
     const bgArrow = document.getElementById("bgArrow");
 
+    const borderBox = document.getElementById("borderBox");
+    const borderToggleBtn = document.getElementById("borderToggleBtn");
+    const borderArrow = document.getElementById("borderArrow");
+
     const logoBox = document.getElementById("logoBox");
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
 
     const bgInput = document.getElementById("bgInput");
+    const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
     const toggleLogoScaleBtn = document.getElementById("toggleLogoScaleBtn");
     const logoScaleControlRow = document.getElementById("logoScaleControlRow");
@@ -885,6 +906,8 @@
 
     let bgImg = createDefaultWhiteBg();
     bgImg.onload = () => render();
+
+    let borderPngImg = null;
 
     let logo2Img = null;
     let logoTrimmedCanvas = null;
@@ -1107,6 +1130,35 @@
       }
     }
 
+    function saveBorderPngAsDefault(sourceImg) {
+      try {
+        const c = document.createElement("canvas");
+        c.width = CANVAS_W;
+        c.height = CANVAS_H;
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = true;
+        g.drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
+        localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png"));
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
+
+    function loadSavedBorderPng() {
+      try {
+        const savedDataUrl = localStorage.getItem(BORDER_STORAGE_KEY);
+        if (!savedDataUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          borderPngImg = img;
+          render();
+        };
+        img.src = savedDataUrl;
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
     function applyMarginValuesToSliders(m) {
       mTopSlider.value = m.top;
       mBottomSlider.value = m.bottom;
@@ -1174,6 +1226,11 @@
     bgToggleBtn.addEventListener("click", () => {
       const isCollapsed = bgBox.classList.toggle("collapsed");
       bgArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    borderToggleBtn.addEventListener("click", () => {
+      const isCollapsed = borderBox.classList.toggle("collapsed");
+      borderArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
     logoToggleBtn.addEventListener("click", () => {
@@ -1773,7 +1830,6 @@
       };
     }
 
-    // ব্যাকগ্রুন্ড রিমুভের পর সাবজেক্ট বাম নিচের দিকে নিজস্ব মাপে বসে (লেখার সাথে অটো স্কেল হয় না)
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
@@ -2256,6 +2312,14 @@
         ctx.restore();
       }
 
+      // বর্ডার ইমেজ (PNG): ক্যানভাসের নিজস্ব সাইজ (1000x1080) অনুযায়ী সবার উপরে বসে
+      if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
+        ctx.restore();
+      }
+
       if (lassoActive && lassoPoints.length > 0) {
         ctx.save();
         ctx.strokeStyle = "#00ffcc";
@@ -2340,7 +2404,6 @@
       logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
     }
 
-    // সাবজেক্ট ইমেজ লোড ও ব্যাকগ্রুন্ড রিমুভ করার একক ফাংশন (ফাইল, Blob URL বা ড্রপ করা ইমেজ)
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
       hasAiMask = false;
       subjectSelected = false;
@@ -2429,7 +2492,6 @@
     async function handleDroppedImageData(dataTransfer) {
       if (!dataTransfer) return;
 
-      // ১. লোকাল ফাইল ড্রপ হলে
       if (dataTransfer.files && dataTransfer.files.length > 0) {
         const file = Array.from(dataTransfer.files).find((f) => f.type.startsWith("image/"));
         if (file) {
@@ -2439,7 +2501,6 @@
         }
       }
 
-      // ২. ওয়েবপেজ/ব্রাউজার থেকে ড্র্যাগ করা ইমেজ URL বা HTML হলে
       const uriList = dataTransfer.getData("text/uri-list") || dataTransfer.getData("text/plain") || "";
       const htmlData = dataTransfer.getData("text/html") || "";
       let candidateUrl = "";
@@ -2478,13 +2539,12 @@
           }
         }
       } catch (e) {
-        // CORS বা নেটওয়ার্ক সীমাবদ্ধতা থাকলে সরাসরি URL দিয়ে চেষ্টা
+        // ignore network/cors fallback
       }
 
       await loadSubjectImageFromUrl(candidateUrl, false);
     }
 
-    // সাবজেক্ট ড্রপ জোন (SUB ইনপুট বক্স ও ক্যানভাস এরিয়া)
     [subjectDropGroup, previewArea].forEach((zone) => {
       zone.addEventListener("dragover", (e) => {
         e.preventDefault();
@@ -2523,6 +2583,20 @@
       img.onload = () => {
         bgImg = img;
         saveBgAsDefault(img);
+        URL.revokeObjectURL(url);
+        render();
+      };
+      img.src = url;
+    });
+
+    borderInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        borderPngImg = img;
+        saveBorderPngAsDefault(img);
         URL.revokeObjectURL(url);
         render();
       };
@@ -2603,7 +2677,6 @@
       });
     });
 
-    // Alt + Wheel দিয়ে ক্যানভাস জুম
     previewArea.addEventListener(
       "wheel",
       (e) => {
@@ -2616,7 +2689,6 @@
       { passive: false }
     );
 
-    // Alt + Mouse Down বা Space + Mouse Down দিয়ে ক্যানভাস প্যান (হাত দিয়ে সরানো)
     previewArea.addEventListener("mousedown", (e) => {
       if (!e.altKey && !spaceHandHeld) return;
       e.preventDefault();
@@ -2994,6 +3066,7 @@
 
     loadSavedMargins();
     loadSavedBg();
+    loadSavedBorderPng();
     loadSavedLogo();
     syncMarginLabels();
     applyStageTransform();
