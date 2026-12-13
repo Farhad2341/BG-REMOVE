@@ -232,14 +232,6 @@
     .btn-download:hover {
       background: #388e3c;
     }
-    .btn-fb {
-      background: #1877f2;
-      border: 1px solid #4293f5;
-      color: #ffffff;
-    }
-    .btn-fb:hover {
-      background: #166fe5;
-    }
     .backup-status {
       font-size: 11px;
       color: #81c784;
@@ -515,11 +507,10 @@
       </div>
     </div>
 
-    <!-- subject bg-এর নিচে Download ও FB Post অপশন -->
+    <!-- subject bg-এর নিচে মার্জিন ছাড়া Download অপশন -->
     <div class="box" id="publishBox">
       <div class="row">
         <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
-        <button type="button" class="btn-fb" id="fbPagePostBtn" title="ছবি ডাউনলোড করে ফেসবুক পেজ খুলবে">FB Post</button>
       </div>
     </div>
   </div>
@@ -533,9 +524,6 @@
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
     const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
-
-    // প্রয়োজনে আপনার নির্দিষ্ট ফেসবুক পেজের লিংক এখানে দিন
-    const FB_PAGE_URL = "https://www.facebook.com/";
 
     // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
@@ -638,7 +626,6 @@
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
 
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
-    const fbPagePostBtn = document.getElementById("fbPagePostBtn");
 
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
     const imgInput = document.getElementById("imgInput");
@@ -2057,11 +2044,6 @@
 
     downloadNoMarginBtn.addEventListener("click", () => {
       exportCleanPngWithoutMargins();
-    });
-
-    fbPagePostBtn.addEventListener("click", () => {
-      exportCleanPngWithoutMargins();
-      window.open(FB_PAGE_URL, "_blank", "noopener,noreferrer");
     });
 
     function updateCanvasCursorAt(pos, modPressed = false) {
