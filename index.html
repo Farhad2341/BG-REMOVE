@@ -566,13 +566,17 @@
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
+    const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
+    const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
 
     const ALL_BACKUP_KEYS = [
       MARGIN_STORAGE_KEY,
       QUOTE_OFFSET_STORAGE_KEY,
       BG_STORAGE_KEY,
       BORDER_STORAGE_KEY,
-      LOGO_STORAGE_KEY
+      LOGO_STORAGE_KEY,
+      SUB_BG_COLOR_STORAGE_KEY,
+      SUB_BG_COLOR_ENABLED_STORAGE_KEY
     ];
 
     const CANVAS_TEX_SCALING = 92;
@@ -698,6 +702,26 @@
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
 
+    function saveSubBgColorSettings() {
+      try {
+        localStorage.setItem(SUB_BG_COLOR_STORAGE_KEY, bacfontMultiplyColorInput.value || "#ffaa00");
+        localStorage.setItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY, bacfontColorEnableChk.checked ? "1" : "0");
+      } catch (e) {}
+    }
+
+    function loadSavedSubBgColorSettings() {
+      try {
+        const savedColor = localStorage.getItem(SUB_BG_COLOR_STORAGE_KEY);
+        if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) {
+          bacfontMultiplyColorInput.value = savedColor;
+        }
+        const savedEnabled = localStorage.getItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY);
+        if (savedEnabled !== null) {
+          bacfontColorEnableChk.checked = savedEnabled === "1" || savedEnabled === "true";
+        }
+      } catch (e) {}
+    }
+
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
       backupArrow.textContent = isCollapsed ? "▸" : "▾";
@@ -709,10 +733,17 @@
     });
 
     bacfontMultiplyColorInput.addEventListener("input", () => {
+      saveSubBgColorSettings();
+      render();
+    });
+
+    bacfontMultiplyColorInput.addEventListener("change", () => {
+      saveSubBgColorSettings();
       render();
     });
 
     bacfontColorEnableChk.addEventListener("change", () => {
+      saveSubBgColorSettings();
       render();
     });
 
@@ -792,6 +823,7 @@
           loadSavedBg();
           loadSavedBorderPng();
           loadSavedLogo();
+          loadSavedSubBgColorSettings();
           syncLabels();
           invalidateMainLayoutCache();
           render();
@@ -1859,12 +1891,12 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // ১. বেস subject bg ইমেজ (কোনো সীমাবদ্ধতা ছাড়া ওপরে যেতে পারবে)
+        // ১. বেস subject bg ইমেজ: ওপরের মার্জিনের দিকে যত ইচ্ছা যেতে পারবে,
+        // কিন্তু Sub Text ব্যাকগ্রাউন্ডের ওপরে যেটুকু যাবে তা দেখা যাবে না (নিচের অংশ দেখা যাবে)
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
-        // সাব টেক্সটের ব্যাকগ্রাউন্ডের ওপর যতটুকু যাবে তা দেখা যাবে না
         if (subBgBox && subBgBox.w > 0 && subBgBox.h > 0) {
           bacfontCompositeCtx.globalCompositeOperation = "destination-out";
           bacfontCompositeCtx.fillStyle = "#000000";
@@ -2818,6 +2850,7 @@
     loadSavedBg();
     loadSavedBorderPng();
     loadSavedLogo();
+    loadSavedSubBgColorSettings();
     syncLabels();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
