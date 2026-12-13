@@ -410,8 +410,8 @@
     <div class="box">
       <div class="box-title">Bottom Footer</div>
       <div class="group">
-        <label for="bottomTextInput">তথ্য সূত্রঃ</label>
-        <textarea id="bottomTextInput" class="bottom-txt" placeholder="তথ্য সূত্রের নাম লিখুন..."></textarea>
+        <label for="bottomTextInput">তথ্যসূত্রঃ</label>
+        <textarea id="bottomTextInput" class="bottom-txt" placeholder="তথ্যসূত্রের নাম লিখুন..."></textarea>
       </div>
     </div>
   </div>
@@ -507,7 +507,7 @@
     const SUB_MID_GAP = 14;
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
-    const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
+    const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
 
     // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
@@ -1866,9 +1866,15 @@
           const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
           const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
 
+          // Sub Text নিচের ব্যাকগ্রাউন্ড Multiply মোডে
           ctx.save();
+          ctx.globalCompositeOperation = "multiply";
           ctx.fillStyle = "#8b0000";
           ctx.fillRect(subStartX, subStartY, bgW, bgH);
+          ctx.restore();
+
+          // Sub Text লেখা স্বাভাবিক মোডে ওপরে
+          ctx.save();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "left";
           for (const entry of lineEntries) {
