@@ -45,8 +45,8 @@
       overflow: hidden;
     }
     .panel {
-      width: 296px;
-      min-width: 296px;
+      width: 290px;
+      min-width: 290px;
       background: #1e1e2d;
       padding: 12px;
       display: flex;
@@ -78,6 +78,9 @@
       text-transform: uppercase;
       border-bottom: 1px solid #26263a;
       padding-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .box-header {
       display: flex;
@@ -111,7 +114,8 @@
     .box.collapsed .box-body {
       display: none;
     }
-    .box.collapsed .box-header {
+    .box.collapsed .box-header,
+    .box.collapsed .box-title {
       border-bottom: none;
       padding-bottom: 0;
     }
@@ -184,7 +188,7 @@
       padding: 4px 6px;
     }
     textarea {
-      min-height: 76px;
+      min-height: 82px;
       padding: 8px;
       resize: vertical;
       font-family: inherit;
@@ -252,13 +256,6 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-default {
-      background: #2e7d32;
-      color: #fff;
-    }
-    .btn-default.saved {
-      background: #4caf50;
-    }
     .btn-reset {
       flex: 0 0 auto;
       background: #2b2b40;
@@ -297,15 +294,6 @@
     .btn-tool.active {
       background: #2196f3;
       border-color: #2196f3;
-    }
-    .btn-auto-raw {
-      background: linear-gradient(135deg, #00897b, #26a69a);
-      border: 1px solid #4db6ac;
-      color: #ffffff;
-    }
-    .btn-auto-raw.active {
-      background: linear-gradient(135deg, #00695c, #00bfa5);
-      box-shadow: 0 0 10px rgba(0, 191, 165, 0.35);
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -406,56 +394,20 @@
 
   <!-- বাম প্যানেল -->
   <div class="panel left">
-    <div class="box">
-      <div class="box-title">Backup & Sync (JSON)</div>
-      <div class="row">
-        <button type="button" class="btn-export" id="exportJsonBtn" title="সব সেটিংস, লোগো, বর্ডার ও ব্যাকগ্রাউন্ড JSON ফাইলে সেভ করুন">Export JSON</button>
-        <button type="button" class="btn-import" id="importJsonBtn" title="আগের সেভ করা JSON ফাইল লোড করুন">Import JSON</button>
-        <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" />
-      </div>
-      <div class="backup-status" id="backupStatusMsg"></div>
-    </div>
-
-    <div class="box collapsed" id="marginBox">
-      <div class="box-header">
-        <div class="box-toggle" id="marginToggleBtn">
-          <span>Margins & Guides</span>
-          <span id="marginArrow">▸</span>
-        </div>
-        <label class="chk-row" title="Lock Top, Bottom, Left, Right Margins (Middle Line stays movable)">
-          <input type="checkbox" id="lockMarginsChk" checked />
-          <span>LOCK</span>
-        </label>
-        <label class="chk-row" title="Toggle Margin Lines">
-          <input type="checkbox" id="showMarginsChk" checked />
-          <span>MRG</span>
-        </label>
+    <div class="box collapsed" id="backupBox">
+      <div class="box-title">
+        <span class="box-toggle" id="backupToggleBtn">
+          <span>JSON</span>
+          <span id="backupArrow">▸</span>
+        </span>
       </div>
       <div class="box-body">
-        <div class="group">
-          <label><span>Top Margin</span><span id="mTopVal">120 px</span></label>
-          <input type="range" id="mTopSlider" min="0" max="400" value="120" />
-        </div>
-        <div class="group">
-          <label><span>Bottom Margin</span><span id="mBottomVal">80 px</span></label>
-          <input type="range" id="mBottomSlider" min="0" max="400" value="80" />
-        </div>
-        <div class="group">
-          <label><span>Left Margin</span><span id="mLeftVal">55 px</span></label>
-          <input type="range" id="mLeftSlider" min="0" max="350" value="55" />
-        </div>
-        <div class="group">
-          <label><span>Right Margin</span><span id="mRightVal">110 px</span></label>
-          <input type="range" id="mRightSlider" min="0" max="350" value="110" />
-        </div>
-        <div class="group">
-          <label><span>Middle Line Y</span><span id="midLineVal">420 px</span></label>
-          <input type="range" id="midLineSlider" min="80" max="980" value="420" />
-        </div>
         <div class="row">
-          <button type="button" class="btn-default" id="makeDefaultMarginBtn">Make Default</button>
-          <button type="button" class="btn-reset" id="resetDefaultMarginBtn" title="Reset to initial default">Reset</button>
+          <button type="button" class="btn-export" id="exportJsonBtn">Export</button>
+          <button type="button" class="btn-import" id="importJsonBtn">Import</button>
+          <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" />
         </div>
+        <div class="backup-status" id="backupStatusMsg"></div>
       </div>
     </div>
 
@@ -465,32 +417,19 @@
           <span>Quote Mark ( “ )</span>
           <span id="quoteArrow">▸</span>
         </div>
+        <label class="chk-row" title="Show Margin Lines">
+          <input type="checkbox" id="showMarginsChk" checked />
+          <span>MRG</span>
+        </label>
+        <label class="chk-row" title="Lock Outer Margins">
+          <input type="checkbox" id="lockMarginsChk" checked />
+          <span>LOCK</span>
+        </label>
       </div>
       <div class="box-body">
         <div class="group">
-          <label for="quoteFontSelect">Quote Font (Q-FNT)</label>
-          <select id="quoteFontSelect">
-            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-            <option value='"Kalpurush"'>Kalpurush</option>
-            <option value='"Shurjobold"'>Shurjobold</option>
-            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-            <option value='"Bensen"'>Bensen</option>
-            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-          </select>
-        </div>
-        <div class="group">
-          <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">280 px</span></label>
+          <label><span>Quote Size</span><span id="quoteVal">280 px</span></label>
           <input type="range" id="quoteSlider" min="16" max="520" value="280" />
-        </div>
-        <div class="group">
-          <label><span>Quote X (Left / Right)</span><span id="quoteOffsetXVal">0 px</span></label>
-          <input type="range" id="quoteOffsetXSlider" min="-250" max="250" value="0" />
-        </div>
-        <div class="group">
-          <label><span>Quote Y (Up / Down)</span><span id="quoteOffsetYVal">0 px</span></label>
-          <input type="range" id="quoteOffsetYSlider" min="-250" max="250" value="0" />
         </div>
       </div>
     </div>
@@ -499,63 +438,20 @@
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Main Text</span>
         <button type="button" class="btn-clear-hlt" id="clearAllHighlightsBtn" title="Clear all yellow highlights">Clear HLT</button>
-        <label class="chk-row" title="Double Layer (Stack Text Layer for Darker Look)">
+        <label class="chk-row" title="Double Layer">
           <input type="checkbox" id="doubleLayerChk" checked />
           <span>DBL</span>
         </label>
       </div>
       <div class="group">
-        <label for="textInput">Text Content</label>
         <textarea id="textInput" placeholder="এখানে লেখা দিন এবং ক্যানভাসে সিলেক্ট করে হাইলাইট করুন..."></textarea>
-      </div>
-      <div class="group">
-        <label for="fontSelect">Main Font (FNT)</label>
-        <select id="fontSelect">
-          <option value='"Kalpurush"'>Kalpurush</option>
-          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-          <option value='"Shurjobold"'>Shurjobold</option>
-          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-          <option value='"Bensen"'>Bensen</option>
-          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-        </select>
       </div>
     </div>
 
     <div class="box">
-      <div class="box-title">Sub Text (SUB-TXT)</div>
+      <div class="box-title">Sub Text</div>
       <div class="group">
-        <label for="subTextInput">Sub Text Content</label>
-        <textarea id="subTextInput" class="sub-txt"></textarea>
-      </div>
-      <div class="row">
-        <div class="col-half">
-          <label for="subFontSelect">Up Line Font</label>
-          <select id="subFontSelect">
-            <option value='"Shorif Jonota Unicode"' selected>Shorif Jonota Unicode</option>
-            <option value='"Kalpurush"'>Kalpurush</option>
-            <option value='"Shurjobold"'>Shurjobold</option>
-            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-            <option value='"Bensen"'>Bensen</option>
-            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-          </select>
-        </div>
-        <div class="col-half">
-          <label for="subDownFontSelect">Down Line Font</label>
-          <select id="subDownFontSelect">
-            <option value='"Kalpurush"'>Kalpurush</option>
-            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-            <option value='"Shurjobold"'>Shurjobold</option>
-            <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-            <option value='"Bensen"'>Bensen</option>
-            <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-            <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-            <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-          </select>
-        </div>
+        <textarea id="subTextInput" class="sub-txt" placeholder="সাব টেক্সট..."></textarea>
       </div>
       <div class="row">
         <div class="col-half">
@@ -570,43 +466,10 @@
     </div>
 
     <div class="box">
-      <div class="box-title">Bottom Footer & Auto Date</div>
+      <div class="box-title">Bottom Footer</div>
       <div class="group">
-        <label for="bottomTextInput">তথ্য সূত্রঃ (Bottom Text)</label>
+        <label for="bottomTextInput">তথ্য সূত্রঃ</label>
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="তথ্য সূত্রের নাম লিখুন..."></textarea>
-      </div>
-      <div class="group">
-        <label for="bottomFontSelect">Footer Font</label>
-        <select id="bottomFontSelect">
-          <option value='"Kalpurush"' selected>Kalpurush</option>
-          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
-          <option value='"Shurjobold"'>Shurjobold</option>
-          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
-          <option value='"Bensen"'>Bensen</option>
-          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
-          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
-          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
-        </select>
-      </div>
-      <div class="group">
-        <div class="label-row">
-          <span>Bottom Text Size (<span id="bottomTextSizeBadge">22 px</span>)</span>
-          <button type="button" class="btn-mini-toggle" id="toggleBottomTextSizeBtn">Show</button>
-        </div>
-        <div class="scale-control hidden-control" id="bottomTextSizeControlRow">
-          <input type="range" id="bottomTextSizeSlider" min="10" max="72" value="22" />
-          <span id="bottomTextSizeVal" style="font-size: 11px; min-width: 36px; text-align: right;">22 px</span>
-        </div>
-      </div>
-      <div class="group">
-        <div class="label-row">
-          <span>Auto Date Size (<span id="autoDateSizeBadge">22 px</span>)</span>
-          <button type="button" class="btn-mini-toggle" id="toggleAutoDateSizeBtn">Show</button>
-        </div>
-        <div class="scale-control hidden-control" id="autoDateSizeControlRow">
-          <input type="range" id="autoDateSizeSlider" min="10" max="72" value="22" />
-          <span id="autoDateSizeVal" style="font-size: 11px; min-width: 36px; text-align: right;">22 px</span>
-        </div>
       </div>
     </div>
   </div>
@@ -618,7 +481,7 @@
     </div>
   </div>
 
-  <!-- ক্যানভাসে সিলেক্ট করার পর হাইলাইট অপশন পপআপ -->
+  <!-- হাইলাইট অপশন পপআপ -->
   <div class="highlight-popover" id="highlightPopover">
     <button type="button" class="pop-btn-yes" id="confirmHighlightBtn">Highlight</button>
     <button type="button" class="pop-btn-remove" id="removeHighlightBtn" style="display: none;">Remove</button>
@@ -630,13 +493,12 @@
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
         <div class="box-toggle" id="bgToggleBtn">
-          <span>Background Image (BG)</span>
+          <span>Background (BG)</span>
           <span id="bgArrow">▸</span>
         </div>
       </div>
       <div class="box-body">
         <div class="group">
-          <label for="bgInput">Select Background</label>
           <input type="file" id="bgInput" accept="image/*" />
         </div>
       </div>
@@ -645,13 +507,12 @@
     <div class="box collapsed" id="borderBox">
       <div class="box-header">
         <div class="box-toggle" id="borderToggleBtn">
-          <span>Border Image (PNG)</span>
+          <span>Border (PNG)</span>
           <span id="borderArrow">▸</span>
         </div>
       </div>
       <div class="box-body">
         <div class="group">
-          <label for="borderInput">Upload PNG Border</label>
           <input type="file" id="borderInput" accept="image/png,.png" />
         </div>
       </div>
@@ -660,13 +521,12 @@
     <div class="box collapsed" id="logoBox">
       <div class="box-header">
         <div class="box-toggle" id="logoToggleBtn">
-          <span>Logo Image (LOGO 2)</span>
+          <span>Logo (LOGO 2)</span>
           <span id="logoArrow">▸</span>
         </div>
       </div>
       <div class="box-body">
         <div class="group">
-          <label for="logo2Input">Select Logo</label>
           <input type="file" id="logo2Input" accept="image/*" />
         </div>
         <div class="group">
@@ -686,26 +546,25 @@
 
     <div class="box">
       <div class="box-header">
-        <span class="box-toggle" style="cursor: default;">Subject & Edge Cutout</span>
+        <span class="box-toggle" style="cursor: default;">Subject Cutout</span>
         <label class="chk-row" title="Auto Remove Background">
           <input type="checkbox" id="autoBgRemoveChk" />
           <span>Auto BG</span>
         </label>
       </div>
       <div class="group" id="subjectDropGroup">
-        <label for="imgInput">Subject Image (SUB)</label>
+        <label for="imgInput">Subject Image</label>
         <input type="file" id="imgInput" accept="image/*" />
       </div>
       <div class="group">
-        <label><span>Edge Trim (TRIM)</span><span id="trimVal">2 px</span></label>
+        <label><span>Edge Trim</span><span id="trimVal">2 px</span></label>
         <input type="range" id="trimSlider" min="0" max="15" value="2" />
       </div>
       <div class="group">
-        <label><span>Threshold (THRS)</span><span id="threshVal">140</span></label>
+        <label><span>Threshold</span><span id="threshVal">140</span></label>
         <input type="range" id="threshSlider" min="30" max="230" value="140" />
       </div>
       <div class="group">
-        <label><span>Lasso Selection</span></label>
         <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>Lasso</button>
         <select id="lassoActionMode" disabled>
           <option value="none" selected>None</option>
@@ -721,43 +580,9 @@
           <span>Camera Raw Filter</span>
           <span id="rawArrow">▾</span>
         </div>
+        <button type="button" class="btn-reset" id="resetRawBtn" style="padding: 2px 7px; font-size: 10px;" disabled>Reset</button>
       </div>
       <div class="box-body">
-        <div class="row">
-          <button type="button" class="btn-auto-raw" id="autoAdjustRawBtn" disabled>Auto Adjustment</button>
-          <button type="button" class="btn-reset" id="resetRawBtn" disabled>Reset</button>
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Exposure</span><span id="rawExpVal">0</span></div>
-          <input type="range" id="rawExposure" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Contrast</span><span id="rawConVal">0</span></div>
-          <input type="range" id="rawContrast" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Highlights</span><span id="rawHighVal">0</span></div>
-          <input type="range" id="rawHighlights" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Shadows</span><span id="rawShadVal">0</span></div>
-          <input type="range" id="rawShadows" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Whites</span><span id="rawWhiteVal">0</span></div>
-          <input type="range" id="rawWhites" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Blacks</span><span id="rawBlackVal">0</span></div>
-          <input type="range" id="rawBlacks" min="-100" max="100" value="0" />
-        </div>
-
         <div class="group">
           <div class="label-row"><span>Clarity</span><span id="rawClarVal">0</span></div>
           <input type="range" id="rawClarity" min="-100" max="100" value="0" />
@@ -771,21 +596,6 @@
         <div class="group">
           <div class="label-row"><span>Noise Reduction</span><span id="rawNoiseVal">0</span></div>
           <input type="range" id="rawNoiseReduction" min="0" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Vibrance</span><span id="rawVibVal">0</span></div>
-          <input type="range" id="rawVibrance" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Saturation</span><span id="rawSatVal">0</span></div>
-          <input type="range" id="rawSaturation" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Sharpen</span><span id="rawSharpVal">0</span></div>
-          <input type="range" id="rawSharpen" min="0" max="100" value="0" />
         </div>
       </div>
     </div>
@@ -805,30 +615,36 @@
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
+
+    // স্থির ফন্ট ও সাইজসমূহ
+    const MAIN_FONT = '"Kalpurush"';
+    const QUOTE_FONT = '"Shorif Jonota Unicode"';
+    const SUB_UP_FONT = '"Shorif Jonota Unicode"';
+    const SUB_DOWN_FONT = '"Kalpurush"';
+    const FOOTER_FONT = '"Kalpurush"';
+    const BOTTOM_TEXT_SIZE = 33;
+    const AUTO_DATE_SIZE = 33;
+
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const QUOTE_OFFSET_STORAGE_KEY = "canvas_quote_offset_v1";
-    const RAW_PARAMS_STORAGE_KEY = "canvas_raw_params_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
     const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
-    const FOOTER_SIZES_STORAGE_KEY = "canvas_footer_sizes_v1";
 
     const ALL_BACKUP_KEYS = [
       MARGIN_STORAGE_KEY,
       QUOTE_OFFSET_STORAGE_KEY,
-      RAW_PARAMS_STORAGE_KEY,
       BG_STORAGE_KEY,
       BORDER_STORAGE_KEY,
       LOGO_STORAGE_KEY,
-      LOGO_POS_STORAGE_KEY,
-      FOOTER_SIZES_STORAGE_KEY
+      LOGO_POS_STORAGE_KEY
     ];
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
 
-    const INITIAL_MARGINS = {
+    const DEFAULT_MARGINS = {
       top: 110,
       bottom: 54,
       left: 63,
@@ -838,18 +654,8 @@
 
     const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
     const BN_MONTHS = [
-      "জানুয়ারি",
-      "ফেব্রুয়ারি",
-      "মার্চ",
-      "এপ্রিল",
-      "মে",
-      "জুন",
-      "জুলাই",
-      "আগস্ট",
-      "সেপ্টেম্বর",
-      "অক্টোবর",
-      "নভেম্বর",
-      "ডিসেম্বর"
+      "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+      "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
     ];
 
     function toBanglaDigits(num) {
@@ -858,10 +664,7 @@
 
     function getFormattedBanglaTodayDate() {
       const now = new Date();
-      const day = toBanglaDigits(now.getDate());
-      const month = BN_MONTHS[now.getMonth()];
-      const year = toBanglaDigits(now.getFullYear());
-      return `${day} ${month} ${year}`;
+      return `${toBanglaDigits(now.getDate())} ${BN_MONTHS[now.getMonth()]} ${toBanglaDigits(now.getFullYear())}`;
     }
 
     function createDefaultWhiteBg() {
@@ -880,25 +683,22 @@
     const canvasStage = document.getElementById("canvasStage");
     const subjectDropGroup = document.getElementById("subjectDropGroup");
 
+    const backupBox = document.getElementById("backupBox");
+    const backupToggleBtn = document.getElementById("backupToggleBtn");
+    const backupArrow = document.getElementById("backupArrow");
     const exportJsonBtn = document.getElementById("exportJsonBtn");
     const importJsonBtn = document.getElementById("importJsonBtn");
     const importJsonFileInput = document.getElementById("importJsonFileInput");
     const backupStatusMsg = document.getElementById("backupStatusMsg");
 
-    const marginBox = document.getElementById("marginBox");
-    const marginToggleBtn = document.getElementById("marginToggleBtn");
-    const marginArrow = document.getElementById("marginArrow");
     const lockMarginsChk = document.getElementById("lockMarginsChk");
-    const makeDefaultMarginBtn = document.getElementById("makeDefaultMarginBtn");
-    const resetDefaultMarginBtn = document.getElementById("resetDefaultMarginBtn");
+    const showMarginsChk = document.getElementById("showMarginsChk");
 
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
     const quoteArrow = document.getElementById("quoteArrow");
-    const quoteOffsetXSlider = document.getElementById("quoteOffsetXSlider");
-    const quoteOffsetYSlider = document.getElementById("quoteOffsetYSlider");
-    const quoteOffsetXVal = document.getElementById("quoteOffsetXVal");
-    const quoteOffsetYVal = document.getElementById("quoteOffsetYVal");
+    const quoteSlider = document.getElementById("quoteSlider");
+    const quoteVal = document.getElementById("quoteVal");
 
     const bgBox = document.getElementById("bgBox");
     const bgToggleBtn = document.getElementById("bgToggleBtn");
@@ -917,37 +717,18 @@
     const cameraRawBox = document.getElementById("cameraRawBox");
     const rawToggleBtn = document.getElementById("rawToggleBtn");
     const rawArrow = document.getElementById("rawArrow");
-    const autoAdjustRawBtn = document.getElementById("autoAdjustRawBtn");
     const resetRawBtn = document.getElementById("resetRawBtn");
 
     const rawSliders = {
-      exposure: document.getElementById("rawExposure"),
-      contrast: document.getElementById("rawContrast"),
-      highlights: document.getElementById("rawHighlights"),
-      shadows: document.getElementById("rawShadows"),
-      whites: document.getElementById("rawWhites"),
-      blacks: document.getElementById("rawBlacks"),
       clarity: document.getElementById("rawClarity"),
       texture: document.getElementById("rawTexture"),
-      noiseReduction: document.getElementById("rawNoiseReduction"),
-      vibrance: document.getElementById("rawVibrance"),
-      saturation: document.getElementById("rawSaturation"),
-      sharpen: document.getElementById("rawSharpen")
+      noiseReduction: document.getElementById("rawNoiseReduction")
     };
 
     const rawLabels = {
-      exposure: document.getElementById("rawExpVal"),
-      contrast: document.getElementById("rawConVal"),
-      highlights: document.getElementById("rawHighVal"),
-      shadows: document.getElementById("rawShadVal"),
-      whites: document.getElementById("rawWhiteVal"),
-      blacks: document.getElementById("rawBlackVal"),
       clarity: document.getElementById("rawClarVal"),
       texture: document.getElementById("rawTexVal"),
-      noiseReduction: document.getElementById("rawNoiseVal"),
-      vibrance: document.getElementById("rawVibVal"),
-      saturation: document.getElementById("rawSatVal"),
-      sharpen: document.getElementById("rawSharpVal")
+      noiseReduction: document.getElementById("rawNoiseVal")
     };
 
     const bgInput = document.getElementById("bgInput");
@@ -959,7 +740,6 @@
     const logo2ScaleVal = document.getElementById("logo2ScaleVal");
     const logoScaleDecBtn = document.getElementById("logoScaleDecBtn");
     const logoScaleIncBtn = document.getElementById("logoScaleIncBtn");
-    const showMarginsChk = document.getElementById("showMarginsChk");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
@@ -974,38 +754,8 @@
     const subSizeVal = document.getElementById("subSizeVal");
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
-    const subFontSelect = document.getElementById("subFontSelect");
-    const subDownFontSelect = document.getElementById("subDownFontSelect");
-    const fontSelect = document.getElementById("fontSelect");
-    const quoteFontSelect = document.getElementById("quoteFontSelect");
-    const quoteSlider = document.getElementById("quoteSlider");
-    const quoteVal = document.getElementById("quoteVal");
 
     const bottomTextInput = document.getElementById("bottomTextInput");
-    const bottomFontSelect = document.getElementById("bottomFontSelect");
-    const toggleBottomTextSizeBtn = document.getElementById("toggleBottomTextSizeBtn");
-    const bottomTextSizeControlRow = document.getElementById("bottomTextSizeControlRow");
-    const bottomTextSizeSlider = document.getElementById("bottomTextSizeSlider");
-    const bottomTextSizeVal = document.getElementById("bottomTextSizeVal");
-    const bottomTextSizeBadge = document.getElementById("bottomTextSizeBadge");
-
-    const toggleAutoDateSizeBtn = document.getElementById("toggleAutoDateSizeBtn");
-    const autoDateSizeControlRow = document.getElementById("autoDateSizeControlRow");
-    const autoDateSizeSlider = document.getElementById("autoDateSizeSlider");
-    const autoDateSizeVal = document.getElementById("autoDateSizeVal");
-    const autoDateSizeBadge = document.getElementById("autoDateSizeBadge");
-
-    const mTopSlider = document.getElementById("mTopSlider");
-    const mBottomSlider = document.getElementById("mBottomSlider");
-    const mLeftSlider = document.getElementById("mLeftSlider");
-    const mRightSlider = document.getElementById("mRightSlider");
-    const midLineSlider = document.getElementById("midLineSlider");
-
-    const mTopVal = document.getElementById("mTopVal");
-    const mBottomVal = document.getElementById("mBottomVal");
-    const mLeftVal = document.getElementById("mLeftVal");
-    const mRightVal = document.getElementById("mRightVal");
-    const midLineVal = document.getElementById("midLineVal");
 
     const imgInput = document.getElementById("imgInput");
     const trimSlider = document.getElementById("trimSlider");
@@ -1021,6 +771,17 @@
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
 
+    let marginsState = { ...DEFAULT_MARGINS };
+    let quoteOffsetsState = { x: 2, y: 37 };
+    let currentQuoteRect = null;
+    let draggingQuote = false;
+    let quoteDragOffset = { x: 0, y: 0 };
+
+    backupToggleBtn.addEventListener("click", () => {
+      const isCollapsed = backupBox.classList.toggle("collapsed");
+      backupArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
     let backupStatusTimer = null;
     function showBackupStatus(msg, isError = false) {
       backupStatusMsg.textContent = msg;
@@ -1029,7 +790,7 @@
       if (backupStatusTimer) clearTimeout(backupStatusTimer);
       backupStatusTimer = setTimeout(() => {
         backupStatusMsg.classList.remove("visible");
-      }, 2600);
+      }, 2400);
     }
 
     exportJsonBtn.addEventListener("click", () => {
@@ -1037,35 +798,27 @@
         const storageData = {};
         ALL_BACKUP_KEYS.forEach((key) => {
           const val = localStorage.getItem(key);
-          if (val !== null) {
-            storageData[key] = val;
-          }
+          if (val !== null) storageData[key] = val;
         });
 
-        const backupPayload = {
+        const blob = new Blob([JSON.stringify({
           app: "1000x1080-canvas-studio",
           version: 1,
           exportedAt: new Date().toISOString(),
           storage: storageData
-        };
+        }, null, 2)], { type: "application/json" });
 
-        const jsonStr = JSON.stringify(backupPayload, null, 2);
-        const blob = new Blob([jsonStr], { type: "application/json" });
         const url = URL.createObjectURL(blob);
-        const dateStamp = new Date().toISOString().slice(0, 10);
-
         const a = document.createElement("a");
         a.href = url;
-        a.download = `canvas-backup-${dateStamp}.json`;
+        a.download = `canvas-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-
-        showBackupStatus("JSON ব্যাকআপ ডাউনলোড হয়েছে!");
+        showBackupStatus("JSON ডাউনলোড হয়েছে!");
       } catch (err) {
-        console.error(err);
-        showBackupStatus("Export করতে সমস্যা হয়েছে!", true);
+        showBackupStatus("Export ব্যর্থ!", true);
       }
     });
 
@@ -1077,7 +830,6 @@
     importJsonFileInput.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -1085,43 +837,33 @@
           const sourceObj = parsed && typeof parsed.storage === "object" && parsed.storage !== null
             ? parsed.storage
             : parsed;
+          if (!sourceObj || typeof sourceObj !== "object") throw new Error("Invalid format");
 
-          if (!sourceObj || typeof sourceObj !== "object") {
-            throw new Error("Invalid JSON backup format");
-          }
-
-          let restoredCount = 0;
+          let restored = 0;
           ALL_BACKUP_KEYS.forEach((key) => {
-            if (Object.prototype.hasOwnProperty.call(sourceObj, key) && sourceObj[key] !== null && sourceObj[key] !== undefined) {
-              const rawVal = typeof sourceObj[key] === "string"
-                ? sourceObj[key]
-                : JSON.stringify(sourceObj[key]);
+            if (Object.prototype.hasOwnProperty.call(sourceObj, key) && sourceObj[key] != null) {
+              const rawVal = typeof sourceObj[key] === "string" ? sourceObj[key] : JSON.stringify(sourceObj[key]);
               localStorage.setItem(key, rawVal);
-              restoredCount++;
+              restored++;
             }
           });
 
-          if (restoredCount === 0) {
-            showBackupStatus("ফাইলে কোনো সেভ করা সেটিংস পাওয়া যায়নি!", true);
+          if (!restored) {
+            showBackupStatus("সেটিংস পাওয়া যায়নি!", true);
             return;
           }
 
           loadSavedMargins();
           loadSavedQuoteOffsets();
-          loadSavedRawParams();
-          loadSavedFooterSizes();
           loadSavedBg();
           loadSavedBorderPng();
           loadSavedLogo();
-          syncMarginLabels();
-          syncRawLabels();
+          syncLabels();
           invalidateMainLayoutCache();
           render();
-
-          showBackupStatus(`সফলভাবে ${restoredCount}টি সেটিংস লোড হয়েছে!`);
+          showBackupStatus(`${restored}টি সেটিংস লোড হয়েছে!`);
         } catch (err) {
-          console.error(err);
-          showBackupStatus("সঠিক JSON ব্যাকআপ ফাইল নয়!", true);
+          showBackupStatus("সঠিক JSON নয়!", true);
         }
       };
       reader.readAsText(file);
@@ -1153,11 +895,9 @@
           const threadCurveX = Math.sin(xInCell * Math.PI);
 
           const isHorizontalThread = ((rowCell + colCell) & 1) === 0;
-          const weaveVal = isHorizontalThread
+          hData[y * tileW + x] = isHorizontalThread
             ? threadCurveY * (0.86 + 0.14 * threadCurveX)
             : threadCurveX * (0.86 + 0.14 * threadCurveY);
-
-          hData[y * tileW + x] = weaveVal;
         }
       }
 
@@ -1171,7 +911,6 @@
         for (let x = 0; x < tileW; x++) {
           const dySlope = (hData[yNext * tileW + x] - hData[yPrev * tileW + x]) * 0.5;
           const lightDelta = dySlope * reliefStrength;
-
           const idx = (y * tileW + x) * 4;
           if (lightDelta >= 0) {
             px[idx] = Math.min(255, Math.round(px[idx] + lightDelta * 65));
@@ -1229,12 +968,8 @@
     }
 
     document.addEventListener("click", (e) => {
-      const target = e.target;
-      if (!target) return;
-      const btn = target.closest("button, input[type='checkbox'], input[type='range']");
-      if (btn && typeof btn.blur === "function") {
-        btn.blur();
-      }
+      const btn = e.target && e.target.closest("button, input[type='checkbox'], input[type='range']");
+      if (btn && typeof btn.blur === "function") btn.blur();
     }, true);
 
     function applyStageTransform() {
@@ -1245,7 +980,6 @@
       const runs = [];
       let buf = "";
       let bufIsComma = false;
-
       for (let i = 0; i < str.length; i++) {
         const ch = str[i];
         const isComma = ch === ",";
@@ -1260,9 +994,7 @@
           bufIsComma = isComma;
         }
       }
-      if (buf !== "") {
-        runs.push({ text: buf, isComma: bufIsComma });
-      }
+      if (buf !== "") runs.push({ text: buf, isComma: bufIsComma });
       return runs;
     }
 
@@ -1272,9 +1004,8 @@
         measureCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
         return measureCtx.measureText(str).width;
       }
-      const runs = splitTextByComma(str);
       let total = 0;
-      for (const r of runs) {
+      for (const r of splitTextByComma(str)) {
         measureCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
         total += measureCtx.measureText(r.text).width;
       }
@@ -1283,18 +1014,15 @@
 
     function drawTextWithCommaFont(targetCtx, str, x, y, fontSize, baseFontFamily, baseline = "top") {
       if (!str) return;
+      targetCtx.textBaseline = baseline;
       if (!str.includes(",")) {
         targetCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
-        targetCtx.textBaseline = baseline;
         targetCtx.fillText(str, x, y);
         return;
       }
-      const runs = splitTextByComma(str);
       let curX = x;
-      targetCtx.textBaseline = baseline;
-      for (const r of runs) {
-        const activeFont = r.isComma ? COMMA_FONT : baseFontFamily;
-        targetCtx.font = `normal ${fontSize}px ${activeFont}`;
+      for (const r of splitTextByComma(str)) {
+        targetCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
         targetCtx.fillText(r.text, curX, y);
         curX += targetCtx.measureText(r.text).width;
       }
@@ -1304,7 +1032,6 @@
     bgImg.onload = () => render();
 
     let borderPngImg = null;
-
     let logo2Img = null;
     let logoTrimmedCanvas = null;
     let logoCustomPos = null;
@@ -1334,7 +1061,6 @@
     let lassoClosedSelection = null;
 
     let draggingGuide = null;
-
     let highlightRanges = [];
     let nextHighlightId = 1;
 
@@ -1349,119 +1075,51 @@
     let cachedMainLayout = null;
     let rawRenderTimer = null;
 
-    function getQuoteOffsets() {
-      return {
-        x: parseInt(quoteOffsetXSlider.value, 10) || 2,
-        y: parseInt(quoteOffsetYSlider.value, 10) || 37
-      };
-    }
-
     function saveQuoteOffsets() {
       try {
-        localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(getQuoteOffsets()));
-      } catch (e) {
-        // ignore storage errors
-      }
+        localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(quoteOffsetsState));
+      } catch (e) {}
     }
 
     function loadSavedQuoteOffsets() {
-      quoteOffsetXSlider.value = "2";
-      quoteOffsetYSlider.value = "37";
+      quoteOffsetsState = { x: 2, y: 37 };
       try {
         const raw = localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Number.isFinite(parsed.x)) {
-          quoteOffsetXSlider.value = String(Math.max(-250, Math.min(250, parsed.x)));
+        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          quoteOffsetsState = {
+            x: Math.max(-450, Math.min(450, Math.round(parsed.x))),
+            y: Math.max(-450, Math.min(450, Math.round(parsed.y)))
+          };
         }
-        if (Number.isFinite(parsed.y)) {
-          quoteOffsetYSlider.value = String(Math.max(-250, Math.min(250, parsed.y)));
-        }
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
     }
+
     function getRawParams() {
       return {
-        exposure: parseInt(rawSliders.exposure.value, 10) || 0,
-        contrast: parseInt(rawSliders.contrast.value, 10) || 0,
-        highlights: parseInt(rawSliders.highlights.value, 10) || 0,
-        shadows: parseInt(rawSliders.shadows.value, 10) || 0,
-        whites: parseInt(rawSliders.whites.value, 10) || 0,
-        blacks: parseInt(rawSliders.blacks.value, 10) || 0,
         clarity: parseInt(rawSliders.clarity.value, 10) || 0,
         texture: parseInt(rawSliders.texture.value, 10) || 0,
-        noiseReduction: parseInt(rawSliders.noiseReduction.value, 10) || 0,
-        vibrance: parseInt(rawSliders.vibrance.value, 10) || 0,
-        saturation: parseInt(rawSliders.saturation.value, 10) || 0,
-        sharpen: parseInt(rawSliders.sharpen.value, 10) || 0
+        noiseReduction: parseInt(rawSliders.noiseReduction.value, 10) || 0
       };
     }
 
-    function saveRawParamsAsDefault(markAutoActive = false) {
-      try {
-        localStorage.setItem(
-          RAW_PARAMS_STORAGE_KEY,
-          JSON.stringify({ params: getRawParams(), autoActive: markAutoActive })
-        );
-      } catch (e) {
-        // ignore storage errors
-      }
-    }
-
-    function loadSavedRawParams() {
-      try {
-        const raw = localStorage.getItem(RAW_PARAMS_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.params) {
-          Object.keys(rawSliders).forEach((k) => {
-            if (Number.isFinite(parsed.params[k])) {
-              rawSliders[k].value = String(parsed.params[k]);
-            }
-          });
-          autoAdjustRawBtn.classList.toggle("active", Boolean(parsed.autoActive));
-        }
-      } catch (e) {
-        // ignore storage errors
-      }
-    }
-
     function isRawNeutral(p) {
-      return (
-        p.exposure === 0 &&
-        p.contrast === 0 &&
-        p.highlights === 0 &&
-        p.shadows === 0 &&
-        p.whites === 0 &&
-        p.blacks === 0 &&
-        p.clarity === 0 &&
-        p.texture === 0 &&
-        p.noiseReduction === 0 &&
-        p.vibrance === 0 &&
-        p.saturation === 0 &&
-        p.sharpen === 0
-      );
+      return p.clarity === 0 && p.texture === 0 && p.noiseReduction === 0;
     }
 
     function syncRawLabels() {
       const p = getRawParams();
-      Object.keys(rawLabels).forEach((k) => {
-        const val = p[k];
-        const noPlus = k === "sharpen" || k === "noiseReduction";
-        rawLabels[k].textContent = (!noPlus && val > 0) ? `+${val}` : String(val);
-      });
+      rawLabels.clarity.textContent = p.clarity > 0 ? `+${p.clarity}` : String(p.clarity);
+      rawLabels.texture.textContent = p.texture > 0 ? `+${p.texture}` : String(p.texture);
+      rawLabels.noiseReduction.textContent = String(p.noiseReduction);
     }
 
-    function setRawParams(params, markAutoActive = false) {
-      Object.keys(rawSliders).forEach((k) => {
-        if (typeof params[k] === "number") {
-          rawSliders[k].value = String(params[k]);
-        }
-      });
-      autoAdjustRawBtn.classList.toggle("active", markAutoActive);
+    function resetRawFiltersToNeutral() {
+      rawSliders.clarity.value = "0";
+      rawSliders.texture.value = "0";
+      rawSliders.noiseReduction.value = "0";
       syncRawLabels();
-      saveRawParamsAsDefault(markAutoActive);
     }
 
     function applyCameraRawFiltersToCanvas(sourceCanvas, p) {
@@ -1473,13 +1131,10 @@
       const oCtx = out.getContext("2d");
       oCtx.drawImage(sourceCanvas, 0, 0);
 
-      if (isRawNeutral(p)) {
-        return out;
-      }
+      if (isRawNeutral(p)) return out;
 
       const imgData = oCtx.getImageData(0, 0, w, h);
       const data = imgData.data;
-      const totalPixels = w * h;
 
       let minX = w, minY = h, maxX = -1, maxY = -1;
       for (let y = 0; y < h; y++) {
@@ -1494,220 +1149,129 @@
         }
       }
 
-      if (maxX < minX || maxY < minY) {
-        return out;
-      }
+      if (maxX < minX || maxY < minY) return out;
 
-      const expFactor = Math.pow(2, p.exposure / 65);
-      const contrastVal = p.contrast * 1.45;
-      const contrastFactor = (259 * (contrastVal + 255)) / (255 * (259 - contrastVal));
-      const highAmt = p.highlights / 100;
-      const shadAmt = p.shadows / 100;
-      const whiteAmt = p.whites / 100;
-      const blackAmt = p.blacks / 100;
-      const satAmt = p.saturation / 100;
-      const vibAmt = p.vibrance / 100;
+      const pad = 4;
+      const bx0 = Math.max(0, minX - pad);
+      const by0 = Math.max(0, minY - pad);
+      const bx1 = Math.min(w - 1, maxX + pad);
+      const by1 = Math.min(h - 1, maxY + pad);
 
-      for (let i = 0; i < totalPixels * 4; i += 4) {
-        const a = data[i + 3];
-        if (a === 0) continue;
+      const copyBuf = new Uint8ClampedArray(data);
+      const clarAmt = p.clarity / 100;
+      const texAmt = p.texture / 100;
+      const noiseAmt = p.noiseReduction / 100;
+      const edgeThreshold = 34 + noiseAmt * 26;
 
-        let r = data[i] * expFactor;
-        let g = data[i + 1] * expFactor;
-        let b = data[i + 2] * expFactor;
+      for (let y = by0; y <= by1; y++) {
+        for (let x = bx0; x <= bx1; x++) {
+          const idx = (y * w + x) * 4;
+          if (copyBuf[idx + 3] === 0) continue;
 
-        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          let sum3R = 0, sum3G = 0, sum3B = 0, cnt3 = 0;
+          let nrR = 0, nrG = 0, nrB = 0, nrCnt = 0;
 
-        if (highAmt !== 0 && lum > 0.45) {
-          const wHigh = Math.min(1, (lum - 0.45) / 0.55);
-          r += highAmt * 68 * wHigh;
-          g += highAmt * 68 * wHigh;
-          b += highAmt * 68 * wHigh;
-        }
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx;
+              if (nx < 0 || nx >= w) continue;
+              const nIdx = (ny * w + nx) * 4;
+              if (copyBuf[nIdx + 3] > 0) {
+                sum3R += copyBuf[nIdx];
+                sum3G += copyBuf[nIdx + 1];
+                sum3B += copyBuf[nIdx + 2];
+                cnt3++;
 
-        if (shadAmt !== 0 && lum < 0.65) {
-          const wShad = Math.min(1, (0.65 - lum) / 0.65);
-          r += shadAmt * 72 * wShad;
-          g += shadAmt * 72 * wShad;
-          b += shadAmt * 72 * wShad;
-        }
-
-        if (whiteAmt !== 0 && lum > 0.68) {
-          const wWhite = Math.min(1, (lum - 0.68) / 0.32);
-          r += whiteAmt * 55 * wWhite;
-          g += whiteAmt * 55 * wWhite;
-          b += whiteAmt * 55 * wWhite;
-        }
-
-        if (blackAmt !== 0 && lum < 0.32) {
-          const wBlack = Math.min(1, (0.32 - lum) / 0.32);
-          r += blackAmt * 55 * wBlack;
-          g += blackAmt * 55 * wBlack;
-          b += blackAmt * 55 * wBlack;
-        }
-
-        if (contrastVal !== 0) {
-          r = contrastFactor * (r - 128) + 128;
-          g = contrastFactor * (g - 128) + 128;
-          b = contrastFactor * (b - 128) + 128;
-        }
-
-        if (vibAmt !== 0) {
-          const maxC = Math.max(r, g, b);
-          const minC = Math.min(r, g, b);
-          const satNow = maxC > 0 ? (maxC - minC) / maxC : 0;
-          const weight = (1 - satNow) * (1 - satNow * 0.45);
-          const grayV = 0.299 * r + 0.587 * g + 0.114 * b;
-          const deltaV = vibAmt * 0.85 * weight;
-          r = grayV + (r - grayV) * (1 + deltaV);
-          g = grayV + (g - grayV) * (1 + deltaV);
-          b = grayV + (b - grayV) * (1 + deltaV);
-        }
-
-        if (satAmt !== 0) {
-          const grayS = 0.299 * r + 0.587 * g + 0.114 * b;
-          const factorS = Math.max(0, 1 + satAmt);
-          r = grayS + (r - grayS) * factorS;
-          g = grayS + (g - grayS) * factorS;
-          b = grayS + (b - grayS) * factorS;
-        }
-
-        data[i] = Math.max(0, Math.min(255, Math.round(r)));
-        data[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
-        data[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
-      }
-
-      if (p.clarity !== 0 || p.texture !== 0 || p.noiseReduction > 0 || p.sharpen > 0) {
-        const pad = 4;
-        const bx0 = Math.max(0, minX - pad);
-        const by0 = Math.max(0, minY - pad);
-        const bx1 = Math.min(w - 1, maxX + pad);
-        const by1 = Math.min(h - 1, maxY + pad);
-
-        const copyBuf = new Uint8ClampedArray(data);
-        const clarAmt = p.clarity / 100;
-        const texAmt = p.texture / 100;
-        const noiseAmt = p.noiseReduction / 100;
-        const sharpAmt = p.sharpen / 100;
-        const edgeThreshold = 34 + noiseAmt * 26;
-
-        for (let y = by0; y <= by1; y++) {
-          for (let x = bx0; x <= bx1; x++) {
-            const idx = (y * w + x) * 4;
-            if (copyBuf[idx + 3] === 0) continue;
-
-            let sum3R = 0, sum3G = 0, sum3B = 0, cnt3 = 0;
-            let nrR = 0, nrG = 0, nrB = 0, nrCnt = 0;
-
-            for (let dy = -1; dy <= 1; dy++) {
-              const ny = y + dy;
-              if (ny < 0 || ny >= h) continue;
-              for (let dx = -1; dx <= 1; dx++) {
-                const nx = x + dx;
-                if (nx < 0 || nx >= w) continue;
-                const nIdx = (ny * w + nx) * 4;
-                if (copyBuf[nIdx + 3] > 0) {
-                  sum3R += copyBuf[nIdx];
-                  sum3G += copyBuf[nIdx + 1];
-                  sum3B += copyBuf[nIdx + 2];
-                  cnt3++;
-
-                  if (noiseAmt > 0) {
-                    const diff = Math.max(
-                      Math.abs(copyBuf[nIdx] - copyBuf[idx]),
-                      Math.abs(copyBuf[nIdx + 1] - copyBuf[idx + 1]),
-                      Math.abs(copyBuf[nIdx + 2] - copyBuf[idx + 2])
-                    );
-                    if (diff <= edgeThreshold) {
-                      nrR += copyBuf[nIdx];
-                      nrG += copyBuf[nIdx + 1];
-                      nrB += copyBuf[nIdx + 2];
-                      nrCnt++;
-                    }
+                if (noiseAmt > 0) {
+                  const diff = Math.max(
+                    Math.abs(copyBuf[nIdx] - copyBuf[idx]),
+                    Math.abs(copyBuf[nIdx + 1] - copyBuf[idx + 1]),
+                    Math.abs(copyBuf[nIdx + 2] - copyBuf[idx + 2])
+                  );
+                  if (diff <= edgeThreshold) {
+                    nrR += copyBuf[nIdx];
+                    nrG += copyBuf[nIdx + 1];
+                    nrB += copyBuf[nIdx + 2];
+                    nrCnt++;
                   }
                 }
               }
             }
-            const blur3R = cnt3 ? sum3R / cnt3 : copyBuf[idx];
-            const blur3G = cnt3 ? sum3G / cnt3 : copyBuf[idx + 1];
-            const blur3B = cnt3 ? sum3B / cnt3 : copyBuf[idx + 2];
-
-            let sum5R = 0, sum5G = 0, sum5B = 0, cnt5 = 0;
-            for (let dy = -2; dy <= 2; dy += 2) {
-              const ny = y + dy;
-              if (ny < 0 || ny >= h) continue;
-              for (let dx = -2; dx <= 2; dx += 2) {
-                const nx = x + dx;
-                if (nx < 0 || nx >= w) continue;
-                const nIdx = (ny * w + nx) * 4;
-                if (copyBuf[nIdx + 3] > 0) {
-                  sum5R += copyBuf[nIdx];
-                  sum5G += copyBuf[nIdx + 1];
-                  sum5B += copyBuf[nIdx + 2];
-                  cnt5++;
-                }
-              }
-            }
-            const blur5R = cnt5 ? sum5R / cnt5 : copyBuf[idx];
-            const blur5G = cnt5 ? sum5G / cnt5 : copyBuf[idx + 1];
-            const blur5B = cnt5 ? sum5B / cnt5 : copyBuf[idx + 2];
-
-            let r = copyBuf[idx];
-            let g = copyBuf[idx + 1];
-            let b = copyBuf[idx + 2];
-
-            if (noiseAmt > 0 && nrCnt > 0) {
-              const denR = nrR / nrCnt;
-              const denG = nrG / nrCnt;
-              const denB = nrB / nrCnt;
-              const blendNR = Math.min(0.88, noiseAmt * 0.88);
-              r = r * (1 - blendNR) + denR * blendNR;
-              g = g * (1 - blendNR) + denG * blendNR;
-              b = b * (1 - blendNR) + denB * blendNR;
-            }
-
-            if (texAmt !== 0) {
-              const detailR = r - blur3R;
-              const detailG = g - blur3G;
-              const detailB = b - blur3B;
-              if (texAmt < 0) {
-                const smoothBlend = Math.min(0.75, -texAmt * 0.75);
-                r = r * (1 - smoothBlend) + blur3R * smoothBlend;
-                g = g * (1 - smoothBlend) + blur3G * smoothBlend;
-                b = b * (1 - smoothBlend) + blur3B * smoothBlend;
-              } else {
-                r += detailR * texAmt * 1.1;
-                g += detailG * texAmt * 1.1;
-                b += detailB * texAmt * 1.1;
-              }
-            }
-
-            if (clarAmt !== 0) {
-              const midR = r - blur5R;
-              const midG = g - blur5G;
-              const midB = b - blur5B;
-              if (clarAmt < 0) {
-                const glowBlend = Math.min(0.45, -clarAmt * 0.45);
-                r = r * (1 - glowBlend) + blur5R * glowBlend + (-clarAmt) * 6;
-                g = g * (1 - glowBlend) + blur5G * glowBlend + (-clarAmt) * 5;
-                b = b * (1 - glowBlend) + blur5B * glowBlend + (-clarAmt) * 4;
-              } else {
-                r += midR * clarAmt * 0.85;
-                g += midG * clarAmt * 0.85;
-                b += midB * clarAmt * 0.85;
-              }
-            }
-
-            if (sharpAmt > 0) {
-              r += (r - blur3R) * sharpAmt * 1.15;
-              g += (g - blur3G) * sharpAmt * 1.15;
-              b += (b - blur3B) * sharpAmt * 1.15;
-            }
-
-            data[idx] = Math.max(0, Math.min(255, Math.round(r)));
-            data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
-            data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
           }
+
+          const blur3R = cnt3 ? sum3R / cnt3 : copyBuf[idx];
+          const blur3G = cnt3 ? sum3G / cnt3 : copyBuf[idx + 1];
+          const blur3B = cnt3 ? sum3B / cnt3 : copyBuf[idx + 2];
+
+          let sum5R = 0, sum5G = 0, sum5B = 0, cnt5 = 0;
+          for (let dy = -2; dy <= 2; dy += 2) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -2; dx <= 2; dx += 2) {
+              const nx = x + dx;
+              if (nx < 0 || nx >= w) continue;
+              const nIdx = (ny * w + nx) * 4;
+              if (copyBuf[nIdx + 3] > 0) {
+                sum5R += copyBuf[nIdx];
+                sum5G += copyBuf[nIdx + 1];
+                sum5B += copyBuf[nIdx + 2];
+                cnt5++;
+              }
+            }
+          }
+
+          const blur5R = cnt5 ? sum5R / cnt5 : copyBuf[idx];
+          const blur5G = cnt5 ? sum5G / cnt5 : copyBuf[idx + 1];
+          const blur5B = cnt5 ? sum5B / cnt5 : copyBuf[idx + 2];
+
+          let r = copyBuf[idx];
+          let g = copyBuf[idx + 1];
+          let b = copyBuf[idx + 2];
+
+          if (noiseAmt > 0 && nrCnt > 0) {
+            const blendNR = Math.min(0.88, noiseAmt * 0.88);
+            r = r * (1 - blendNR) + (nrR / nrCnt) * blendNR;
+            g = g * (1 - blendNR) + (nrG / nrCnt) * blendNR;
+            b = b * (1 - blendNR) + (nrB / nrCnt) * blendNR;
+          }
+
+          if (texAmt !== 0) {
+            const detailR = r - blur3R;
+            const detailG = g - blur3G;
+            const detailB = b - blur3B;
+            if (texAmt < 0) {
+              const smoothBlend = Math.min(0.75, -texAmt * 0.75);
+              r = r * (1 - smoothBlend) + blur3R * smoothBlend;
+              g = g * (1 - smoothBlend) + blur3G * smoothBlend;
+              b = b * (1 - smoothBlend) + blur3B * smoothBlend;
+            } else {
+              r += detailR * texAmt * 1.1;
+              g += detailG * texAmt * 1.1;
+              b += detailB * texAmt * 1.1;
+            }
+          }
+
+          if (clarAmt !== 0) {
+            const midR = r - blur5R;
+            const midG = g - blur5G;
+            const midB = b - blur5B;
+            if (clarAmt < 0) {
+              const glowBlend = Math.min(0.45, -clarAmt * 0.45);
+              r = r * (1 - glowBlend) + blur5R * glowBlend + (-clarAmt) * 6;
+              g = g * (1 - glowBlend) + blur5G * glowBlend + (-clarAmt) * 5;
+              b = b * (1 - glowBlend) + blur5B * glowBlend + (-clarAmt) * 4;
+            } else {
+              r += midR * clarAmt * 0.85;
+              g += midG * clarAmt * 0.85;
+              b += midB * clarAmt * 0.85;
+            }
+          }
+
+          data[idx] = Math.max(0, Math.min(255, Math.round(r)));
+          data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+          data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
         }
       }
 
@@ -1717,7 +1281,6 @@
 
     function scheduleRawRender() {
       syncRawLabels();
-      saveRawParamsAsDefault(false);
       if (rawRenderTimer) clearTimeout(rawRenderTimer);
       rawRenderTimer = setTimeout(() => {
         rawRenderTimer = null;
@@ -1730,91 +1293,19 @@
       rawArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
-    autoAdjustRawBtn.addEventListener("click", () => {
-      setRawParams({
-        exposure: 8,
-        contrast: 14,
-        highlights: 12,
-        shadows: 20,
-        whites: 10,
-        blacks: -8,
-        clarity: -14,
-        texture: -26,
-        noiseReduction: 28,
-        vibrance: 22,
-        saturation: 8,
-        sharpen: 24
-      }, true);
-      render();
-    });
-
     resetRawBtn.addEventListener("click", () => {
-      setRawParams({
-        exposure: 0,
-        contrast: 0,
-        highlights: 0,
-        shadows: 0,
-        whites: 0,
-        blacks: 0,
-        clarity: 0,
-        texture: 0,
-        noiseReduction: 0,
-        vibrance: 0,
-        saturation: 0,
-        sharpen: 0
-      }, false);
+      resetRawFiltersToNeutral();
       render();
     });
 
     Object.values(rawSliders).forEach((sl) => {
-      sl.addEventListener("input", () => {
-        autoAdjustRawBtn.classList.remove("active");
-        scheduleRawRender();
-      });
+      sl.addEventListener("input", scheduleRawRender);
     });
 
     toggleLogoScaleBtn.addEventListener("click", () => {
       const isHidden = logoScaleControlRow.classList.toggle("hidden-control");
       toggleLogoScaleBtn.textContent = isHidden ? "Show" : "Hide";
     });
-
-    toggleBottomTextSizeBtn.addEventListener("click", () => {
-      const isHidden = bottomTextSizeControlRow.classList.toggle("hidden-control");
-      toggleBottomTextSizeBtn.textContent = isHidden ? "Show" : "Hide";
-    });
-
-    toggleAutoDateSizeBtn.addEventListener("click", () => {
-      const isHidden = autoDateSizeControlRow.classList.toggle("hidden-control");
-      toggleAutoDateSizeBtn.textContent = isHidden ? "Show" : "Hide";
-    });
-
-    function saveFooterSizesAsDefault() {
-      try {
-        const data = {
-          bottomTextSize: parseInt(bottomTextSizeSlider.value, 10) || 22,
-          autoDateSize: parseInt(autoDateSizeSlider.value, 10) || 22
-        };
-        localStorage.setItem(FOOTER_SIZES_STORAGE_KEY, JSON.stringify(data));
-      } catch (e) {
-        // ignore storage errors
-      }
-    }
-
-    function loadSavedFooterSizes() {
-      try {
-        const raw = localStorage.getItem(FOOTER_SIZES_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Number.isFinite(parsed.bottomTextSize)) {
-          bottomTextSizeSlider.value = String(Math.max(10, Math.min(72, parsed.bottomTextSize)));
-        }
-        if (Number.isFinite(parsed.autoDateSize)) {
-          autoDateSizeSlider.value = String(Math.max(10, Math.min(72, parsed.autoDateSize)));
-        }
-      } catch (e) {
-        // ignore storage errors
-      }
-    }
 
     function sanitizePastedText(str) {
       return str.replace(/[/*;>]/g, "");
@@ -1826,20 +1317,16 @@
         if (!clipboardData) return;
         const pasted = clipboardData.getData("text");
         if (typeof pasted !== "string") return;
-
         const cleaned = sanitizePastedText(pasted);
         if (cleaned === pasted) return;
 
         e.preventDefault();
         const start = el.selectionStart ?? el.value.length;
         const end = el.selectionEnd ?? el.value.length;
-        const nextVal = el.value.slice(0, start) + cleaned + el.value.slice(end);
-        el.value = nextVal;
+        el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
         const cursorPos = start + cleaned.length;
         el.setSelectionRange(cursorPos, cursorPos);
-        if (typeof onCleanChange === "function") {
-          onCleanChange();
-        }
+        if (typeof onCleanChange === "function") onCleanChange();
       });
     }
 
@@ -1855,15 +1342,11 @@
       tCtx.drawImage(sourceImg, 0, 0, w, h);
 
       const { data } = tCtx.getImageData(0, 0, w, h);
-      let minX = w;
-      let minY = h;
-      let maxX = -1;
-      let maxY = -1;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
 
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          const alpha = data[(y * w + x) * 4 + 3];
-          if (alpha > 0) {
+          if (data[(y * w + x) * 4 + 3] > 0) {
             if (x < minX) minX = x;
             if (y < minY) minY = y;
             if (x > maxX) maxX = x;
@@ -1872,17 +1355,14 @@
         }
       }
 
-      if (maxX < minX || maxY < minY) {
-        return null;
-      }
+      if (maxX < minX || maxY < minY) return null;
 
       const cropW = maxX - minX + 1;
       const cropH = maxY - minY + 1;
       const cropped = document.createElement("canvas");
       cropped.width = cropW;
       cropped.height = cropH;
-      const cCtx = cropped.getContext("2d");
-      cCtx.drawImage(tmp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+      cropped.getContext("2d").drawImage(tmp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
       return cropped;
     }
 
@@ -1900,21 +1380,14 @@
         oCtx.imageSmoothingEnabled = true;
         oCtx.drawImage(trimmedCanvas, 0, 0, outW, outH);
         localStorage.setItem(LOGO_STORAGE_KEY, out.toDataURL("image/png"));
-      } catch (e) {
-        // ignore storage quota errors
-      }
+      } catch (e) {}
     }
 
     function saveLogoPositionAsDefault(pos) {
       if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
       try {
-        localStorage.setItem(
-          LOGO_POS_STORAGE_KEY,
-          JSON.stringify({ x: Math.round(pos.x), y: Math.round(pos.y) })
-        );
-      } catch (e) {
-        // ignore storage quota errors
-      }
+        localStorage.setItem(LOGO_POS_STORAGE_KEY, JSON.stringify({ x: Math.round(pos.x), y: Math.round(pos.y) }));
+      } catch (e) {}
     }
 
     function loadSavedLogoPosition() {
@@ -1925,9 +1398,7 @@
         if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
           return { x: parsed.x, y: parsed.y };
         }
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
       return null;
     }
 
@@ -1943,9 +1414,7 @@
           render();
         };
         img.src = savedDataUrl;
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
     }
 
     function invalidateMainLayoutCache() {
@@ -1969,9 +1438,7 @@
           render();
         };
         img.src = savedDataUrl;
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
     }
 
     function saveBgAsDefault(sourceImg) {
@@ -1983,13 +1450,9 @@
         const scale = Math.max(CANVAS_W / sourceImg.width, CANVAS_H / sourceImg.height);
         const drawW = sourceImg.width * scale;
         const drawH = sourceImg.height * scale;
-        const dx = (CANVAS_W - drawW) / 2;
-        const dy = (CANVAS_H - drawH) / 2;
-        g.drawImage(sourceImg, dx, dy, drawW, drawH);
+        g.drawImage(sourceImg, (CANVAS_W - drawW) / 2, (CANVAS_H - drawH) / 2, drawW, drawH);
         localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88));
-      } catch (e) {
-        // ignore storage quota errors
-      }
+      } catch (e) {}
     }
 
     function saveBorderPngAsDefault(sourceImg) {
@@ -2001,9 +1464,7 @@
         g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
         localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png"));
-      } catch (e) {
-        // ignore storage quota errors
-      }
+      } catch (e) {}
     }
 
     function loadSavedBorderPng() {
@@ -2016,73 +1477,30 @@
           render();
         };
         img.src = savedDataUrl;
-      } catch (e) {
-        // ignore storage errors
-      }
-    }
-
-    function applyMarginValuesToSliders(m) {
-      mTopSlider.value = m.top;
-      mBottomSlider.value = m.bottom;
-      mLeftSlider.value = m.left;
-      mRightSlider.value = m.right;
-      midLineSlider.value = m.mid;
+      } catch (e) {}
     }
 
     function saveMarginsAsDefault() {
-      const current = getMargins();
       try {
-        localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(current));
-      } catch (e) {
-        // ignore storage errors
-      }
+        localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(marginsState));
+      } catch (e) {}
     }
 
     function loadSavedMargins() {
+      marginsState = { ...DEFAULT_MARGINS };
       try {
         const raw = localStorage.getItem(MARGIN_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        applyMarginValuesToSliders({
-          top: Number.isFinite(parsed.top) ? parsed.top : INITIAL_MARGINS.top,
-          bottom: Number.isFinite(parsed.bottom) ? parsed.bottom : INITIAL_MARGINS.bottom,
-          left: Number.isFinite(parsed.left) ? parsed.left : INITIAL_MARGINS.left,
-          right: Number.isFinite(parsed.right) ? parsed.right : INITIAL_MARGINS.right,
-          mid: Number.isFinite(parsed.mid) ? parsed.mid : INITIAL_MARGINS.mid
-        });
-      } catch (e) {
-        // ignore storage errors
-      }
+        marginsState = {
+          top: Number.isFinite(parsed.top) ? Math.max(0, Math.min(400, Math.round(parsed.top))) : DEFAULT_MARGINS.top,
+          bottom: Number.isFinite(parsed.bottom) ? Math.max(0, Math.min(400, Math.round(parsed.bottom))) : DEFAULT_MARGINS.bottom,
+          left: Number.isFinite(parsed.left) ? Math.max(0, Math.min(350, Math.round(parsed.left))) : DEFAULT_MARGINS.left,
+          right: Number.isFinite(parsed.right) ? Math.max(0, Math.min(350, Math.round(parsed.right))) : DEFAULT_MARGINS.right,
+          mid: Number.isFinite(parsed.mid) ? Math.max(80, Math.min(980, Math.round(parsed.mid))) : DEFAULT_MARGINS.mid
+        };
+      } catch (e) {}
     }
-
-    let defaultBtnTimer = null;
-    makeDefaultMarginBtn.addEventListener("click", () => {
-      saveMarginsAsDefault();
-      makeDefaultMarginBtn.textContent = "Default Saved!";
-      makeDefaultMarginBtn.classList.add("saved");
-      if (defaultBtnTimer) clearTimeout(defaultBtnTimer);
-      defaultBtnTimer = setTimeout(() => {
-        makeDefaultMarginBtn.textContent = "Make Default";
-        makeDefaultMarginBtn.classList.remove("saved");
-      }, 1400);
-    });
-
-    resetDefaultMarginBtn.addEventListener("click", () => {
-      try {
-        localStorage.removeItem(MARGIN_STORAGE_KEY);
-      } catch (e) {
-        // ignore storage errors
-      }
-      applyMarginValuesToSliders(INITIAL_MARGINS);
-      syncMarginLabels();
-      invalidateMainLayoutCache();
-      render();
-    });
-
-    marginToggleBtn.addEventListener("click", () => {
-      const isCollapsed = marginBox.classList.toggle("collapsed");
-      marginArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
 
     quoteToggleBtn.addEventListener("click", () => {
       const isCollapsed = quoteBox.classList.toggle("collapsed");
@@ -2113,37 +1531,23 @@
     function setLogoScaleValue(nextVal) {
       const minV = parseInt(logo2ScaleSlider.min, 10) || 1;
       const maxV = parseInt(logo2ScaleSlider.max, 10) || 300;
-      const clamped = Math.max(minV, Math.min(maxV, Math.round(nextVal)));
-      logo2ScaleSlider.value = String(clamped);
-      syncMarginLabels();
+      logo2ScaleSlider.value = String(Math.max(minV, Math.min(maxV, Math.round(nextVal))));
+      syncLabels();
       render();
     }
 
-    logoScaleDecBtn.addEventListener("click", () => {
-      const cur = parseInt(logo2ScaleSlider.value, 10) || 20;
-      setLogoScaleValue(cur - 1);
-    });
-
-    logoScaleIncBtn.addEventListener("click", () => {
-      const cur = parseInt(logo2ScaleSlider.value, 10) || 20;
-      setLogoScaleValue(cur + 1);
-    });
+    logoScaleDecBtn.addEventListener("click", () => setLogoScaleValue((parseInt(logo2ScaleSlider.value, 10) || 20) - 1));
+    logoScaleIncBtn.addEventListener("click", () => setLogoScaleValue((parseInt(logo2ScaleSlider.value, 10) || 20) + 1));
 
     function getMargins() {
-      const top = parseInt(mTopSlider.value, 10) || 0;
-      const bottom = parseInt(mBottomSlider.value, 10) || 0;
-      const left = parseInt(mLeftSlider.value, 10) || 0;
-      const right = parseInt(mRightSlider.value, 10) || 0;
-      const mid = parseInt(midLineSlider.value, 10) || 420;
-
-      return { top, bottom, left, right, mid };
+      return marginsState;
     }
 
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
       const raw = text.replace(/\r\n/g, "\n");
       const lines = [];
-
       let paraStart = 0;
+
       while (paraStart <= raw.length) {
         const newlineIdx = raw.indexOf("\n", paraStart);
         const paraEnd = newlineIdx === -1 ? raw.length : newlineIdx;
@@ -2183,65 +1587,26 @@
               currentTokens.push(tok);
               currentStr = testStr;
             } else {
-              if (currentTokens.length > 0) {
-                flushTokens();
-                if (measureTextWithCommaFont(tok.word, fontSize, fontFamily) <= maxWidth) {
-                  currentTokens.push(tok);
-                  currentStr = tok.word;
+              if (currentTokens.length > 0) flushTokens();
+              let chunkStr = "";
+              let chunkStart = tok.start;
+              for (let i = 0; i < tok.word.length; i++) {
+                const ch = tok.word[i];
+                const tChunk = chunkStr + ch;
+                if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
+                  if (!chunkStr) chunkStart = tok.start + i;
+                  chunkStr = tChunk;
                 } else {
-                  let chunkStr = "";
-                  let chunkStart = tok.start;
-                  for (let i = 0; i < tok.word.length; i++) {
-                    const ch = tok.word[i];
-                    const tChunk = chunkStr + ch;
-                    if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
-                      if (!chunkStr) chunkStart = tok.start + i;
-                      chunkStr = tChunk;
-                    } else {
-                      if (chunkStr) {
-                        lines.push({
-                          text: chunkStr,
-                          start: chunkStart,
-                          end: chunkStart + chunkStr.length
-                        });
-                      }
-                      chunkStart = tok.start + i;
-                      chunkStr = ch;
-                    }
-                  }
                   if (chunkStr) {
-                    lines.push({
-                      text: chunkStr,
-                      start: chunkStart,
-                      end: chunkStart + chunkStr.length
-                    });
+                    lines.push({ text: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length });
                   }
+                  chunkStart = tok.start + i;
+                  chunkStr = ch;
                 }
-              } else {
-                let chunkStr = "";
-                let chunkStart = tok.start;
-                for (let i = 0; i < tok.word.length; i++) {
-                  const ch = tok.word[i];
-                  const tChunk = chunkStr + ch;
-                  if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
-                    if (!chunkStr) chunkStart = tok.start + i;
-                    chunkStr = tChunk;
-                  } else {
-                    if (chunkStr) {
-                      lines.push({
-                        text: chunkStr,
-                        start: chunkStart,
-                        end: chunkStart + chunkStr.length
-                      });
-                    }
-                    chunkStart = tok.start + i;
-                    chunkStr = ch;
-                  }
-                }
-                if (chunkStr) {
-                  currentTokens = [{ word: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length }];
-                  currentStr = chunkStr;
-                }
+              }
+              if (chunkStr) {
+                currentTokens = [{ word: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length }];
+                currentStr = chunkStr;
               }
             }
           }
@@ -2265,8 +1630,7 @@
       const lastIndex = lines.length - 1;
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       measureCtx.textBaseline = "top";
-      const lastText = lines[lastIndex] || "কখগঘ";
-      const metrics = measureCtx.measureText(lastText);
+      const metrics = measureCtx.measureText(lines[lastIndex] || "কখগঘ");
       const descent = metrics.actualBoundingBoxDescent || fontSize * 0.78;
       return lastIndex * lineHeight + descent;
     }
@@ -2278,10 +1642,8 @@
       }
 
       const safeWidth = Math.max(8, boxWidth - 2);
-      const safeHeight = availHeight;
-
       let low = 10;
-      let high = Math.max(16, Math.floor(safeHeight * 1.15));
+      let high = Math.max(16, Math.floor(availHeight * 1.15));
       let bestSize = low;
       let bestItems = wrapLinesWithOffsets(text, safeWidth, low, fontFamily);
 
@@ -2299,7 +1661,7 @@
           }
         }
 
-        if (fitsWidth && totalHeight <= safeHeight) {
+        if (fitsWidth && totalHeight <= availHeight) {
           bestSize = midSize;
           bestItems = items;
           low = midSize + 1;
@@ -2311,10 +1673,9 @@
       return { fontSize: bestSize, lineItems: bestItems };
     }
 
-    function getMainTextLayout(rawText, left, right, top, mid, mainFont) {
+    function getMainTextLayout(rawText, left, right, top, mid) {
       const textBoxLeft = left;
-      const topPad = 10;
-      const textBoxTop = top + topPad;
+      const textBoxTop = top + 10;
       const textBoxWidth = Math.max(0, CANVAS_W - left - right);
 
       if (!rawText.trim() || textBoxWidth <= 0 || mid <= textBoxTop + 4) {
@@ -2324,25 +1685,15 @@
       }
 
       const hltKey = highlightRanges.map((r) => `${r.start}-${r.end}`).join(",");
-      const key = `${rawText}|||${left}|${right}|${top}|${mid}|${mainFont}|||${hltKey}`;
-      if (key === cachedLayoutKey && cachedMainLayout) {
-        return cachedMainLayout;
-      }
+      const key = `${rawText}|||${left}|${right}|${top}|${mid}|||${hltKey}`;
+      if (key === cachedLayoutKey && cachedMainLayout) return cachedMainLayout;
 
-      const { fontSize, lineItems } = fitTextToLine(
-        rawText,
-        textBoxWidth,
-        textBoxTop,
-        mid,
-        mainFont
-      );
-
-      const lineHeight = fontSize * LINE_GAP_RATIO;
+      const { fontSize, lineItems } = fitTextToLine(rawText, textBoxWidth, textBoxTop, mid, MAIN_FONT);
       const layout = {
         lineItems,
         fontSize,
-        fontFamily: mainFont,
-        lineHeight,
+        fontFamily: MAIN_FONT,
+        lineHeight: fontSize * LINE_GAP_RATIO,
         textBoxLeft,
         textBoxTop,
         textBoxWidth
@@ -2351,6 +1702,10 @@
       cachedLayoutKey = key;
       cachedMainLayout = layout;
       return layout;
+    }
+
+    function lineTopBase(i, textBoxTop, lineHeight) {
+      return textBoxTop + i * lineHeight;
     }
 
     function rangeToLineSegments(selStart, selEnd, layout) {
@@ -2363,18 +1718,15 @@
       const baseRef = measureCtx.measureText("কখগঘ");
       const matraLineOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
       const baseDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
-
       const microPad = Math.max(1, Math.round(fontSize * 0.025));
       const bgTop = Math.round(lineTopBase(0, textBoxTop, lineHeight) + matraLineOffset - microPad);
       const bgBottom = Math.round(lineTopBase(0, textBoxTop, lineHeight) + baseDescent + microPad);
       const bandHeight = Math.max(2, bgBottom - bgTop);
 
       const segments = [];
-
       for (let i = 0; i < lineItems.length; i++) {
         const item = lineItems[i];
         if (!item.text || item.start >= item.end) continue;
-
         const overlapStart = Math.max(selStart, item.start);
         const overlapEnd = Math.min(selEnd, item.end);
         if (overlapStart >= overlapEnd) continue;
@@ -2390,25 +1742,18 @@
         const x = textBoxLeft + prefixW;
         const lineTop = textBoxTop + i * lineHeight;
 
-        const segTop = Math.round(lineTop + matraLineOffset - microPad);
-
         segments.push({
           lineIndex: i,
           text: segText,
           x,
           yTop: lineTop,
           bgLeft: Math.floor(x),
-          bgTop: segTop,
+          bgTop: Math.round(lineTop + matraLineOffset - microPad),
           bgWidth: Math.ceil(segW),
           bgHeight: bandHeight
         });
       }
-
       return segments;
-    }
-
-    function lineTopBase(i, textBoxTop, lineHeight) {
-      return textBoxTop + i * lineHeight;
     }
 
     function hideHighlightPopover() {
@@ -2431,14 +1776,9 @@
       const pad = 10;
       let left = clientX - popRect.width / 2;
       let top = clientY - popRect.height - 10;
-
       if (left < pad) left = pad;
-      if (left + popRect.width > window.innerWidth - pad) {
-        left = window.innerWidth - popRect.width - pad;
-      }
-      if (top < pad) {
-        top = clientY + 14;
-      }
+      if (left + popRect.width > window.innerWidth - pad) left = window.innerWidth - popRect.width - pad;
+      if (top < pad) top = clientY + 14;
 
       highlightPopover.style.left = `${Math.round(left)}px`;
       highlightPopover.style.top = `${Math.round(top)}px`;
@@ -2449,12 +1789,8 @@
       const e = Math.max(0, Math.max(start, end));
       if (s >= e) return;
 
-      const overlapping = highlightRanges.filter(
-        (r) => !(e < r.start || s > r.end)
-      );
-      const others = highlightRanges.filter(
-        (r) => e < r.start || s > r.end
-      );
+      const overlapping = highlightRanges.filter((r) => !(e < r.start || s > r.end));
+      const others = highlightRanges.filter((r) => e < r.start || s > r.end);
 
       let mergedStart = s;
       let mergedEnd = e;
@@ -2463,11 +1799,7 @@
         mergedEnd = Math.max(mergedEnd, ov.end);
       }
 
-      others.push({
-        id: nextHighlightId++,
-        start: mergedStart,
-        end: mergedEnd
-      });
+      others.push({ id: nextHighlightId++, start: mergedStart, end: mergedEnd });
       others.sort((a, b) => a.start - b.start);
       highlightRanges = others;
       clearActiveCanvasSelection();
@@ -2484,9 +1816,7 @@
     });
 
     confirmHighlightBtn.addEventListener("click", () => {
-      if (pendingSelection) {
-        addHighlightRange(pendingSelection.start, pendingSelection.end);
-      }
+      if (pendingSelection) addHighlightRange(pendingSelection.start, pendingSelection.end);
       hideHighlightPopover();
     });
 
@@ -2506,9 +1836,7 @@
     });
 
     document.addEventListener("mousedown", (e) => {
-      if (highlightPopover.contains(e.target)) return;
-      if (e.target === canvas) return;
-
+      if (highlightPopover.contains(e.target) || e.target === canvas) return;
       const hadSelection = Boolean(activeCanvasSelection) || subjectSelected;
       subjectSelected = false;
       clearActiveCanvasSelection();
@@ -2520,21 +1848,14 @@
       if (!layout || !layout.lineItems.length) return null;
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop, textBoxWidth } = layout;
 
-      let targetLineIdx = 0;
-      if (pos.y <= textBoxTop) {
-        targetLineIdx = 0;
-      } else {
-        targetLineIdx = Math.floor((pos.y - textBoxTop) / lineHeight);
-        targetLineIdx = Math.max(0, Math.min(lineItems.length - 1, targetLineIdx));
-      }
+      let targetLineIdx = pos.y <= textBoxTop
+        ? 0
+        : Math.max(0, Math.min(lineItems.length - 1, Math.floor((pos.y - textBoxTop) / lineHeight)));
 
       const item = lineItems[targetLineIdx];
-      if (!item || !item.text) {
-        return item ? item.start : 0;
-      }
+      if (!item || !item.text) return item ? item.start : 0;
 
       const relX = Math.max(0, Math.min(textBoxWidth, pos.x - textBoxLeft));
-
       let bestIdx = 0;
       let bestDist = Infinity;
 
@@ -2546,27 +1867,18 @@
           bestIdx = i;
         }
       }
-
       return item.start + bestIdx;
     }
 
     function isPointOverMainText(pos, layout) {
       if (!layout || !layout.lineItems.length) return false;
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
-
       for (let i = 0; i < lineItems.length; i++) {
         const item = lineItems[i];
         if (!item.text) continue;
         const lineTop = textBoxTop + i * lineHeight;
-        const lineBottom = lineTop + lineHeight;
         const lineW = measureTextWithCommaFont(item.text, fontSize, fontFamily);
-
-        if (
-          pos.y >= lineTop - fontSize * 0.05 &&
-          pos.y <= lineBottom &&
-          pos.x >= textBoxLeft - 6 &&
-          pos.x <= textBoxLeft + lineW + 8
-        ) {
+        if (pos.y >= lineTop - fontSize * 0.05 && pos.y <= lineTop + lineHeight && pos.x >= textBoxLeft - 6 && pos.x <= textBoxLeft + lineW + 8) {
           return true;
         }
       }
@@ -2576,19 +1888,23 @@
     function findHighlightAtCanvasPoint(pos, layout) {
       if (!layout || !highlightRanges.length) return null;
       for (const hr of highlightRanges) {
-        const segs = rangeToLineSegments(hr.start, hr.end, layout);
-        for (const s of segs) {
-          if (
-            pos.x >= s.bgLeft &&
-            pos.x <= s.bgLeft + s.bgWidth &&
-            pos.y >= s.bgTop &&
-            pos.y <= s.bgTop + s.bgHeight
-          ) {
+        for (const s of rangeToLineSegments(hr.start, hr.end, layout)) {
+          if (pos.x >= s.bgLeft && pos.x <= s.bgLeft + s.bgWidth && pos.y >= s.bgTop && pos.y <= s.bgTop + s.bgHeight) {
             return hr.id;
           }
         }
       }
       return null;
+    }
+
+    function hitTestQuote(pos) {
+      if (!currentQuoteRect) return false;
+      return (
+        pos.x >= currentQuoteRect.x - 10 &&
+        pos.x <= currentQuoteRect.x + currentQuoteRect.w + 10 &&
+        pos.y >= currentQuoteRect.y - 10 &&
+        pos.y <= currentQuoteRect.y + currentQuoteRect.h + 10
+      );
     }
 
     function hitTestLogo(pos) {
@@ -2606,14 +1922,7 @@
       const handleSize = 22;
       const cx = currentSubjectRect.x + currentSubjectRect.w / 2;
       const cy = currentSubjectRect.y;
-      return {
-        x: cx - handleSize / 2,
-        y: cy - handleSize / 2,
-        w: handleSize,
-        h: handleSize,
-        cx,
-        cy
-      };
+      return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
     }
 
     function hitTestSubjectTopHandle(pos) {
@@ -2634,23 +1943,17 @@
         pos.x > currentSubjectRect.x + currentSubjectRect.w ||
         pos.y < currentSubjectRect.y ||
         pos.y > currentSubjectRect.y + currentSubjectRect.h
-      ) {
-        return false;
-      }
+      ) return false;
+
       const origX = Math.floor((pos.x - subjectPos.x) / subjectScale);
       const origY = Math.floor((pos.y - subjectPos.y) / subjectScale);
       if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
-      const px = bakedSubjectCtx.getImageData(origX, origY, 1, 1).data;
-      return px[3] > 20;
+      return bakedSubjectCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
 
     function computeSubjectVisualBounds() {
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-      let minX = CANVAS_W;
-      let minY = CANVAS_H;
-      let maxX = -1;
-      let maxY = -1;
-
+      let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
@@ -2661,9 +1964,7 @@
           }
         }
       }
-
       if (maxX < minX || maxY < minY) return null;
-
       return {
         x: subjectPos.x + minX * subjectScale,
         y: subjectPos.y + minY * subjectScale,
@@ -2679,11 +1980,7 @@
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-      let minX = CANVAS_W;
-      let minY = CANVAS_H;
-      let maxX = -1;
-      let maxY = -1;
-
+      let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
@@ -2694,39 +1991,31 @@
           }
         }
       }
-
       if (maxX < minX || maxY < minY) {
         subjectScale = 1;
         subjectPos = { x: left, y: 0 };
         return;
       }
-
       subjectScale = 1;
-      const dx = left - minX;
-      const dy = CANVAS_H - (maxY + 1);
-      subjectPos = { x: dx, y: dy };
+      subjectPos = { x: left - minX, y: CANVAS_H - (maxY + 1) };
     }
 
-    function buildSubTextLines(text, maxWidth, size1, size2, upFontFamily, downFontFamily) {
-      const paragraphs = text
-        .replace(/\r\n/g, "\n")
-        .split("\n")
-        .map((p) => p.trim())
-        .filter((p) => p !== "");
+    function buildSubTextLines(text, maxWidth, size1, size2) {
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter((p) => p !== "");
       if (!paragraphs.length) return [];
 
       const result = [];
       let lineIndex = 0;
-
       for (const para of paragraphs) {
         const initialSize = lineIndex === 0 ? size1 : size2;
-        const initialFont = lineIndex === 0 ? upFontFamily : downFontFamily;
-        const wrapped = wrapLines(para, maxWidth, initialSize, initialFont);
-        for (const wLine of wrapped) {
+        const initialFont = lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT;
+        for (const wLine of wrapLines(para, maxWidth, initialSize, initialFont)) {
           if (!wLine.trim()) continue;
-          const appliedSize = lineIndex === 0 ? size1 : size2;
-          const appliedFont = lineIndex === 0 ? upFontFamily : downFontFamily;
-          result.push({ text: wLine, size: appliedSize, fontFamily: appliedFont });
+          result.push({
+            text: wLine,
+            size: lineIndex === 0 ? size1 : size2,
+            fontFamily: lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT
+          });
           lineIndex++;
         }
       }
@@ -2737,15 +2026,17 @@
       const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
       const drawW = Math.round(imgW * scale);
       const drawH = Math.round(imgH * scale);
-      const dx = Math.round((CANVAS_W - drawW) / 2);
-      const dy = Math.round((CANVAS_H - drawH) / 2);
-      return { dx, dy, drawW, drawH };
+      return {
+        dx: Math.round((CANVAS_W - drawW) / 2),
+        dy: Math.round((CANVAS_H - drawH) / 2),
+        drawW,
+        drawH
+      };
     }
 
     function rebuildBakedSubject() {
       bakedSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       if (!hasImage) return;
-
       const tmp = document.createElement("canvas");
       tmp.width = CANVAS_W;
       tmp.height = CANVAS_H;
@@ -2753,16 +2044,13 @@
       tCtx.drawImage(sourceSubjectCanvas, 0, 0);
       tCtx.globalCompositeOperation = "destination-in";
       tCtx.drawImage(maskCanvas, 0, 0);
-
       bakedSubjectCtx.drawImage(tmp, 0, 0);
     }
 
     async function loadAIModel() {
       if (model && processor) return;
       const modelId = "briaai/RMBG-1.4";
-      model = await AutoModel.from_pretrained(modelId, {
-        config: { model_type: "custom" }
-      });
+      model = await AutoModel.from_pretrained(modelId, { config: { model_type: "custom" } });
       processor = await AutoProcessor.from_pretrained(modelId, {
         config: {
           do_normalize: true,
@@ -2784,7 +2072,6 @@
       const h = CANVAS_H;
       const threshold = parseInt(threshSlider.value, 10) || 140;
       const trimPx = parseInt(trimSlider.value, 10) || 0;
-
       const srcData = rawAlphaCtx.getImageData(0, 0, w, h).data;
       const binary = new Uint8Array(w * h);
 
@@ -2800,12 +2087,9 @@
             const idx = y * w + x;
             if (!current[idx]) {
               next[idx] = 0;
-              continue;
-            }
-            if (
+            } else if (
               x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
-              !current[idx - 1] || !current[idx + 1] ||
-              !current[idx - w] || !current[idx + w]
+              !current[idx - 1] || !current[idx + 1] || !current[idx - w] || !current[idx + w]
             ) {
               next[idx] = 0;
             } else {
@@ -2841,18 +2125,14 @@
 
       try {
         await loadAIModel();
-
         const cropCanvas = document.createElement("canvas");
         cropCanvas.width = drawW;
         cropCanvas.height = drawH;
-        const cCtx = cropCanvas.getContext("2d");
-        cCtx.drawImage(sourceSubjectCanvas, dx, dy, drawW, drawH, 0, 0, drawW, drawH);
+        cropCanvas.getContext("2d").drawImage(sourceSubjectCanvas, dx, dy, drawW, drawH, 0, 0, drawW, drawH);
 
-        const dataUrl = cropCanvas.toDataURL("image/png");
-        const rawImg = await RawImage.fromURL(dataUrl);
+        const rawImg = await RawImage.fromURL(cropCanvas.toDataURL("image/png"));
         const { pixel_values } = await processor(rawImg);
         const { output } = await model({ input: pixel_values });
-
         const maskTensor = output[0].mul(255).to("uint8");
         const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
 
@@ -2873,7 +2153,6 @@
 
         rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
-
         hasAiMask = true;
         buildHardEdgeMask();
         render();
@@ -2919,18 +2198,14 @@
     }
 
     function isNearStartPoint(pos) {
-      if (lassoPoints.length < 3) return false;
-      const dist = Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y);
-      return dist <= 20;
+      return lassoPoints.length >= 3 && Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y) <= 20;
     }
 
     function deactivateLassoMode(clearClosed = true) {
       lassoToolEnabled = false;
       lassoPoints = [];
       lassoMousePos = null;
-      if (clearClosed) {
-        lassoClosedSelection = null;
-      }
+      if (clearClosed) lassoClosedSelection = null;
       toggleLassoBtn.classList.remove("active");
       canvas.classList.remove("lasso-active");
       canvas.style.cursor = spaceHandHeld ? "grab" : "default";
@@ -2948,7 +2223,6 @@
       if (!hasImage || lassoPoints.length < 3) return;
       lassoClosedSelection = lassoPoints.map((pt) => ({ x: pt.x, y: pt.y }));
       deactivateLassoMode(false);
-
       const mode = lassoActionMode.value;
       if (mode !== "none") {
         applyLassoEffectToClosedSelection(mode);
@@ -2958,18 +2232,14 @@
     }
 
     function applyLassoEffectToClosedSelection(mode) {
-      if (!hasImage || !lassoClosedSelection || lassoClosedSelection.length < 3) return;
-      if (!mode || mode === "none") return;
-
+      if (!hasImage || !lassoClosedSelection || lassoClosedSelection.length < 3 || !mode || mode === "none") return;
       const localPts = toSubjectLocalPolygon(lassoClosedSelection);
 
       [rawAlphaCtx, maskCtx].forEach((mCtx) => {
         mCtx.save();
         mCtx.beginPath();
         mCtx.moveTo(localPts[0].x, localPts[0].y);
-        for (let i = 1; i < localPts.length; i++) {
-          mCtx.lineTo(localPts[i].x, localPts[i].y);
-        }
+        for (let i = 1; i < localPts.length; i++) mCtx.lineTo(localPts[i].x, localPts[i].y);
         mCtx.closePath();
 
         if (mode === "remove-inside") {
@@ -2980,16 +2250,13 @@
           const polyCopy = document.createElement("canvas");
           polyCopy.width = CANVAS_W;
           polyCopy.height = CANVAS_H;
-          const pCtx = polyCopy.getContext("2d");
-          pCtx.drawImage(mCtx.canvas, 0, 0);
+          polyCopy.getContext("2d").drawImage(mCtx.canvas, 0, 0);
 
           mCtx.globalCompositeOperation = "copy";
           mCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           mCtx.beginPath();
           mCtx.moveTo(localPts[0].x, localPts[0].y);
-          for (let i = 1; i < localPts.length; i++) {
-            mCtx.lineTo(localPts[i].x, localPts[i].y);
-          }
+          for (let i = 1; i < localPts.length; i++) mCtx.lineTo(localPts[i].x, localPts[i].y);
           mCtx.closePath();
           mCtx.clip();
           mCtx.drawImage(polyCopy, 0, 0);
@@ -3010,33 +2277,18 @@
         const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
         const drawW = bgImg.naturalWidth * scale;
         const drawH = bgImg.naturalHeight * scale;
-        const dx = (CANVAS_W - drawW) / 2;
-        const dy = (CANVAS_H - drawH) / 2;
-        ctx.drawImage(bgImg, dx, dy, drawW, drawH);
+        ctx.drawImage(bgImg, (CANVAS_W - drawW) / 2, (CANVAS_H - drawH) / 2, drawW, drawH);
       }
 
       const { left, right, top, bottom, mid } = getMargins();
-      const mainFont = fontSelect.value;
-      const quoteFont = quoteFontSelect.value;
-      const subUpFont = subFontSelect.value;
-      const subDownFont = subDownFontSelect.value;
-      const footerFont = bottomFontSelect.value;
 
       currentSubjectRect = null;
       if (hasImage) {
-        const rawParams = getRawParams();
-        const subjectToDraw = applyCameraRawFiltersToCanvas(bakedSubjectCanvas, rawParams);
-
-        const drawW = CANVAS_W * subjectScale;
-        const drawH = CANVAS_H * subjectScale;
-        const dx = subjectPos.x;
-        const dy = subjectPos.y;
-
+        const subjectToDraw = applyCameraRawFiltersToCanvas(bakedSubjectCanvas, getRawParams());
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(subjectToDraw, dx, dy, drawW, drawH);
+        ctx.drawImage(subjectToDraw, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
-
         currentSubjectRect = computeSubjectVisualBounds();
       }
 
@@ -3044,24 +2296,20 @@
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
         const canvasFitScale = Math.min(CANVAS_W / logoTrimmedCanvas.width, CANVAS_H / logoTrimmedCanvas.height);
-
         const logoW = Math.max(8, Math.round(logoTrimmedCanvas.width * canvasFitScale * scaleMult));
         const logoH = Math.max(8, Math.round(logoTrimmedCanvas.height * canvasFitScale * scaleMult));
 
-        let logoX;
-        let logoY;
+        let logoX, logoY;
         if (logoCustomPos) {
           logoX = Math.max(0, Math.min(CANVAS_W - logoW, Math.round(logoCustomPos.x)));
           logoY = Math.max(0, Math.min(CANVAS_H - logoH, Math.round(logoCustomPos.y)));
         } else {
           const maxBottomY = Math.max(8, top - LOGO_TOP_OFFSET);
-          const rightMarginX = CANVAS_W - right;
-          logoX = Math.max(left, rightMarginX - logoW);
+          logoX = Math.max(left, (CANVAS_W - right) - logoW);
           logoY = Math.max(0, maxBottomY - logoH);
         }
 
         currentLogoRect = { x: logoX, y: logoY, w: logoW, h: logoH };
-
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(logoTrimmedCanvas, logoX, logoY, logoW, logoH);
@@ -3069,25 +2317,28 @@
       }
 
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
-      const quoteOffsets = getQuoteOffsets();
       const quoteLiftSpace = Math.max(10, Math.round(quoteSize * 0.14));
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
-      ctx.font = `normal ${quoteSize}px ${quoteFont}, "Hind Siliguri", sans-serif`;
+      ctx.font = `normal ${quoteSize}px ${QUOTE_FONT}, "Hind Siliguri", sans-serif`;
       const qMetrics = ctx.measureText(BANGLA_QUOTE);
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
+      const qAscent = qMetrics.actualBoundingBoxAscent || quoteSize * 0.7;
       const qDescent = qMetrics.actualBoundingBoxDescent || 0;
-      ctx.fillText(
-        BANGLA_QUOTE,
-        left + qLeftOffset + quoteOffsets.x,
-        top - qDescent - quoteLiftSpace + quoteOffsets.y
-      );
+      const qDrawX = left + qLeftOffset + quoteOffsetsState.x;
+      const qBaselineY = top - qDescent - quoteLiftSpace + quoteOffsetsState.y;
+      ctx.fillText(BANGLA_QUOTE, qDrawX, qBaselineY);
+      currentQuoteRect = {
+        x: qDrawX - qLeftOffset,
+        y: qBaselineY - qAscent,
+        w: Math.max(24, qMetrics.width || quoteSize * 0.45),
+        h: Math.max(24, qAscent + qDescent)
+      };
       ctx.restore();
 
-      const rawText = textInput.value;
-      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
+      const layout = getMainTextLayout(textInput.value, left, right, top, mid);
       if (layout && layout.lineItems.length > 0) {
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
@@ -3095,21 +2346,15 @@
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
-
           ctx.save();
           ctx.fillStyle = highlightCanvasTexture || "#ffd600";
-          for (const seg of segs) {
-            ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-          }
+          for (const seg of segs) ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
           ctx.restore();
         }
 
         const selRange = activeCanvasSelection ||
           (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null
-            ? {
-                start: Math.min(canvasSelAnchor, canvasSelFocus),
-                end: Math.max(canvasSelAnchor, canvasSelFocus)
-              }
+            ? { start: Math.min(canvasSelAnchor, canvasSelFocus), end: Math.max(canvasSelAnchor, canvasSelFocus) }
             : null);
 
         if (selRange && selRange.end > selRange.start) {
@@ -3117,9 +2362,7 @@
           if (previewSegs.length > 0) {
             ctx.save();
             ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
-            for (const seg of previewSegs) {
-              ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
-            }
+            for (const seg of previewSegs) ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
             ctx.restore();
           }
         }
@@ -3127,11 +2370,10 @@
         ctx.save();
         ctx.fillStyle = "#000000";
         ctx.textAlign = "left";
-
         for (let layer = 0; layer < layers; layer++) {
           let curY = textBoxTop;
           for (const item of lineItems) {
-            drawTextWithCommaFont(ctx, item.text, textBoxLeft, curY, fontSize, mainFont, "top");
+            drawTextWithCommaFont(ctx, item.text, textBoxLeft, curY, fontSize, MAIN_FONT, "top");
             curY += lineHeight;
           }
         }
@@ -3148,29 +2390,18 @@
 
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
         const pad = 6;
-        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
-        const subLines = buildSubTextLines(
-          rawSubText,
-          innerMaxW,
-          subSize1,
-          subSize2,
-          subUpFont,
-          subDownFont
-        );
+        const subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
 
         if (subLines.length > 0) {
           let maxAdvanceW = 0;
           const lineEntries = [];
           let runningY = 0;
 
-          for (let i = 0; i < subLines.length; i++) {
-            const item = subLines[i];
+          for (const item of subLines) {
             const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
             if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
-
             const baseGlyphH = Math.round(item.size * 1.02);
             const baseAscent = Math.round(item.size * 0.8);
-
             lineEntries.push({
               text: item.text,
               size: item.size,
@@ -3179,23 +2410,18 @@
               baseGlyphH,
               offsetY: runningY
             });
-
             runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
           }
 
           const lastEntry = lineEntries[lineEntries.length - 1];
-          const fixedTextHeight = Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH);
-
           const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
-          const bgH = Math.min(subMaxHeight, Math.ceil(fixedTextHeight + pad * 2));
+          const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
 
           ctx.save();
           ctx.fillStyle = "#8b0000";
           ctx.fillRect(subStartX, subStartY, bgW, bgH);
-
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "left";
-
           for (const entry of lineEntries) {
             drawTextWithCommaFont(
               ctx,
@@ -3214,14 +2440,12 @@
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
-
         ctx.save();
         ctx.strokeStyle = "#00e5ff";
         ctx.lineWidth = 2.5;
         ctx.setLineDash([7, 5]);
         ctx.strokeRect(x, y, w, h);
         ctx.setLineDash([]);
-
         if (handleRect) {
           ctx.fillStyle = "#00e5ff";
           ctx.strokeStyle = "#12121c";
@@ -3241,35 +2465,26 @@
         ctx.restore();
       }
 
-      const bottomLineY = CANVAS_H - bottom;
-      const footerTopY = bottomLineY + 8;
-
+      const footerTopY = CANVAS_H - bottom + 8;
       const autoDateStr = getFormattedBanglaTodayDate();
-      const autoDateSize = parseInt(autoDateSizeSlider.value, 10) || 22;
-      const dateWidth = measureTextWithCommaFont(autoDateStr, autoDateSize, footerFont);
-      const rightMarginX = CANVAS_W - right;
-      const dateDrawX = Math.max(left, rightMarginX - dateWidth);
+      const dateWidth = measureTextWithCommaFont(autoDateStr, AUTO_DATE_SIZE, FOOTER_FONT);
+      const dateDrawX = Math.max(left, (CANVAS_W - right) - dateWidth);
 
       ctx.save();
       ctx.fillStyle = "#000000";
       ctx.textAlign = "left";
-      drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, autoDateSize, footerFont, "top");
-      ctx.restore();
+      drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, AUTO_DATE_SIZE, FOOTER_FONT, "top");
 
       const rawBottomText = bottomTextInput.value.trim();
       const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : SOURCE_PREFIX;
-      const bottomTextSize = parseInt(bottomTextSizeSlider.value, 10) || 22;
       const availLeftWidth = Math.max(20, dateDrawX - left - 16);
-      const bottomLines = wrapLines(fullBottomText, availLeftWidth, bottomTextSize, footerFont);
-      const bottomLineH = bottomTextSize * 1.15;
+      const bottomLines = wrapLines(fullBottomText, availLeftWidth, BOTTOM_TEXT_SIZE, FOOTER_FONT);
+      const bottomLineH = BOTTOM_TEXT_SIZE * 1.15;
 
-      ctx.save();
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "left";
       let curBottomY = footerTopY;
       for (const bLine of bottomLines) {
-        if (curBottomY + bottomTextSize > CANVAS_H - 4) break;
-        drawTextWithCommaFont(ctx, bLine, left, curBottomY, bottomTextSize, footerFont, "top");
+        if (curBottomY + BOTTOM_TEXT_SIZE > CANVAS_H - 4) break;
+        drawTextWithCommaFont(ctx, bLine, left, curBottomY, BOTTOM_TEXT_SIZE, FOOTER_FONT, "top");
         curBottomY += bottomLineH;
       }
       ctx.restore();
@@ -3279,16 +2494,11 @@
         ctx.strokeStyle = "#000000";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(0, top);
-        ctx.lineTo(CANVAS_W, top);
-        ctx.moveTo(0, CANVAS_H - bottom);
-        ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
-        ctx.moveTo(left, 0);
-        ctx.lineTo(left, CANVAS_H);
-        ctx.moveTo(CANVAS_W - right, 0);
-        ctx.lineTo(CANVAS_W - right, CANVAS_H);
-        ctx.moveTo(0, mid);
-        ctx.lineTo(CANVAS_W, mid);
+        ctx.moveTo(0, top); ctx.lineTo(CANVAS_W, top);
+        ctx.moveTo(0, CANVAS_H - bottom); ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
+        ctx.moveTo(left, 0); ctx.lineTo(left, CANVAS_H);
+        ctx.moveTo(CANVAS_W - right, 0); ctx.lineTo(CANVAS_W - right, CANVAS_H);
+        ctx.moveTo(0, mid); ctx.lineTo(CANVAS_W, mid);
         ctx.stroke();
         ctx.restore();
       }
@@ -3299,9 +2509,7 @@
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
-        for (let i = 1; i < lassoPoints.length; i++) {
-          ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
-        }
+        for (let i = 1; i < lassoPoints.length; i++) ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
         if (lassoMousePos) {
           const target = isNearStartPoint(lassoMousePos) ? lassoPoints[0] : lassoMousePos;
           ctx.lineTo(target.x, target.y);
@@ -3324,9 +2532,7 @@
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(lassoClosedSelection[0].x, lassoClosedSelection[0].y);
-        for (let i = 1; i < lassoClosedSelection.length; i++) {
-          ctx.lineTo(lassoClosedSelection[i].x, lassoClosedSelection[i].y);
-        }
+        for (let i = 1; i < lassoClosedSelection.length; i++) ctx.lineTo(lassoClosedSelection[i].x, lassoClosedSelection[i].y);
         ctx.closePath();
         ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
         ctx.fill();
@@ -3340,41 +2546,22 @@
     }
 
     function updateCanvasCursorAt(pos, modPressed = false) {
-      if (canvasPanning) {
-        canvas.style.cursor = "grabbing";
-        return;
-      }
-      if (modPressed || spaceHandHeld) {
-        canvas.style.cursor = "grab";
-        return;
-      }
-      if (lassoToolEnabled) {
-        canvas.style.cursor = "crosshair";
-        return;
-      }
-      if (draggingLogo || draggingSubject) {
-        canvas.style.cursor = "grabbing";
-        return;
-      }
-      if (resizingSubjectTop) {
-        canvas.style.cursor = "ns-resize";
-        return;
-      }
-      if (hitTestSubjectTopHandle(pos)) {
-        canvas.style.cursor = "ns-resize";
-        return;
-      }
+      if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
+      if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
+      if (lassoToolEnabled) { canvas.style.cursor = "crosshair"; return; }
+      if (draggingQuote || draggingLogo || draggingSubject) { canvas.style.cursor = "grabbing"; return; }
+      if (resizingSubjectTop || hitTestSubjectTopHandle(pos)) { canvas.style.cursor = "ns-resize"; return; }
+
       const hovered = hitTestGuide(pos);
       if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
         canvas.style.cursor = "ns-resize";
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
-      } else if (hitTestLogo(pos) || hitTestSubject(pos)) {
+      } else if (hitTestQuote(pos) || hitTestLogo(pos) || hitTestSubject(pos)) {
         canvas.style.cursor = "grab";
       } else if (
         cachedMainLayout &&
-        (isPointOverMainText(pos, cachedMainLayout) ||
-          findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
+        (isPointOverMainText(pos, cachedMainLayout) || findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
       ) {
         canvas.style.cursor = "text";
       } else {
@@ -3382,28 +2569,14 @@
       }
     }
 
-    function syncMarginLabels() {
-      const m = getMargins();
-      const qOff = getQuoteOffsets();
-      mTopVal.textContent = m.top + " px";
-      mBottomVal.textContent = m.bottom + " px";
-      mLeftVal.textContent = m.left + " px";
-      mRightVal.textContent = m.right + " px";
-      midLineVal.textContent = m.mid + " px";
+    function syncLabels() {
       quoteVal.textContent = quoteSlider.value + " px";
-      quoteOffsetXVal.textContent = qOff.x + " px";
-      quoteOffsetYVal.textContent = qOff.y + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
       logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
-      bottomTextSizeVal.textContent = bottomTextSizeSlider.value + " px";
-      bottomTextSizeBadge.textContent = bottomTextSizeSlider.value + " px";
-      autoDateSizeVal.textContent = autoDateSizeSlider.value + " px";
-      autoDateSizeBadge.textContent = autoDateSizeSlider.value + " px";
     }
 
     function setRawControlsEnabled(enabled) {
-      autoAdjustRawBtn.disabled = !enabled;
       resetRawBtn.disabled = !enabled;
     }
 
@@ -3413,13 +2586,13 @@
       lassoClosedSelection = null;
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
+      resetRawFiltersToNeutral();
       deactivateLassoMode(true);
       toggleLassoBtn.disabled = true;
       lassoActionMode.disabled = true;
       setRawControlsEnabled(false);
 
       const shouldAutoRemoveBg = Boolean(autoBgRemoveChk.checked);
-
       const img = new Image();
       img.crossOrigin = "anonymous";
 
@@ -3455,11 +2628,9 @@
         try {
           isProcessingBg = true;
           await loadAIModel();
-
           const rawImg = await RawImage.fromURL(imgUrl);
           const { pixel_values } = await processor(rawImg);
           const { output } = await model({ input: pixel_values });
-
           const maskTensor = output[0].mul(255).to("uint8");
           const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
 
@@ -3480,7 +2651,6 @@
 
           rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
-
           hasAiMask = true;
           buildHardEdgeMask();
           placeSubjectBottomLeftInitial();
@@ -3492,9 +2662,7 @@
           toggleLassoBtn.disabled = false;
           lassoActionMode.disabled = false;
           setRawControlsEnabled(true);
-          if (revokeAfter) {
-            URL.revokeObjectURL(imgUrl);
-          }
+          if (revokeAfter) URL.revokeObjectURL(imgUrl);
         }
       };
 
@@ -3502,9 +2670,7 @@
         toggleLassoBtn.disabled = false;
         lassoActionMode.disabled = false;
         setRawControlsEnabled(hasImage);
-        if (revokeAfter) {
-          URL.revokeObjectURL(imgUrl);
-        }
+        if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
       img.src = imgUrl;
@@ -3528,20 +2694,11 @@
 
       if (htmlData) {
         const match = htmlData.match(/<img[^>]+src=["']([^"']+)["']/i);
-        if (match && match[1]) {
-          candidateUrl = match[1];
-        }
+        if (match && match[1]) candidateUrl = match[1];
       }
       if (!candidateUrl && uriList) {
-        const firstLine = uriList
-          .split(/\r?\n/)
-          .map((s) => s.trim())
-          .find((s) => s && !s.startsWith("#"));
-        if (firstLine) {
-          candidateUrl = firstLine;
-        }
+        candidateUrl = uriList.split(/\r?\n/).map((s) => s.trim()).find((s) => s && !s.startsWith("#")) || "";
       }
-
       if (!candidateUrl) return;
 
       if (candidateUrl.startsWith("data:image/")) {
@@ -3559,9 +2716,7 @@
             return;
           }
         }
-      } catch (e) {
-        // ignore network/cors fallback
-      }
+      } catch (e) {}
 
       await loadSubjectImageFromUrl(candidateUrl, false);
     }
@@ -3569,14 +2724,9 @@
     [subjectDropGroup, previewArea].forEach((zone) => {
       zone.addEventListener("dragover", (e) => {
         e.preventDefault();
-        if (e.dataTransfer) {
-          e.dataTransfer.dropEffect = "copy";
-        }
-        if (zone === subjectDropGroup) {
-          subjectDropGroup.classList.add("drop-highlight");
-        } else {
-          previewArea.classList.add("drop-active");
-        }
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+        if (zone === subjectDropGroup) subjectDropGroup.classList.add("drop-highlight");
+        else previewArea.classList.add("drop-active");
       });
 
       zone.addEventListener("dragleave", (e) => {
@@ -3645,9 +2795,7 @@
       img.onload = () => {
         logo2Img = img;
         logoTrimmedCanvas = extractNonEmptyLogoCanvas(img);
-        if (logoTrimmedCanvas) {
-          saveLogoAsDefault(logoTrimmedCanvas);
-        }
+        if (logoTrimmedCanvas) saveLogoAsDefault(logoTrimmedCanvas);
         URL.revokeObjectURL(url);
         render();
       };
@@ -3655,7 +2803,7 @@
     });
 
     logo2ScaleSlider.addEventListener("input", () => {
-      syncMarginLabels();
+      syncLabels();
       render();
     });
 
@@ -3665,11 +2813,7 @@
     const handleMainTextChange = () => {
       const len = textInput.value.length;
       highlightRanges = highlightRanges
-        .map((r) => ({
-          ...r,
-          start: Math.max(0, Math.min(len, r.start)),
-          end: Math.max(0, Math.min(len, r.end))
-        }))
+        .map((r) => ({ ...r, start: Math.max(0, Math.min(len, r.start)), end: Math.max(0, Math.min(len, r.end)) }))
         .filter((r) => r.end > r.start);
       clearActiveCanvasSelection();
       hideHighlightPopover();
@@ -3685,72 +2829,18 @@
 
     bottomTextInput.addEventListener("input", render);
     attachCleanPasteHandler(bottomTextInput, () => render());
-    bottomFontSelect.addEventListener("change", render);
 
-    bottomTextSizeSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      saveFooterSizesAsDefault();
-      render();
-    });
+    subSizeSlider.addEventListener("input", () => { syncLabels(); render(); });
+    subLine2Slider.addEventListener("input", () => { syncLabels(); render(); });
+    quoteSlider.addEventListener("input", () => { syncLabels(); render(); });
 
-    autoDateSizeSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      saveFooterSizesAsDefault();
-      render();
-    });
-
-    subFontSelect.addEventListener("change", render);
-    subDownFontSelect.addEventListener("change", render);
-    subSizeSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      render();
-    });
-    subLine2Slider.addEventListener("input", () => {
-      syncMarginLabels();
-      render();
-    });
-    fontSelect.addEventListener("change", () => {
-      invalidateMainLayoutCache();
-      render();
-    });
-    quoteFontSelect.addEventListener("change", render);
-    quoteSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      render();
-    });
-
-    quoteOffsetXSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      saveQuoteOffsets();
-      render();
-    });
-
-    quoteOffsetYSlider.addEventListener("input", () => {
-      syncMarginLabels();
-      saveQuoteOffsets();
-      render();
-    });
-
-    [mTopSlider, mBottomSlider, mLeftSlider, mRightSlider, midLineSlider].forEach((sl) => {
-      sl.addEventListener("input", () => {
-        syncMarginLabels();
-        saveMarginsAsDefault();
-        invalidateMainLayoutCache();
-        render();
-      });
-    });
-
-    previewArea.addEventListener(
-      "wheel",
-      (e) => {
-        if (!e.altKey) return;
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
-        stageZoom = Math.max(0.25, Math.min(4.0, stageZoom * factor));
-        applyStageTransform();
-      },
-      { passive: false }
-    );
+    previewArea.addEventListener("wheel", (e) => {
+      if (!e.altKey) return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
+      stageZoom = Math.max(0.25, Math.min(4.0, stageZoom * factor));
+      applyStageTransform();
+    }, { passive: false });
 
     previewArea.addEventListener("mousedown", (e) => {
       if (!e.altKey && !spaceHandHeld) return;
@@ -3780,31 +2870,37 @@
         return;
       }
 
+      if (draggingQuote) {
+        quoteOffsetsState = {
+          x: Math.max(-450, Math.min(450, Math.round(pos.x - quoteDragOffset.x))),
+          y: Math.max(-450, Math.min(450, Math.round(pos.y - quoteDragOffset.y)))
+        };
+        canvas.style.cursor = "grabbing";
+        render();
+        return;
+      }
+
       if (resizingSubjectTop && currentSubjectRect) {
         const minTopY = subjectTopResizeAnchor.bottomY - 30;
         const clampedTopY = Math.min(minTopY, pos.y);
         const newHeight = Math.max(30, subjectTopResizeAnchor.bottomY - clampedTopY);
         const ratio = newHeight / Math.max(1, subjectTopResizeAnchor.initialHeight);
         const nextScale = Math.max(0.08, subjectTopResizeAnchor.initialScale * ratio);
-
         const rawCenterX = (currentSubjectRect.rawMinX + currentSubjectRect.rawMaxX + 1) / 2;
         const currentScreenCenterX = currentSubjectRect.x + currentSubjectRect.w / 2;
 
         subjectScale = nextScale;
         subjectPos.y = subjectTopResizeAnchor.bottomY - (currentSubjectRect.rawMaxY + 1) * nextScale;
         subjectPos.x = currentScreenCenterX - rawCenterX * nextScale;
-
         canvas.style.cursor = "ns-resize";
         render();
         return;
       }
 
       if (draggingLogo && currentLogoRect) {
-        const nextX = pos.x - logoDragOffset.x;
-        const nextY = pos.y - logoDragOffset.y;
         logoCustomPos = {
-          x: Math.max(0, Math.min(CANVAS_W - currentLogoRect.w, nextX)),
-          y: Math.max(0, Math.min(CANVAS_H - currentLogoRect.h, nextY))
+          x: Math.max(0, Math.min(CANVAS_W - currentLogoRect.w, pos.x - logoDragOffset.x)),
+          y: Math.max(0, Math.min(CANVAS_H - currentLogoRect.h, pos.y - logoDragOffset.y))
         };
         canvas.style.cursor = "grabbing";
         render();
@@ -3812,10 +2908,7 @@
       }
 
       if (draggingSubject) {
-        subjectPos = {
-          x: pos.x - subjectDragOffset.x,
-          y: pos.y - subjectDragOffset.y
-        };
+        subjectPos = { x: pos.x - subjectDragOffset.x, y: pos.y - subjectDragOffset.y };
         canvas.style.cursor = "grabbing";
         render();
         return;
@@ -3823,17 +2916,16 @@
 
       if (draggingGuide) {
         if (draggingGuide === "top" && !lockMarginsChk.checked) {
-          mTopSlider.value = Math.max(0, Math.min(400, Math.round(pos.y)));
+          marginsState.top = Math.max(0, Math.min(400, Math.round(pos.y)));
         } else if (draggingGuide === "bottom" && !lockMarginsChk.checked) {
-          mBottomSlider.value = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
+          marginsState.bottom = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
         } else if (draggingGuide === "left" && !lockMarginsChk.checked) {
-          mLeftSlider.value = Math.max(0, Math.min(350, Math.round(pos.x)));
+          marginsState.left = Math.max(0, Math.min(350, Math.round(pos.x)));
         } else if (draggingGuide === "right" && !lockMarginsChk.checked) {
-          mRightSlider.value = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
+          marginsState.right = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
         } else if (draggingGuide === "mid") {
-          midLineSlider.value = Math.max(80, Math.min(980, Math.round(pos.y)));
+          marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
         }
-        syncMarginLabels();
         saveMarginsAsDefault();
         invalidateMainLayoutCache();
         render();
@@ -3850,7 +2942,7 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
+      if (!draggingQuote && !draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
         canvas.style.cursor = "default";
       }
     });
@@ -3884,6 +2976,17 @@
         return;
       }
 
+      if (hitTestQuote(pos)) {
+        subjectSelected = false;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        draggingQuote = true;
+        quoteDragOffset = { x: pos.x - quoteOffsetsState.x, y: pos.y - quoteOffsetsState.y };
+        canvas.style.cursor = "grabbing";
+        render();
+        return;
+      }
+
       const hovered = hitTestGuide(pos);
       if (hovered) {
         subjectSelected = false;
@@ -3899,10 +3002,7 @@
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingLogo = true;
-        logoDragOffset = {
-          x: pos.x - currentLogoRect.x,
-          y: pos.y - currentLogoRect.y
-        };
+        logoDragOffset = { x: pos.x - currentLogoRect.x, y: pos.y - currentLogoRect.y };
         canvas.style.cursor = "grabbing";
         render();
         return;
@@ -3913,10 +3013,7 @@
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingSubject = true;
-        subjectDragOffset = {
-          x: pos.x - subjectPos.x,
-          y: pos.y - subjectPos.y
-        };
+        subjectDragOffset = { x: pos.x - subjectPos.x, y: pos.y - subjectPos.y };
         canvas.style.cursor = "grabbing";
         render();
         return;
@@ -3943,10 +3040,7 @@
           clearActiveCanvasSelection();
           pendingSelection = null;
           targetHighlightIdToRemove = hitHltId;
-          showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
-            canAdd: false,
-            canRemove: true
-          });
+          showHighlightPopoverAtClientPos(e.clientX, e.clientY, { canAdd: false, canRemove: true });
           render();
           return;
         }
@@ -3968,7 +3062,6 @@
         applyStageTransform();
         return;
       }
-
       if (hasImage && lassoToolEnabled && lassoPoints.length > 0 && e.target !== canvas) {
         lassoMousePos = getClientPointInCanvasSpace(e.clientX, e.clientY);
         render();
@@ -3976,10 +3069,8 @@
     });
 
     window.addEventListener("mousedown", (e) => {
-      if (!hasImage || !lassoToolEnabled) return;
-      if (e.target === canvas) return;
-      if (e.target === toggleLassoBtn || toggleLassoBtn.contains(e.target)) return;
-      if (e.target === lassoActionMode) return;
+      if (!hasImage || !lassoToolEnabled || e.target === canvas) return;
+      if (e.target === toggleLassoBtn || toggleLassoBtn.contains(e.target) || e.target === lassoActionMode) return;
       if (e.altKey || spaceHandHeld) return;
 
       const pos = getClientPointInCanvasSpace(e.clientX, e.clientY);
@@ -3993,55 +3084,26 @@
     });
 
     window.addEventListener("mouseup", (e) => {
-      if (canvasPanning) {
-        canvasPanning = false;
-        const rect = canvas.getBoundingClientRect();
-        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
-        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
-        } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
-        }
-      }
+      if (canvasPanning) canvasPanning = false;
+      if (resizingSubjectTop) resizingSubjectTop = false;
+      if (draggingSubject) draggingSubject = false;
 
-      if (resizingSubjectTop) {
-        resizingSubjectTop = false;
-        const rect = canvas.getBoundingClientRect();
-        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
-        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
-        } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
-        }
+      if (draggingQuote) {
+        draggingQuote = false;
+        saveQuoteOffsets();
       }
 
       if (draggingLogo) {
         draggingLogo = false;
-        if (logoCustomPos) {
-          saveLogoPositionAsDefault(logoCustomPos);
-        }
-        const rect = canvas.getBoundingClientRect();
-        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
-        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
-        } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
-        }
+        if (logoCustomPos) saveLogoPositionAsDefault(logoCustomPos);
       }
 
-      if (draggingSubject) {
-        draggingSubject = false;
-        const rect = canvas.getBoundingClientRect();
-        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
-        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
-        if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
-        } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
-        }
+      const rect = canvas.getBoundingClientRect();
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (inside) {
+        updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
+      } else {
+        canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
       }
 
       draggingGuide = null;
@@ -4060,10 +3122,7 @@
           pendingSelection = { start, end };
           targetHighlightIdToRemove = null;
           render();
-          showHighlightPopoverAtClientPos(e.clientX, e.clientY, {
-            canAdd: true,
-            canRemove: false
-          });
+          showHighlightPopoverAtClientPos(e.clientX, e.clientY, { canAdd: true, canRemove: false });
         } else {
           activeCanvasSelection = null;
           render();
@@ -4076,69 +3135,51 @@
       completeLassoDrawing();
     });
 
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (e.code === "Space" && !isTypingTarget(e.target)) {
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
+        if (!spaceHandHeld) {
+          spaceHandHeld = true;
+          if (!canvasPanning) canvas.style.cursor = "grab";
+        }
+        return;
+      }
+      if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
+      if (e.key === "Escape") {
+        subjectSelected = false;
+        lassoClosedSelection = null;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        if (lassoToolEnabled) deactivateLassoMode(true);
+        render();
+      }
+      if (!hasImage || !lassoToolEnabled) return;
+      if (e.key === "Enter" && lassoPoints.length >= 3) {
+        e.preventDefault();
+        completeLassoDrawing();
+      } else if (e.key === "Backspace" && lassoPoints.length > 0) {
+        e.preventDefault();
+        lassoPoints.pop();
+        render();
+      }
+    }, true);
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") {
+        if (!isTypingTarget(e.target)) {
           e.preventDefault();
           e.stopPropagation();
-          if (document.activeElement && typeof document.activeElement.blur === "function") {
-            document.activeElement.blur();
-          }
-          if (!spaceHandHeld) {
-            spaceHandHeld = true;
-            if (!canvasPanning) {
-              canvas.style.cursor = "grab";
-            }
-          }
-          return;
         }
-        if (e.key === "Alt") {
-          if (!canvasPanning) {
-            canvas.style.cursor = "grab";
-          }
-        }
-        if (e.key === "Escape") {
-          subjectSelected = false;
-          lassoClosedSelection = null;
-          clearActiveCanvasSelection();
-          hideHighlightPopover();
-          if (lassoToolEnabled) deactivateLassoMode(true);
-          render();
-        }
-        if (!hasImage || !lassoToolEnabled) return;
-        if (e.key === "Enter" && lassoPoints.length >= 3) {
-          e.preventDefault();
-          completeLassoDrawing();
-        } else if (e.key === "Backspace" && lassoPoints.length > 0) {
-          e.preventDefault();
-          lassoPoints.pop();
-          render();
-        }
-      },
-      true
-    );
-
-    window.addEventListener(
-      "keyup",
-      (e) => {
-        if (e.code === "Space") {
-          if (!isTypingTarget(e.target)) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-          spaceHandHeld = false;
-          if (!canvasPanning) {
-            canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
-          }
-          return;
-        }
-        if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
-          canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
-        }
-      },
-      true
-    );
+        spaceHandHeld = false;
+        if (!canvasPanning) canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
+        return;
+      }
+      if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
+        canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
+      }
+    }, true);
 
     toggleLassoBtn.addEventListener("click", () => {
       if (!hasImage) return;
@@ -4184,12 +3225,10 @@
 
     loadSavedMargins();
     loadSavedQuoteOffsets();
-    loadSavedRawParams();
-    loadSavedFooterSizes();
     loadSavedBg();
     loadSavedBorderPng();
     loadSavedLogo();
-    syncMarginLabels();
+    syncLabels();
     syncRawLabels();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
