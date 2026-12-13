@@ -1891,16 +1891,15 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // ১. বেস subject bg ইমেজ: ওপরের মার্জিনের দিকে যত ইচ্ছা যেতে পারবে,
-        // কিন্তু Sub Text ব্যাকগ্রাউন্ডের ওপরে যেটুকু যাবে তা দেখা যাবে না (নিচের অংশ দেখা যাবে)
+        // ১. বেস subject bg ইমেজ: মাঝের লাইন (mid)-এর ওপরে যতটুকু উঠবে ততটুকু মাস্ক হয়ে যাবে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
-        if (subBgBox && subBgBox.w > 0 && subBgBox.h > 0) {
+        if (mid > 0) {
           bacfontCompositeCtx.globalCompositeOperation = "destination-out";
           bacfontCompositeCtx.fillStyle = "#000000";
-          bacfontCompositeCtx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h);
+          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, mid);
         }
         bacfontCompositeCtx.restore();
 
@@ -1909,7 +1908,7 @@
         ctx.drawImage(bacfontCompositeCanvas, 0, 0);
         ctx.restore();
 
-        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর কালার মাল্টিপ্লাই (যেখানে ইমেজ নেই সেখানে কোনো মাল্টিপ্লাই নেই)
+        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর কালার মাল্টিপ্লাই (mid লাইনের ওপরে মাস্কড, খালি জায়গায় নেই)
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontColorLayerCtx.save();
@@ -1918,10 +1917,10 @@
           bacfontColorLayerCtx.globalCompositeOperation = "source-atop";
           bacfontColorLayerCtx.fillStyle = bacfontMultiplyColorInput.value || "#ffaa00";
           bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-          if (subBgBox && subBgBox.w > 0 && subBgBox.h > 0) {
+          if (mid > 0) {
             bacfontColorLayerCtx.globalCompositeOperation = "destination-out";
             bacfontColorLayerCtx.fillStyle = "#000000";
-            bacfontColorLayerCtx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h);
+            bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, mid);
           }
           bacfontColorLayerCtx.restore();
 
