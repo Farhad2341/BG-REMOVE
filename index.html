@@ -130,14 +130,6 @@
       border-radius: 6px;
       background: rgba(0, 229, 255, 0.08);
     }
-    .label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #d6d6e8;
-      font-weight: bold;
-    }
     .chk-row {
       display: inline-flex;
       align-items: center;
@@ -216,12 +208,6 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-reset {
-      flex: 0 0 auto;
-      background: #2b2b40;
-      border: 1px solid #444466;
-      color: #d6d6e8;
-    }
     .btn-export {
       background: #1565c0;
       border: 1px solid #1e88e5;
@@ -254,6 +240,14 @@
     .btn-tool.active {
       background: #2196f3;
       border-color: #2196f3;
+    }
+    .btn-undo {
+      background: #3949ab;
+      border: 1px solid #5c6bc0;
+      color: #ffffff;
+    }
+    .btn-undo:hover:not(:disabled) {
+      background: #3f51b5;
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -512,8 +506,11 @@
         <label><span>Threshold</span><span id="threshVal">140</span></label>
         <input type="range" id="threshSlider" min="30" max="230" value="140" />
       </div>
-      <div class="group">
+      <div class="row">
         <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>Lasso</button>
+        <button type="button" class="btn-undo" id="undoBtn" disabled title="Undo (Ctrl+Z)">Undo</button>
+      </div>
+      <div class="group">
         <select id="lassoActionMode" disabled>
           <option value="none" selected>None</option>
           <option value="remove-inside">Delete Inside</option>
@@ -522,28 +519,16 @@
       </div>
     </div>
 
-    <div class="box" id="cameraRawBox">
+    <div class="box" id="bacfontBox">
       <div class="box-header">
-        <div class="box-toggle" id="rawToggleBtn">
-          <span>Camera Raw Filter</span>
-          <span id="rawArrow">▾</span>
+        <div class="box-toggle" id="bacfontToggleBtn">
+          <span>subject bacfont</span>
+          <span id="bacfontArrow">▾</span>
         </div>
-        <button type="button" class="btn-reset" id="resetRawBtn" style="padding: 2px 7px; font-size: 10px;" disabled>Reset</button>
       </div>
       <div class="box-body">
         <div class="group">
-          <div class="label-row"><span>Clarity</span><span id="rawClarVal">0</span></div>
-          <input type="range" id="rawClarity" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Texture (Smooth / Detail)</span><span id="rawTexVal">0</span></div>
-          <input type="range" id="rawTexture" min="-100" max="100" value="0" />
-        </div>
-
-        <div class="group">
-          <div class="label-row"><span>Noise Reduction</span><span id="rawNoiseVal">0</span></div>
-          <input type="range" id="rawNoiseReduction" min="0" max="100" value="0" />
+          <input type="file" id="bacfontInput" accept="image/*" />
         </div>
       </div>
     </div>
@@ -657,25 +642,12 @@
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
 
+    const bacfontBox = document.getElementById("bacfontBox");
+    const bacfontToggleBtn = document.getElementById("bacfontToggleBtn");
+    const bacfontArrow = document.getElementById("bacfontArrow");
+    const bacfontInput = document.getElementById("bacfontInput");
+
     const autoBgRemoveChk = document.getElementById("autoBgRemoveChk");
-
-    const cameraRawBox = document.getElementById("cameraRawBox");
-    const rawToggleBtn = document.getElementById("rawToggleBtn");
-    const rawArrow = document.getElementById("rawArrow");
-    const resetRawBtn = document.getElementById("resetRawBtn");
-
-    const rawSliders = {
-      clarity: document.getElementById("rawClarity"),
-      texture: document.getElementById("rawTexture"),
-      noiseReduction: document.getElementById("rawNoiseReduction")
-    };
-
-    const rawLabels = {
-      clarity: document.getElementById("rawClarVal"),
-      texture: document.getElementById("rawTexVal"),
-      noiseReduction: document.getElementById("rawNoiseVal")
-    };
-
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
@@ -703,6 +675,7 @@
     const threshVal = document.getElementById("threshVal");
 
     const toggleLassoBtn = document.getElementById("toggleLassoBtn");
+    const undoBtn = document.getElementById("undoBtn");
     const lassoActionMode = document.getElementById("lassoActionMode");
 
     const canvas = document.getElementById("canvas");
@@ -719,6 +692,11 @@
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
       backupArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    bacfontToggleBtn.addEventListener("click", () => {
+      const isCollapsed = bacfontBox.classList.toggle("collapsed");
+      bacfontArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
     let backupStatusTimer = null;
@@ -893,6 +871,49 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
+    let undoStack = [];
+    const MAX_UNDO_STEPS = 20;
+
+    function updateUndoButtonState() {
+      undoBtn.disabled = !hasImage || undoStack.length === 0 || isProcessingBg;
+    }
+
+    function clearUndoHistory() {
+      undoStack = [];
+      updateUndoButtonState();
+    }
+
+    function pushUndoSnapshot() {
+      if (!hasImage) return;
+      try {
+        const rawSnap = rawAlphaCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+        const maskSnap = maskCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+        undoStack.push({
+          rawAlpha: rawSnap,
+          mask: maskSnap,
+          hasAiMask: hasAiMask
+        });
+        if (undoStack.length > MAX_UNDO_STEPS) {
+          undoStack.shift();
+        }
+        updateUndoButtonState();
+      } catch (e) {}
+    }
+
+    function performUndo() {
+      if (!hasImage || undoStack.length === 0 || isProcessingBg) return;
+      const prev = undoStack.pop();
+      rawAlphaCtx.putImageData(prev.rawAlpha, 0, 0);
+      maskCtx.putImageData(prev.mask, 0, 0);
+      hasAiMask = prev.hasAiMask;
+      lassoClosedSelection = null;
+      rebuildBakedSubject();
+      updateUndoButtonState();
+      render();
+    }
+
+    undoBtn.addEventListener("click", performUndo);
+
     let stagePan = { x: 0, y: 0 };
     let stageZoom = 1;
     let spaceHandHeld = false;
@@ -973,6 +994,14 @@
     let borderPngImg = null;
     let logo2Img = null;
 
+    // Subject Bacfont state (Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত, কোনো মার্জিন নেই)
+    let bacfontImg = null;
+    let bacfontScaleOffset = 0; // ব্যবহারকারী টেনে কম-বেশি করলে অতিরিক্ত উচ্চতা/স্কেল অ্যাডজাস্টমেন্ট
+    let bacfontSelected = false;
+    let resizingBacfontTop = false;
+    let currentBacfontRect = null;
+    let bacfontResizeAnchor = { bottomY: CANVAS_H, initialHeight: 100, initialOffset: 0 };
+
     let model = null;
     let processor = null;
     let hasImage = false;
@@ -1007,7 +1036,6 @@
 
     let cachedLayoutKey = "";
     let cachedMainLayout = null;
-    let rawRenderTimer = null;
 
     function saveQuoteOffsets() {
       try {
@@ -1029,212 +1057,6 @@
         }
       } catch (e) {}
     }
-
-    function getRawParams() {
-      return {
-        clarity: parseInt(rawSliders.clarity.value, 10) || 0,
-        texture: parseInt(rawSliders.texture.value, 10) || 0,
-        noiseReduction: parseInt(rawSliders.noiseReduction.value, 10) || 0
-      };
-    }
-
-    function isRawNeutral(p) {
-      return p.clarity === 0 && p.texture === 0 && p.noiseReduction === 0;
-    }
-
-    function syncRawLabels() {
-      const p = getRawParams();
-      rawLabels.clarity.textContent = p.clarity > 0 ? `+${p.clarity}` : String(p.clarity);
-      rawLabels.texture.textContent = p.texture > 0 ? `+${p.texture}` : String(p.texture);
-      rawLabels.noiseReduction.textContent = String(p.noiseReduction);
-    }
-
-    function resetRawFiltersToNeutral() {
-      rawSliders.clarity.value = "0";
-      rawSliders.texture.value = "0";
-      rawSliders.noiseReduction.value = "0";
-      syncRawLabels();
-    }
-
-    function applyCameraRawFiltersToCanvas(sourceCanvas, p) {
-      const w = sourceCanvas.width;
-      const h = sourceCanvas.height;
-      const out = document.createElement("canvas");
-      out.width = w;
-      out.height = h;
-      const oCtx = out.getContext("2d");
-      oCtx.drawImage(sourceCanvas, 0, 0);
-
-      if (isRawNeutral(p)) return out;
-
-      const imgData = oCtx.getImageData(0, 0, w, h);
-      const data = imgData.data;
-
-      let minX = w, minY = h, maxX = -1, maxY = -1;
-      for (let y = 0; y < h; y++) {
-        const rowOff = y * w * 4;
-        for (let x = 0; x < w; x++) {
-          if (data[rowOff + x * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      if (maxX < minX || maxY < minY) return out;
-
-      const pad = 4;
-      const bx0 = Math.max(0, minX - pad);
-      const by0 = Math.max(0, minY - pad);
-      const bx1 = Math.min(w - 1, maxX + pad);
-      const by1 = Math.min(h - 1, maxY + pad);
-
-      const copyBuf = new Uint8ClampedArray(data);
-      const clarAmt = p.clarity / 100;
-      const texAmt = p.texture / 100;
-      const noiseAmt = p.noiseReduction / 100;
-      const edgeThreshold = 34 + noiseAmt * 26;
-
-      for (let y = by0; y <= by1; y++) {
-        for (let x = bx0; x <= bx1; x++) {
-          const idx = (y * w + x) * 4;
-          if (copyBuf[idx + 3] === 0) continue;
-
-          let sum3R = 0, sum3G = 0, sum3B = 0, cnt3 = 0;
-          let nrR = 0, nrG = 0, nrB = 0, nrCnt = 0;
-
-          for (let dy = -1; dy <= 1; dy++) {
-            const ny = y + dy;
-            if (ny < 0 || ny >= h) continue;
-            for (let dx = -1; dx <= 1; dx++) {
-              const nx = x + dx;
-              if (nx < 0 || nx >= w) continue;
-              const nIdx = (ny * w + nx) * 4;
-              if (copyBuf[nIdx + 3] > 0) {
-                sum3R += copyBuf[nIdx];
-                sum3G += copyBuf[nIdx + 1];
-                sum3B += copyBuf[nIdx + 2];
-                cnt3++;
-
-                if (noiseAmt > 0) {
-                  const diff = Math.max(
-                    Math.abs(copyBuf[nIdx] - copyBuf[idx]),
-                    Math.abs(copyBuf[nIdx + 1] - copyBuf[idx + 1]),
-                    Math.abs(copyBuf[nIdx + 2] - copyBuf[idx + 2])
-                  );
-                  if (diff <= edgeThreshold) {
-                    nrR += copyBuf[nIdx];
-                    nrG += copyBuf[nIdx + 1];
-                    nrB += copyBuf[nIdx + 2];
-                    nrCnt++;
-                  }
-                }
-              }
-            }
-          }
-
-          const blur3R = cnt3 ? sum3R / cnt3 : copyBuf[idx];
-          const blur3G = cnt3 ? sum3G / cnt3 : copyBuf[idx + 1];
-          const blur3B = cnt3 ? sum3B / cnt3 : copyBuf[idx + 2];
-
-          let sum5R = 0, sum5G = 0, sum5B = 0, cnt5 = 0;
-          for (let dy = -2; dy <= 2; dy += 2) {
-            const ny = y + dy;
-            if (ny < 0 || ny >= h) continue;
-            for (let dx = -2; dx <= 2; dx += 2) {
-              const nx = x + dx;
-              if (nx < 0 || nx >= w) continue;
-              const nIdx = (ny * w + nx) * 4;
-              if (copyBuf[nIdx + 3] > 0) {
-                sum5R += copyBuf[nIdx];
-                sum5G += copyBuf[nIdx + 1];
-                sum5B += copyBuf[nIdx + 2];
-                cnt5++;
-              }
-            }
-          }
-
-          const blur5R = cnt5 ? sum5R / cnt5 : copyBuf[idx];
-          const blur5G = cnt5 ? sum5G / cnt5 : copyBuf[idx + 1];
-          const blur5B = cnt5 ? sum5B / cnt5 : copyBuf[idx + 2];
-
-          let r = copyBuf[idx];
-          let g = copyBuf[idx + 1];
-          let b = copyBuf[idx + 2];
-
-          if (noiseAmt > 0 && nrCnt > 0) {
-            const blendNR = Math.min(0.88, noiseAmt * 0.88);
-            r = r * (1 - blendNR) + (nrR / nrCnt) * blendNR;
-            g = g * (1 - blendNR) + (nrG / nrCnt) * blendNR;
-            b = b * (1 - blendNR) + (nrB / nrCnt) * blendNR;
-          }
-
-          if (texAmt !== 0) {
-            const detailR = r - blur3R;
-            const detailG = g - blur3G;
-            const detailB = b - blur3B;
-            if (texAmt < 0) {
-              const smoothBlend = Math.min(0.75, -texAmt * 0.75);
-              r = r * (1 - smoothBlend) + blur3R * smoothBlend;
-              g = g * (1 - smoothBlend) + blur3G * smoothBlend;
-              b = b * (1 - smoothBlend) + blur3B * smoothBlend;
-            } else {
-              r += detailR * texAmt * 1.1;
-              g += detailG * texAmt * 1.1;
-              b += detailB * texAmt * 1.1;
-            }
-          }
-
-          if (clarAmt !== 0) {
-            const midR = r - blur5R;
-            const midG = g - blur5G;
-            const midB = b - blur5B;
-            if (clarAmt < 0) {
-              const glowBlend = Math.min(0.45, -clarAmt * 0.45);
-              r = r * (1 - glowBlend) + blur5R * glowBlend + (-clarAmt) * 6;
-              g = g * (1 - glowBlend) + blur5G * glowBlend + (-clarAmt) * 5;
-              b = b * (1 - glowBlend) + blur5B * glowBlend + (-clarAmt) * 4;
-            } else {
-              r += midR * clarAmt * 0.85;
-              g += midG * clarAmt * 0.85;
-              b += midB * clarAmt * 0.85;
-            }
-          }
-
-          data[idx] = Math.max(0, Math.min(255, Math.round(r)));
-          data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
-          data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
-        }
-      }
-
-      oCtx.putImageData(imgData, 0, 0);
-      return out;
-    }
-
-    function scheduleRawRender() {
-      syncRawLabels();
-      if (rawRenderTimer) clearTimeout(rawRenderTimer);
-      rawRenderTimer = setTimeout(() => {
-        rawRenderTimer = null;
-        render();
-      }, 35);
-    }
-
-    rawToggleBtn.addEventListener("click", () => {
-      const isCollapsed = cameraRawBox.classList.toggle("collapsed");
-      rawArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    resetRawBtn.addEventListener("click", () => {
-      resetRawFiltersToNeutral();
-      render();
-    });
-
-    Object.values(rawSliders).forEach((sl) => {
-      sl.addEventListener("input", scheduleRawRender);
-    });
 
     function sanitizePastedText(str) {
       return str.replace(/[/*;>]/g, "");
@@ -1295,6 +1117,13 @@
       canvasSelAnchor = null;
       canvasSelFocus = null;
       activeCanvasSelection = null;
+    }
+
+    function clearAllSelections() {
+      subjectSelected = false;
+      bacfontSelected = false;
+      clearActiveCanvasSelection();
+      hideHighlightPopover();
     }
 
     function loadSavedBg() {
@@ -1399,6 +1228,108 @@
 
     function getMargins() {
       return marginsState;
+    }
+
+    function getSubTextBlockBounds(left, right, top, bottom, mid) {
+      const rawSubText = subTextInput.value;
+      const subStartX = left;
+      const subStartY = mid + SUB_MID_GAP;
+      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
+      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
+      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
+      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
+
+      if (!rawSubText.trim() || subMaxWidth <= 0 || subMaxHeight <= 0) {
+        return { x: subStartX, y: subStartY, w: 0, h: 0, bottomY: subStartY, entries: [], bgW: 0, bgH: 0, pad: 6 };
+      }
+
+      const pad = 6;
+      const subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
+      if (!subLines.length) {
+        return { x: subStartX, y: subStartY, w: 0, h: 0, bottomY: subStartY, entries: [], bgW: 0, bgH: 0, pad };
+      }
+
+      let maxAdvanceW = 0;
+      const lineEntries = [];
+      let runningY = 0;
+
+      for (const item of subLines) {
+        const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
+        if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
+        const baseGlyphH = Math.round(item.size * 1.02);
+        const baseAscent = Math.round(item.size * 0.8);
+        lineEntries.push({
+          text: item.text,
+          size: item.size,
+          fontFamily: item.fontFamily,
+          baseAscent,
+          baseGlyphH,
+          offsetY: runningY
+        });
+        runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
+      }
+
+      const lastEntry = lineEntries[lineEntries.length - 1];
+      const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
+      const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
+
+      return {
+        x: subStartX,
+        y: subStartY,
+        w: bgW,
+        h: bgH,
+        bottomY: subStartY + bgH,
+        entries: lineEntries,
+        bgW,
+        bgH,
+        pad
+      };
+    }
+
+    function computeBacfontRect(subBounds) {
+      if (!bacfontImg || !bacfontImg.complete || bacfontImg.naturalWidth <= 0 || bacfontImg.naturalHeight <= 0) {
+        return null;
+      }
+      // Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ (CANVAS_H) পর্যন্ত, কোনো বাম/ডান/নিচের মার্জিন নেই
+      const baseTopY = Math.max(0, Math.min(CANVAS_H - 20, subBounds.bottomY));
+      const baseHeight = Math.max(20, CANVAS_H - baseTopY);
+      const adjustedHeight = Math.max(24, Math.min(CANVAS_H, Math.round(baseHeight + bacfontScaleOffset)));
+      const drawY = CANVAS_H - adjustedHeight;
+      return {
+        x: 0,
+        y: drawY,
+        w: CANVAS_W,
+        h: adjustedHeight
+      };
+    }
+
+    function getBacfontTopHandleRect() {
+      if (!bacfontImg || !bacfontSelected || !currentBacfontRect) return null;
+      const handleSize = 22;
+      const cx = currentBacfontRect.x + currentBacfontRect.w / 2;
+      const cy = currentBacfontRect.y;
+      return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
+    }
+
+    function hitTestBacfontTopHandle(pos) {
+      const hRect = getBacfontTopHandleRect();
+      if (!hRect) return false;
+      return (
+        pos.x >= hRect.x - 6 &&
+        pos.x <= hRect.x + hRect.w + 6 &&
+        pos.y >= hRect.y - 6 &&
+        pos.y <= hRect.y + hRect.h + 6
+      );
+    }
+
+    function hitTestBacfont(pos) {
+      if (!bacfontImg || !currentBacfontRect) return false;
+      return (
+        pos.x >= currentBacfontRect.x &&
+        pos.x <= currentBacfontRect.x + currentBacfontRect.w &&
+        pos.y >= currentBacfontRect.y &&
+        pos.y <= currentBacfontRect.y + currentBacfontRect.h
+      );
     }
 
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
@@ -1695,10 +1626,8 @@
 
     document.addEventListener("mousedown", (e) => {
       if (highlightPopover.contains(e.target) || e.target === canvas) return;
-      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected;
-      subjectSelected = false;
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
+      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected || bacfontSelected;
+      clearAllSelections();
       if (hadSelection) render();
     });
 
@@ -1964,12 +1893,13 @@
 
     async function runAiBgRemovalOnCurrentSubject() {
       if (!hasImage || !currentSubjectFittedRect || isProcessingBg) return;
+      pushUndoSnapshot();
       const { dx, dy, drawW, drawH } = currentSubjectFittedRect;
 
       isProcessingBg = true;
       toggleLassoBtn.disabled = true;
       lassoActionMode.disabled = true;
-      setRawControlsEnabled(false);
+      updateUndoButtonState();
 
       try {
         await loadAIModel();
@@ -2010,7 +1940,7 @@
         isProcessingBg = false;
         toggleLassoBtn.disabled = false;
         lassoActionMode.disabled = false;
-        setRawControlsEnabled(true);
+        updateUndoButtonState();
       }
     }
 
@@ -2081,6 +2011,7 @@
 
     function applyLassoEffectToClosedSelection(mode) {
       if (!hasImage || !lassoClosedSelection || lassoClosedSelection.length < 3 || !mode || mode === "none") return;
+      pushUndoSnapshot();
       const localPts = toSubjectLocalPolygon(lassoClosedSelection);
 
       [rawAlphaCtx, maskCtx].forEach((mCtx) => {
@@ -2129,13 +2060,29 @@
       }
 
       const { left, right, top, bottom, mid } = getMargins();
+      const subBounds = getSubTextBlockBounds(left, right, top, bottom, mid);
 
-      currentSubjectRect = null;
-      if (hasImage) {
-        const subjectToDraw = applyCameraRawFiltersToCanvas(bakedSubjectCanvas, getRawParams());
+      // ১. Subject Bacfont: Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত (কোনো মার্জিন মানবে না), Subject ও Border-এর নিচে
+      currentBacfontRect = computeBacfontRect(subBounds);
+      if (bacfontImg && currentBacfontRect) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(subjectToDraw, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
+        ctx.drawImage(
+          bacfontImg,
+          currentBacfontRect.x,
+          currentBacfontRect.y,
+          currentBacfontRect.w,
+          currentBacfontRect.h
+        );
+        ctx.restore();
+      }
+
+      // ২. Subject Image: Subject Bacfont-এর ওপরে, Border-এর নিচে
+      currentSubjectRect = null;
+      if (hasImage) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bakedSubjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
         currentSubjectRect = computeSubjectVisualBounds();
       }
@@ -2212,63 +2159,49 @@
         ctx.restore();
       }
 
-      const rawSubText = subTextInput.value;
-      const subStartX = left;
-      const subStartY = mid + SUB_MID_GAP;
-      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
-      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
-      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
-      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
-
-      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const pad = 6;
-        const subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
-
-        if (subLines.length > 0) {
-          let maxAdvanceW = 0;
-          const lineEntries = [];
-          let runningY = 0;
-
-          for (const item of subLines) {
-            const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
-            if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
-            const baseGlyphH = Math.round(item.size * 1.02);
-            const baseAscent = Math.round(item.size * 0.8);
-            lineEntries.push({
-              text: item.text,
-              size: item.size,
-              fontFamily: item.fontFamily,
-              baseAscent,
-              baseGlyphH,
-              offsetY: runningY
-            });
-            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
-          }
-
-          const lastEntry = lineEntries[lineEntries.length - 1];
-          const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
-          const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
-
-          ctx.save();
-          ctx.fillStyle = "#8b0000";
-          ctx.fillRect(subStartX, subStartY, bgW, bgH);
-          ctx.fillStyle = "#ffffff";
-          ctx.textAlign = "left";
-          for (const entry of lineEntries) {
-            drawTextWithCommaFont(
-              ctx,
-              entry.text,
-              subStartX + pad,
-              subStartY + pad + entry.offsetY + entry.baseAscent,
-              entry.size,
-              entry.fontFamily,
-              "alphabetic"
-            );
-          }
-          ctx.restore();
+      if (subBounds.entries.length > 0 && subBounds.bgW > 0 && subBounds.bgH > 0) {
+        ctx.save();
+        ctx.fillStyle = "#8b0000";
+        ctx.fillRect(subBounds.x, subBounds.y, subBounds.bgW, subBounds.bgH);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        for (const entry of subBounds.entries) {
+          drawTextWithCommaFont(
+            ctx,
+            entry.text,
+            subBounds.x + subBounds.pad,
+            subBounds.y + subBounds.pad + entry.offsetY + entry.baseAscent,
+            entry.size,
+            entry.fontFamily,
+            "alphabetic"
+          );
         }
+        ctx.restore();
       }
 
+      // Subject Bacfont সিলেকশন বর্ডার ও রিসাইজ হ্যান্ডেল
+      if (bacfontImg && bacfontSelected && currentBacfontRect) {
+        const { x, y, w, h } = currentBacfontRect;
+        const bfHandle = getBacfontTopHandleRect();
+        ctx.save();
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.setLineDash([]);
+        if (bfHandle) {
+          ctx.fillStyle = "#00e5ff";
+          ctx.strokeStyle = "#12121c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bfHandle.cx, bfHandle.cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Subject Image সিলেকশন বর্ডার ও রিসাইজ হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
@@ -2290,6 +2223,7 @@
         ctx.restore();
       }
 
+      // ৩. Border (PNG): Subject Bacfont ও Subject Image-এর ওপরে
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -2382,7 +2316,10 @@
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
       if (lassoToolEnabled) { canvas.style.cursor = "crosshair"; return; }
       if (draggingQuote || draggingSubject) { canvas.style.cursor = "grabbing"; return; }
-      if (resizingSubjectTop || hitTestSubjectTopHandle(pos)) { canvas.style.cursor = "ns-resize"; return; }
+      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
+        canvas.style.cursor = "ns-resize";
+        return;
+      }
 
       const hovered = hitTestGuide(pos);
       if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
@@ -2391,6 +2328,8 @@
         canvas.style.cursor = "ew-resize";
       } else if (hitTestQuote(pos) || hitTestSubject(pos)) {
         canvas.style.cursor = "grab";
+      } else if (hitTestBacfont(pos)) {
+        canvas.style.cursor = "pointer";
       } else if (
         cachedMainLayout &&
         (isPointOverMainText(pos, cachedMainLayout) || findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
@@ -2407,21 +2346,16 @@
       subLine2Val.textContent = subLine2Slider.value;
     }
 
-    function setRawControlsEnabled(enabled) {
-      resetRawBtn.disabled = !enabled;
-    }
-
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
       hasAiMask = false;
-      subjectSelected = false;
+      clearAllSelections();
+      clearUndoHistory();
       lassoClosedSelection = null;
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
-      resetRawFiltersToNeutral();
       deactivateLassoMode(true);
       toggleLassoBtn.disabled = true;
       lassoActionMode.disabled = true;
-      setRawControlsEnabled(false);
 
       const shouldAutoRemoveBg = Boolean(autoBgRemoveChk.checked);
       const img = new Image();
@@ -2446,18 +2380,19 @@
         hasImage = true;
         rebuildBakedSubject();
         placeSubjectBottomLeftInitial();
+        updateUndoButtonState();
         render();
 
         if (!shouldAutoRemoveBg) {
           toggleLassoBtn.disabled = false;
           lassoActionMode.disabled = false;
-          setRawControlsEnabled(true);
           if (revokeAfter) URL.revokeObjectURL(imgUrl);
           return;
         }
 
         try {
           isProcessingBg = true;
+          updateUndoButtonState();
           await loadAIModel();
           const rawImg = await RawImage.fromURL(imgUrl);
           const { pixel_values } = await processor(rawImg);
@@ -2492,7 +2427,7 @@
           isProcessingBg = false;
           toggleLassoBtn.disabled = false;
           lassoActionMode.disabled = false;
-          setRawControlsEnabled(true);
+          updateUndoButtonState();
           if (revokeAfter) URL.revokeObjectURL(imgUrl);
         }
       };
@@ -2500,7 +2435,7 @@
       img.onerror = () => {
         toggleLassoBtn.disabled = false;
         lassoActionMode.disabled = false;
-        setRawControlsEnabled(hasImage);
+        updateUndoButtonState();
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
@@ -2632,6 +2567,22 @@
       img.src = url;
     });
 
+    bacfontInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        bacfontImg = img;
+        bacfontScaleOffset = 0;
+        bacfontSelected = true;
+        subjectSelected = false;
+        URL.revokeObjectURL(url);
+        render();
+      };
+      img.src = url;
+    });
+
     showMarginsChk.addEventListener("change", render);
     doubleLayerChk.addEventListener("change", render);
 
@@ -2705,6 +2656,16 @@
         return;
       }
 
+      if (resizingBacfontTop && currentBacfontRect) {
+        const clampedTopY = Math.max(0, Math.min(CANVAS_H - 24, pos.y));
+        const newHeight = Math.max(24, Math.min(CANVAS_H, bacfontResizeAnchor.bottomY - clampedTopY));
+        const baseHeight = Math.max(20, bacfontResizeAnchor.bottomY - bacfontResizeAnchor.initialOffset);
+        bacfontScaleOffset = Math.round(newHeight - baseHeight);
+        canvas.style.cursor = "ns-resize";
+        render();
+        return;
+      }
+
       if (resizingSubjectTop && currentSubjectRect) {
         const minTopY = subjectTopResizeAnchor.bottomY - 30;
         const clampedTopY = Math.min(minTopY, pos.y);
@@ -2757,7 +2718,7 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingQuote && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
+      if (!draggingQuote && !draggingSubject && !resizingSubjectTop && !resizingBacfontTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
         canvas.style.cursor = "default";
       }
     });
@@ -2772,6 +2733,20 @@
           return;
         }
         lassoPoints.push(pos);
+        render();
+        return;
+      }
+
+      if (bacfontSelected && hitTestBacfontTopHandle(pos) && currentBacfontRect) {
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        resizingBacfontTop = true;
+        bacfontResizeAnchor = {
+          bottomY: CANVAS_H,
+          initialHeight: Math.max(24, currentBacfontRect.h),
+          initialOffset: bacfontScaleOffset
+        };
+        canvas.style.cursor = "ns-resize";
         render();
         return;
       }
@@ -2792,9 +2767,7 @@
       }
 
       if (hitTestQuote(pos)) {
-        subjectSelected = false;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
+        clearAllSelections();
         draggingQuote = true;
         quoteDragOffset = { x: pos.x - quoteOffsetsState.x, y: pos.y - quoteOffsetsState.y };
         canvas.style.cursor = "grabbing";
@@ -2804,9 +2777,7 @@
 
       const hovered = hitTestGuide(pos);
       if (hovered) {
-        subjectSelected = false;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
+        clearAllSelections();
         draggingGuide = hovered;
         render();
         return;
@@ -2814,6 +2785,7 @@
 
       if (hitTestSubject(pos)) {
         subjectSelected = true;
+        bacfontSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingSubject = true;
@@ -2823,10 +2795,18 @@
         return;
       }
 
-      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+      if (hitTestBacfont(pos)) {
+        bacfontSelected = true;
         subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
+        canvas.style.cursor = "pointer";
+        render();
+        return;
+      }
+
+      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+        clearAllSelections();
         const idx = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
         if (idx !== null) {
           canvasTextSelecting = true;
@@ -2840,8 +2820,7 @@
       if (cachedMainLayout) {
         const hitHltId = findHighlightAtCanvasPoint(pos, cachedMainLayout);
         if (hitHltId !== null) {
-          subjectSelected = false;
-          clearActiveCanvasSelection();
+          clearAllSelections();
           pendingSelection = null;
           targetHighlightIdToRemove = hitHltId;
           showHighlightPopoverAtClientPos(e.clientX, e.clientY, { canAdd: false, canRemove: true });
@@ -2850,10 +2829,8 @@
         }
       }
 
-      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected;
-      subjectSelected = false;
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
+      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected || bacfontSelected;
+      clearAllSelections();
       if (hadSelection) render();
     });
 
@@ -2890,6 +2867,7 @@
     window.addEventListener("mouseup", (e) => {
       if (canvasPanning) canvasPanning = false;
       if (resizingSubjectTop) resizingSubjectTop = false;
+      if (resizingBacfontTop) resizingBacfontTop = false;
       if (draggingSubject) draggingSubject = false;
 
       if (draggingQuote) {
@@ -2935,6 +2913,13 @@
     });
 
     window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !isTypingTarget(e.target)) {
+        if (!undoBtn.disabled) {
+          e.preventDefault();
+          performUndo();
+        }
+        return;
+      }
       if (e.code === "Space" && !isTypingTarget(e.target)) {
         e.preventDefault();
         e.stopPropagation();
@@ -2947,10 +2932,8 @@
       }
       if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
       if (e.key === "Escape") {
-        subjectSelected = false;
+        clearAllSelections();
         lassoClosedSelection = null;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
         if (lassoToolEnabled) deactivateLassoMode(true);
         render();
       }
@@ -2985,10 +2968,8 @@
       if (lassoToolEnabled) {
         deactivateLassoMode(true);
       } else {
-        subjectSelected = false;
+        clearAllSelections();
         lassoClosedSelection = null;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
         lassoToolEnabled = true;
         lassoPoints = [];
         lassoMousePos = null;
@@ -3028,7 +3009,7 @@
     loadSavedBorderPng();
     loadSavedLogo();
     syncLabels();
-    syncRawLabels();
+    updateUndoButtonState();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
