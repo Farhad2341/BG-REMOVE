@@ -521,8 +521,8 @@
     <div class="box">
       <div class="box-title">Bottom Footer & Auto Date</div>
       <div class="group">
-        <label for="bottomTextInput">Bottom Text (Left)</label>
-        <textarea id="bottomTextInput" class="bottom-txt" placeholder="নিচের বাম পাশের লেখা দিন..."></textarea>
+        <label for="bottomTextInput">তথ্য সূত্রঃ (Bottom Text)</label>
+        <textarea id="bottomTextInput" class="bottom-txt" placeholder="তথ্য সূত্রের নাম লিখুন..."></textarea>
       </div>
       <div class="group">
         <label for="bottomFontSelect">Footer Font</label>
@@ -671,6 +671,7 @@
     const LOGO_TOP_OFFSET = 14;
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
+    const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
@@ -2405,43 +2406,6 @@
         }
       }
 
-      // ডাউন মার্জিনের নিচে ও ক্যানভাস বর্ডারের উপরে: বাম পাশে Bottom Text ও ডান মার্জিনের বাম পাশে অটোমেটিক তারিখ
-      const bottomLineY = CANVAS_H - bottom;
-      const footerTopY = bottomLineY + 8;
-
-      // অটোমেটিক তারিখ (ডান মার্জিনের বাম পাশ ধরে)
-      const autoDateStr = getFormattedBanglaTodayDate();
-      const autoDateSize = parseInt(autoDateSizeSlider.value, 10) || 22;
-      const dateWidth = measureTextWithCommaFont(autoDateStr, autoDateSize, footerFont);
-      const rightMarginX = CANVAS_W - right;
-      const dateDrawX = Math.max(left, rightMarginX - dateWidth);
-
-      ctx.save();
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "left";
-      drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, autoDateSize, footerFont, "top");
-      ctx.restore();
-
-      // বটম টেক্সট (বাম মার্জিন ধরে, ডাউন মার্জিনের নিচে এবং ক্যানভাস বর্ডারের উপরে)
-      const rawBottomText = bottomTextInput.value.trim();
-      if (rawBottomText) {
-        const bottomTextSize = parseInt(bottomTextSizeSlider.value, 10) || 22;
-        const availLeftWidth = Math.max(20, dateDrawX - left - 16);
-        const bottomLines = wrapLines(rawBottomText, availLeftWidth, bottomTextSize, footerFont);
-        const bottomLineH = bottomTextSize * 1.15;
-
-        ctx.save();
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "left";
-        let curBottomY = footerTopY;
-        for (const bLine of bottomLines) {
-          if (curBottomY + bottomTextSize > CANVAS_H - 4) break;
-          drawTextWithCommaFont(ctx, bLine, left, curBottomY, bottomTextSize, footerFont, "top");
-          curBottomY += bottomLineH;
-        }
-        ctx.restore();
-      }
-
       // সাবজেক্ট সিলেক্ট থাকলে চারপাশে সিলেকশন বক্স ও উপরের স্কেল হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
@@ -2466,6 +2430,50 @@
         ctx.restore();
       }
 
+      // বর্ডার ইমেজ (PNG): ক্যানভাসের নিজস্ব সাইজ (1000x1080) অনুযায়ী ফুটারের নিচে বসে
+      if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
+        ctx.restore();
+      }
+
+      // বর্ডার ইমেজের উপরে: ডাউন মার্জিনের নিচে ও ক্যানভাস বর্ডারের উপরে "তথ্য সূত্রঃ ..." এবং ডান মার্জিনের বাম পাশে অটোমেটিক তারিখ
+      const bottomLineY = CANVAS_H - bottom;
+      const footerTopY = bottomLineY + 8;
+
+      // অটোমেটিক তারিখ (ডান মার্জিনের বাম পাশ ধরে)
+      const autoDateStr = getFormattedBanglaTodayDate();
+      const autoDateSize = parseInt(autoDateSizeSlider.value, 10) || 22;
+      const dateWidth = measureTextWithCommaFont(autoDateStr, autoDateSize, footerFont);
+      const rightMarginX = CANVAS_W - right;
+      const dateDrawX = Math.max(left, rightMarginX - dateWidth);
+
+      ctx.save();
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "left";
+      drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, autoDateSize, footerFont, "top");
+      ctx.restore();
+
+      // বটম টেক্সট: সামনে সবসময় "তথ্য সূত্রঃ " থাকবে এবং এরপর বক্সের লেখা থাকবে
+      const rawBottomText = bottomTextInput.value.trim();
+      const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : SOURCE_PREFIX;
+      const bottomTextSize = parseInt(bottomTextSizeSlider.value, 10) || 22;
+      const availLeftWidth = Math.max(20, dateDrawX - left - 16);
+      const bottomLines = wrapLines(fullBottomText, availLeftWidth, bottomTextSize, footerFont);
+      const bottomLineH = bottomTextSize * 1.15;
+
+      ctx.save();
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "left";
+      let curBottomY = footerTopY;
+      for (const bLine of bottomLines) {
+        if (curBottomY + bottomTextSize > CANVAS_H - 4) break;
+        drawTextWithCommaFont(ctx, bLine, left, curBottomY, bottomTextSize, footerFont, "top");
+        curBottomY += bottomLineH;
+      }
+      ctx.restore();
+
       // MRG মার্জিন ও মাঝের লাইন (mid)
       if (showMarginsChk.checked) {
         ctx.save();
@@ -2483,14 +2491,6 @@
         ctx.moveTo(0, mid);
         ctx.lineTo(CANVAS_W, mid);
         ctx.stroke();
-        ctx.restore();
-      }
-
-      // বর্ডার ইমেজ (PNG): ক্যানভাসের নিজস্ব সাইজ (1000x1080) অনুযায়ী সবার উপরে বসে
-      if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
         ctx.restore();
       }
 
