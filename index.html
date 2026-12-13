@@ -194,6 +194,9 @@
     textarea.sub-txt {
       min-height: 48px;
     }
+    textarea.bottom-txt {
+      min-height: 40px;
+    }
     input[type="range"] {
       width: 100%;
       accent-color: #4caf50;
@@ -367,7 +370,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট ও সাব-টেক্সট -->
+  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, সাব-টেক্সট ও বটম টেক্সট/তারিখ -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -513,6 +516,48 @@
         </div>
       </div>
     </div>
+
+    <!-- সাব-টেক্সটের নিচে বটম টেক্সট ও অটোমেটিক তারিখ বক্স -->
+    <div class="box">
+      <div class="box-title">Bottom Footer & Auto Date</div>
+      <div class="group">
+        <label for="bottomTextInput">Bottom Text (Left)</label>
+        <textarea id="bottomTextInput" class="bottom-txt" placeholder="নিচের বাম পাশের লেখা দিন..."></textarea>
+      </div>
+      <div class="group">
+        <label for="bottomFontSelect">Footer Font</label>
+        <select id="bottomFontSelect">
+          <option value='"Kalpurush"' selected>Kalpurush</option>
+          <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
+          <option value='"Shurjobold"'>Shurjobold</option>
+          <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
+          <option value='"Bensen"'>Bensen</option>
+          <option value='"Hind Siliguri", sans-serif'>Hind Siliguri</option>
+          <option value='"Noto Sans Bengali", sans-serif'>Noto Sans Bengali</option>
+          <option value='"Tiro Bangla", serif'>Tiro Bangla</option>
+        </select>
+      </div>
+      <div class="group">
+        <div class="label-row">
+          <span>Bottom Text Size (<span id="bottomTextSizeBadge">22 px</span>)</span>
+          <button type="button" class="btn-mini-toggle" id="toggleBottomTextSizeBtn">Show</button>
+        </div>
+        <div class="scale-control hidden-control" id="bottomTextSizeControlRow">
+          <input type="range" id="bottomTextSizeSlider" min="10" max="72" value="22" />
+          <span id="bottomTextSizeVal" style="font-size: 11px; min-width: 36px; text-align: right;">22 px</span>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label-row">
+          <span>Auto Date Size (<span id="autoDateSizeBadge">22 px</span>)</span>
+          <button type="button" class="btn-mini-toggle" id="toggleAutoDateSizeBtn">Show</button>
+        </div>
+        <div class="scale-control hidden-control" id="autoDateSizeControlRow">
+          <input type="range" id="autoDateSizeSlider" min="10" max="72" value="22" />
+          <span id="autoDateSizeVal" style="font-size: 11px; min-width: 36px; text-align: right;">22 px</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- মাঝখানে ক্যানভাস (Alt + Drag/Scroll ও Space + Drag দিয়ে প্যান ও জুম) -->
@@ -631,6 +676,7 @@
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
     const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
+    const FOOTER_SIZES_STORAGE_KEY = "canvas_footer_sizes_v1";
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
@@ -642,6 +688,34 @@
       right: 110,
       mid: 420
     };
+
+    const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+    const BN_MONTHS = [
+      "জানুয়ারি",
+      "ফেব্রুয়ারি",
+      "মার্চ",
+      "এপ্রিল",
+      "মে",
+      "জুন",
+      "জুলাই",
+      "আগস্ট",
+      "সেপ্টেম্বর",
+      "অক্টোবর",
+      "নভেম্বর",
+      "ডিসেম্বর"
+    ];
+
+    function toBanglaDigits(num) {
+      return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+    }
+
+    function getFormattedBanglaTodayDate() {
+      const now = new Date();
+      const day = toBanglaDigits(now.getDate());
+      const month = BN_MONTHS[now.getMonth()];
+      const year = toBanglaDigits(now.getFullYear());
+      return `${day} ${month} ${year}`;
+    }
 
     function createDefaultWhiteBg() {
       const c = document.createElement("canvas");
@@ -776,6 +850,20 @@
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
 
+    const bottomTextInput = document.getElementById("bottomTextInput");
+    const bottomFontSelect = document.getElementById("bottomFontSelect");
+    const toggleBottomTextSizeBtn = document.getElementById("toggleBottomTextSizeBtn");
+    const bottomTextSizeControlRow = document.getElementById("bottomTextSizeControlRow");
+    const bottomTextSizeSlider = document.getElementById("bottomTextSizeSlider");
+    const bottomTextSizeVal = document.getElementById("bottomTextSizeVal");
+    const bottomTextSizeBadge = document.getElementById("bottomTextSizeBadge");
+
+    const toggleAutoDateSizeBtn = document.getElementById("toggleAutoDateSizeBtn");
+    const autoDateSizeControlRow = document.getElementById("autoDateSizeControlRow");
+    const autoDateSizeSlider = document.getElementById("autoDateSizeSlider");
+    const autoDateSizeVal = document.getElementById("autoDateSizeVal");
+    const autoDateSizeBadge = document.getElementById("autoDateSizeBadge");
+
     const mTopSlider = document.getElementById("mTopSlider");
     const mBottomSlider = document.getElementById("mBottomSlider");
     const mLeftSlider = document.getElementById("mLeftSlider");
@@ -827,7 +915,7 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    // Alt + Mouse ও Space + Mouse ক্যানভাস প্যান ও জুম স্টেট
+    // Alt + Drag/Scroll ও Space + Drag ক্যানভাস প্যান ও জুম স্টেট
     let stagePan = { x: 0, y: 0 };
     let stageZoom = 1;
     let spaceHandHeld = false;
@@ -840,6 +928,16 @@
       const tag = el.tagName ? el.tagName.toLowerCase() : "";
       return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
     }
+
+    // বাটন বা চেকবক্সে ক্লিক করলে ফোকাস সরিয়ে নেওয়া যাতে স্পেস চাপলে ক্রোমের মেনু/বাটন ট্রিগার না হয়
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target) return;
+      const btn = target.closest("button, input[type='checkbox'], input[type='range']");
+      if (btn && typeof btn.blur === "function") {
+        btn.blur();
+      }
+    }, true);
 
     function applyStageTransform() {
       canvasStage.style.transform = `translate(${Math.round(stagePan.x)}px, ${Math.round(stagePan.y)}px) scale(${stageZoom.toFixed(3)})`;
@@ -953,6 +1051,44 @@
       const isHidden = logoScaleControlRow.classList.toggle("hidden-control");
       toggleLogoScaleBtn.textContent = isHidden ? "Show" : "Hide";
     });
+
+    toggleBottomTextSizeBtn.addEventListener("click", () => {
+      const isHidden = bottomTextSizeControlRow.classList.toggle("hidden-control");
+      toggleBottomTextSizeBtn.textContent = isHidden ? "Show" : "Hide";
+    });
+
+    toggleAutoDateSizeBtn.addEventListener("click", () => {
+      const isHidden = autoDateSizeControlRow.classList.toggle("hidden-control");
+      toggleAutoDateSizeBtn.textContent = isHidden ? "Show" : "Hide";
+    });
+
+    function saveFooterSizesAsDefault() {
+      try {
+        const data = {
+          bottomTextSize: parseInt(bottomTextSizeSlider.value, 10) || 22,
+          autoDateSize: parseInt(autoDateSizeSlider.value, 10) || 22
+        };
+        localStorage.setItem(FOOTER_SIZES_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function loadSavedFooterSizes() {
+      try {
+        const raw = localStorage.getItem(FOOTER_SIZES_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Number.isFinite(parsed.bottomTextSize)) {
+          bottomTextSizeSlider.value = String(Math.max(10, Math.min(72, parsed.bottomTextSize)));
+        }
+        if (Number.isFinite(parsed.autoDateSize)) {
+          autoDateSizeSlider.value = String(Math.max(10, Math.min(72, parsed.autoDateSize)));
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
 
     function sanitizePastedText(str) {
       return str.replace(/[/*;>]/g, "");
@@ -2082,6 +2218,7 @@
       const quoteFont = quoteFontSelect.value;
       const subUpFont = subFontSelect.value;
       const subDownFont = subDownFontSelect.value;
+      const footerFont = bottomFontSelect.value;
 
       // ১. সাবজেক্ট ইমেজ (লোগো ইমেজের নিচে)
       currentSubjectRect = null;
@@ -2268,6 +2405,43 @@
         }
       }
 
+      // ডাউন মার্জিনের নিচে ও ক্যানভাস বর্ডারের উপরে: বাম পাশে Bottom Text ও ডান মার্জিনের বাম পাশে অটোমেটিক তারিখ
+      const bottomLineY = CANVAS_H - bottom;
+      const footerTopY = bottomLineY + 8;
+
+      // অটোমেটিক তারিখ (ডান মার্জিনের বাম পাশ ধরে)
+      const autoDateStr = getFormattedBanglaTodayDate();
+      const autoDateSize = parseInt(autoDateSizeSlider.value, 10) || 22;
+      const dateWidth = measureTextWithCommaFont(autoDateStr, autoDateSize, footerFont);
+      const rightMarginX = CANVAS_W - right;
+      const dateDrawX = Math.max(left, rightMarginX - dateWidth);
+
+      ctx.save();
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "left";
+      drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, autoDateSize, footerFont, "top");
+      ctx.restore();
+
+      // বটম টেক্সট (বাম মার্জিন ধরে, ডাউন মার্জিনের নিচে এবং ক্যানভাস বর্ডারের উপরে)
+      const rawBottomText = bottomTextInput.value.trim();
+      if (rawBottomText) {
+        const bottomTextSize = parseInt(bottomTextSizeSlider.value, 10) || 22;
+        const availLeftWidth = Math.max(20, dateDrawX - left - 16);
+        const bottomLines = wrapLines(rawBottomText, availLeftWidth, bottomTextSize, footerFont);
+        const bottomLineH = bottomTextSize * 1.15;
+
+        ctx.save();
+        ctx.fillStyle = "#000000";
+        ctx.textAlign = "left";
+        let curBottomY = footerTopY;
+        for (const bLine of bottomLines) {
+          if (curBottomY + bottomTextSize > CANVAS_H - 4) break;
+          drawTextWithCommaFont(ctx, bLine, left, curBottomY, bottomTextSize, footerFont, "top");
+          curBottomY += bottomLineH;
+        }
+        ctx.restore();
+      }
+
       // সাবজেক্ট সিলেক্ট থাকলে চারপাশে সিলেকশন বক্স ও উপরের স্কেল হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
@@ -2402,6 +2576,10 @@
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
       logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
+      bottomTextSizeVal.textContent = bottomTextSizeSlider.value + " px";
+      bottomTextSizeBadge.textContent = bottomTextSizeSlider.value + " px";
+      autoDateSizeVal.textContent = autoDateSizeSlider.value + " px";
+      autoDateSizeBadge.textContent = autoDateSizeSlider.value + " px";
     }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
@@ -2648,6 +2826,22 @@
 
     subTextInput.addEventListener("input", render);
     attachCleanPasteHandler(subTextInput, () => render());
+
+    bottomTextInput.addEventListener("input", render);
+    attachCleanPasteHandler(bottomTextInput, () => render());
+    bottomFontSelect.addEventListener("change", render);
+
+    bottomTextSizeSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      saveFooterSizesAsDefault();
+      render();
+    });
+
+    autoDateSizeSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      saveFooterSizesAsDefault();
+      render();
+    });
 
     subFontSelect.addEventListener("change", render);
     subDownFontSelect.addEventListener("change", render);
@@ -2982,51 +3176,67 @@
       }
     });
 
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" && !isTypingTarget(e.target)) {
-        e.preventDefault();
-        if (!spaceHandHeld) {
-          spaceHandHeld = true;
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.code === "Space" && !isTypingTarget(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (document.activeElement && typeof document.activeElement.blur === "function") {
+            document.activeElement.blur();
+          }
+          if (!spaceHandHeld) {
+            spaceHandHeld = true;
+            if (!canvasPanning) {
+              canvas.style.cursor = "grab";
+            }
+          }
+          return;
+        }
+        if (e.key === "Alt") {
           if (!canvasPanning) {
             canvas.style.cursor = "grab";
           }
         }
-        return;
-      }
-      if (e.key === "Alt") {
-        if (!canvasPanning) {
-          canvas.style.cursor = "grab";
+        if (e.key === "Escape") {
+          subjectSelected = false;
+          clearActiveCanvasSelection();
+          hideHighlightPopover();
+          render();
         }
-      }
-      if (e.key === "Escape") {
-        subjectSelected = false;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        render();
-      }
-      if (!hasImage || !lassoActive) return;
-      if (e.key === "Enter" && lassoPoints.length >= 3) {
-        e.preventDefault();
-        applyLassoPolygon();
-      } else if (e.key === "Backspace" && lassoPoints.length > 0) {
-        e.preventDefault();
-        lassoPoints.pop();
-        render();
-      }
-    });
+        if (!hasImage || !lassoActive) return;
+        if (e.key === "Enter" && lassoPoints.length >= 3) {
+          e.preventDefault();
+          applyLassoPolygon();
+        } else if (e.key === "Backspace" && lassoPoints.length > 0) {
+          e.preventDefault();
+          lassoPoints.pop();
+          render();
+        }
+      },
+      true
+    );
 
-    window.addEventListener("keyup", (e) => {
-      if (e.code === "Space") {
-        spaceHandHeld = false;
-        if (!canvasPanning) {
+    window.addEventListener(
+      "keyup",
+      (e) => {
+        if (e.code === "Space") {
+          if (!isTypingTarget(e.target)) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          spaceHandHeld = false;
+          if (!canvasPanning) {
+            canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          }
+          return;
+        }
+        if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
           canvas.style.cursor = lassoActive ? "crosshair" : "default";
         }
-        return;
-      }
-      if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
-        canvas.style.cursor = lassoActive ? "crosshair" : "default";
-      }
-    });
+      },
+      true
+    );
 
     toggleLassoBtn.addEventListener("click", () => {
       lassoActive = !lassoActive;
@@ -3065,6 +3275,7 @@
     });
 
     loadSavedMargins();
+    loadSavedFooterSizes();
     loadSavedBg();
     loadSavedBorderPng();
     loadSavedLogo();
