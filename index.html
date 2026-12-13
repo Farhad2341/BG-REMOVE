@@ -265,6 +265,31 @@
       border: 1px solid #444466;
       color: #d6d6e8;
     }
+    .btn-export {
+      background: #1565c0;
+      border: 1px solid #1e88e5;
+      color: #ffffff;
+    }
+    .btn-export:hover {
+      background: #1976d2;
+    }
+    .btn-import {
+      background: #00695c;
+      border: 1px solid #00897b;
+      color: #ffffff;
+    }
+    .btn-import:hover {
+      background: #00796b;
+    }
+    .backup-status {
+      font-size: 11px;
+      color: #81c784;
+      display: none;
+      text-align: center;
+    }
+    .backup-status.visible {
+      display: block;
+    }
     .btn-tool {
       background: #2b2b40;
       border: 1px solid #444466;
@@ -381,6 +406,16 @@
 
   <!-- বাম প্যানেল -->
   <div class="panel left">
+    <div class="box">
+      <div class="box-title">Backup & Sync (JSON)</div>
+      <div class="row">
+        <button type="button" class="btn-export" id="exportJsonBtn" title="সব সেটিংস, লোগো, বর্ডার ও ব্যাকগ্রাউন্ড JSON ফাইলে সেভ করুন">Export JSON</button>
+        <button type="button" class="btn-import" id="importJsonBtn" title="আগের সেভ করা JSON ফাইল লোড করুন">Import JSON</button>
+        <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" />
+      </div>
+      <div class="backup-status" id="backupStatusMsg"></div>
+    </div>
+
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
         <div class="box-toggle" id="marginToggleBtn">
@@ -779,6 +814,17 @@
     const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
     const FOOTER_SIZES_STORAGE_KEY = "canvas_footer_sizes_v1";
 
+    const ALL_BACKUP_KEYS = [
+      MARGIN_STORAGE_KEY,
+      QUOTE_OFFSET_STORAGE_KEY,
+      RAW_PARAMS_STORAGE_KEY,
+      BG_STORAGE_KEY,
+      BORDER_STORAGE_KEY,
+      LOGO_STORAGE_KEY,
+      LOGO_POS_STORAGE_KEY,
+      FOOTER_SIZES_STORAGE_KEY
+    ];
+
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
 
@@ -833,6 +879,11 @@
     const previewArea = document.getElementById("previewArea");
     const canvasStage = document.getElementById("canvasStage");
     const subjectDropGroup = document.getElementById("subjectDropGroup");
+
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const importJsonBtn = document.getElementById("importJsonBtn");
+    const importJsonFileInput = document.getElementById("importJsonFileInput");
+    const backupStatusMsg = document.getElementById("backupStatusMsg");
 
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
@@ -969,6 +1020,112 @@
     const ctx = canvas.getContext("2d");
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
+
+    let backupStatusTimer = null;
+    function showBackupStatus(msg, isError = false) {
+      backupStatusMsg.textContent = msg;
+      backupStatusMsg.style.color = isError ? "#ef5350" : "#81c784";
+      backupStatusMsg.classList.add("visible");
+      if (backupStatusTimer) clearTimeout(backupStatusTimer);
+      backupStatusTimer = setTimeout(() => {
+        backupStatusMsg.classList.remove("visible");
+      }, 2600);
+    }
+
+    exportJsonBtn.addEventListener("click", () => {
+      try {
+        const storageData = {};
+        ALL_BACKUP_KEYS.forEach((key) => {
+          const val = localStorage.getItem(key);
+          if (val !== null) {
+            storageData[key] = val;
+          }
+        });
+
+        const backupPayload = {
+          app: "1000x1080-canvas-studio",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          storage: storageData
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const dateStamp = new Date().toISOString().slice(0, 10);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `canvas-backup-${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showBackupStatus("JSON ব্যাকআপ ডাউনলোড হয়েছে!");
+      } catch (err) {
+        console.error(err);
+        showBackupStatus("Export করতে সমস্যা হয়েছে!", true);
+      }
+    });
+
+    importJsonBtn.addEventListener("click", () => {
+      importJsonFileInput.value = "";
+      importJsonFileInput.click();
+    });
+
+    importJsonFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const sourceObj = parsed && typeof parsed.storage === "object" && parsed.storage !== null
+            ? parsed.storage
+            : parsed;
+
+          if (!sourceObj || typeof sourceObj !== "object") {
+            throw new Error("Invalid JSON backup format");
+          }
+
+          let restoredCount = 0;
+          ALL_BACKUP_KEYS.forEach((key) => {
+            if (Object.prototype.hasOwnProperty.call(sourceObj, key) && sourceObj[key] !== null && sourceObj[key] !== undefined) {
+              const rawVal = typeof sourceObj[key] === "string"
+                ? sourceObj[key]
+                : JSON.stringify(sourceObj[key]);
+              localStorage.setItem(key, rawVal);
+              restoredCount++;
+            }
+          });
+
+          if (restoredCount === 0) {
+            showBackupStatus("ফাইলে কোনো সেভ করা সেটিংস পাওয়া যায়নি!", true);
+            return;
+          }
+
+          loadSavedMargins();
+          loadSavedQuoteOffsets();
+          loadSavedRawParams();
+          loadSavedFooterSizes();
+          loadSavedBg();
+          loadSavedBorderPng();
+          loadSavedLogo();
+          syncMarginLabels();
+          syncRawLabels();
+          invalidateMainLayoutCache();
+          render();
+
+          showBackupStatus(`সফলভাবে ${restoredCount}টি সেটিংস লোড হয়েছে!`);
+        } catch (err) {
+          console.error(err);
+          showBackupStatus("সঠিক JSON ব্যাকআপ ফাইল নয়!", true);
+        }
+      };
+      reader.readAsText(file);
+    });
 
     function createSoftPhotoshopCanvasTexturePattern() {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
