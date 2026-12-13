@@ -1893,7 +1893,7 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // ১. বেস subject bg ইমেজ: Sub Text ব্যাকগ্রাউন্ডের ওপরের সীমার (maskLimitY) ওপরে উঠলে মাস্ক হবে
+        // ১. বেস subject bg ইমেজ: Sub Text ব্যাকগ্রাউন্ডের ওপরের সীমার (maskLimitY) ওপরে মাস্কড এবং নিচে ব্যাকগ্রাউন্ডের সাথে Multiply হবে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
@@ -1906,11 +1906,12 @@
         bacfontCompositeCtx.restore();
 
         ctx.save();
+        ctx.globalCompositeOperation = "multiply";
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(bacfontCompositeCanvas, 0, 0);
         ctx.restore();
 
-        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর কালার মাল্টিপ্লাই (maskLimitY-এর ওপরে মাস্কড, নিচে দৃশ্যমান)
+        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর সিলেক্টেড কালারও Multiply হবে
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontColorLayerCtx.save();
@@ -2017,13 +2018,16 @@
       }
 
       if (subBgBox) {
+        // Sub Text ব্যাকগ্রাউন্ডটি নিচের ব্যাকগ্রাউন্ড ও subject bg-এর সাথে Multiply হবে
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         ctx.fillStyle = "#8b0000";
         ctx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h);
         ctx.restore();
 
+        // সাদা সাব-টেক্সট লেখাটি Multiply-এর ওপরে পরিষ্কার সাদা রঙে আঁকা হবে
         ctx.save();
+        ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = "#ffffff";
         ctx.textAlign = "left";
         for (const entry of subBgBox.lineEntries) {
