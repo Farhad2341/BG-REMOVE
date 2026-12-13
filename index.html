@@ -507,7 +507,7 @@
     const SUB_MID_GAP = 14;
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
-    const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
+    const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
 
     // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
@@ -1736,21 +1736,21 @@
 
       const { left, right, top, bottom, mid } = getMargins();
 
-      // ১. subject bg (Subject Image-এর নিচে, Border-এর নিচে)
+      // ১. subject bg (ক্যানভাস ব্যাকগ্রাউন্ডের সাথে অটোমেটিক Multiply, Subject Image-এর নিচে)
       currentBacfontRect = null;
       if (hasBacfontImage) {
         ctx.save();
+        ctx.globalCompositeOperation = "multiply";
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
         ctx.restore();
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
-      // ২. Subject Image (subject bg-এর ওপরে, Border-এর নিচে — ক্যানভাসের সাথে অটোমেটিক Multiply)
+      // ২. Subject Image (Normal মোডে subject bg-এর ওপরে, Border-এর নিচে)
       currentSubjectRect = null;
       if (hasImage) {
         ctx.save();
-        ctx.globalCompositeOperation = "multiply";
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
