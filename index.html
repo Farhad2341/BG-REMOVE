@@ -427,7 +427,7 @@
       <div class="box-title">Bottom Footer</div>
       <div class="group">
         <label for="bottomTextInput">তথ্যসূত্রঃ</label>
-        <textarea id="bottomTextInput" class="bottom-txt" placeholder="তথ্যসূত্রের নাম লিখুন..."></textarea>
+        <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
       </div>
     </div>
   </div>
@@ -532,6 +532,7 @@
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
+    const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
 
     // প্রয়োজনে আপনার নির্দিষ্ট ফেসবুক পেজের লিংক এখানে দিন
     const FB_PAGE_URL = "https://www.facebook.com/";
@@ -1158,7 +1159,6 @@
       return marginsState;
     }
 
-    // Sub Text ব্যাকগ্রাউন্ডের ওপরের সীমা (subject bg এর ওপরে উঠতে পারবে না)
     function getSubBgMinTopY() {
       const { mid } = getMargins();
       return mid + SUB_MID_GAP;
@@ -1783,7 +1783,6 @@
       const { left, right, top, bottom, mid } = getMargins();
       const subBgMinTopY = getSubBgMinTopY();
 
-      // ১. subject bg (ক্যানভাস ব্যাকগ্রাউন্ডের সাথে Multiply, Sub Text ব্যাকগ্রাউন্ডের ওপরে কখনোই যাবে না)
       currentBacfontRect = null;
       if (hasBacfontImage) {
         ctx.save();
@@ -1797,7 +1796,6 @@
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
-      // ২. Subject Image
       currentSubjectRect = null;
       if (hasImage) {
         ctx.save();
@@ -2000,7 +1998,7 @@
       drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, AUTO_DATE_SIZE, FOOTER_FONT, "top");
 
       const rawBottomText = bottomTextInput.value.trim();
-      const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : SOURCE_PREFIX;
+      const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : DEFAULT_NO_SOURCE_TEXT;
       const availLeftWidth = Math.max(20, dateDrawX - left - 16);
       const bottomLines = wrapLines(fullBottomText, availLeftWidth, BOTTOM_TEXT_SIZE, FOOTER_FONT);
       const bottomLineH = BOTTOM_TEXT_SIZE * 1.15;
@@ -2440,7 +2438,6 @@
       }
 
       if (resizingBacfontTop && currentBacfontRect) {
-        const minTopY = Math.max(getSubBgMinTopY(), bacfontTopResizeAnchor.bottomY - 30);
         const clampedTopY = Math.max(getSubBgMinTopY(), Math.min(bacfontTopResizeAnchor.bottomY - 30, pos.y));
         const newHeight = Math.max(20, bacfontTopResizeAnchor.bottomY - clampedTopY);
         const ratio = newHeight / Math.max(1, bacfontTopResizeAnchor.initialHeight);
