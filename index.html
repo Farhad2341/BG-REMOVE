@@ -379,7 +379,7 @@
 </head>
 <body>
 
-  <!-- বাম প্যানেল: মার্জিন, কোটেশন, প্রধান টেক্সট, সাব-টেক্সট ও বটম টেক্সট/তারিখ -->
+  <!-- বাম প্যানেল -->
   <div class="panel left">
     <div class="box collapsed" id="marginBox">
       <div class="box-header">
@@ -448,6 +448,14 @@
         <div class="group">
           <label><span>Quote Size (Q-SZ)</span><span id="quoteVal">280 px</span></label>
           <input type="range" id="quoteSlider" min="16" max="520" value="280" />
+        </div>
+        <div class="group">
+          <label><span>Quote X (Left / Right)</span><span id="quoteOffsetXVal">0 px</span></label>
+          <input type="range" id="quoteOffsetXSlider" min="-250" max="250" value="0" />
+        </div>
+        <div class="group">
+          <label><span>Quote Y (Up / Down)</span><span id="quoteOffsetYVal">0 px</span></label>
+          <input type="range" id="quoteOffsetYSlider" min="-250" max="250" value="0" />
         </div>
       </div>
     </div>
@@ -526,7 +534,6 @@
       </div>
     </div>
 
-    <!-- সাব-টেক্সটের নিচে বটম টেক্সট ও অটোমেটিক তারিখ বক্স -->
     <div class="box">
       <div class="box-title">Bottom Footer & Auto Date</div>
       <div class="group">
@@ -569,7 +576,7 @@
     </div>
   </div>
 
-  <!-- মাঝখানে ক্যানভাস (Alt + Drag/Scroll ও Space + Drag দিয়ে প্যান ও জুম) -->
+  <!-- মাঝখানে ক্যানভাস -->
   <div class="preview-area" id="previewArea">
     <div class="checkerboard" id="canvasStage">
       <canvas id="canvas" width="1000" height="1080"></canvas>
@@ -583,7 +590,7 @@
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল: হাইডযোগ্য BG, Border Image (PNG), Logo বক্স, সাবজেক্ট ইমেজ ও Camera Raw Filter -->
+  <!-- ডান প্যানেল -->
   <div class="panel right">
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
@@ -643,7 +650,13 @@
     </div>
 
     <div class="box">
-      <div class="box-title">Subject & Edge Cutout</div>
+      <div class="box-header">
+        <span class="box-toggle" style="cursor: default;">Subject & Edge Cutout</span>
+        <label class="chk-row" title="Auto Remove Background on Image Load">
+          <input type="checkbox" id="autoBgRemoveChk" />
+          <span>Auto BG</span>
+        </label>
+      </div>
       <div class="group" id="subjectDropGroup">
         <label for="imgInput">Subject Image (SUB)</label>
         <input type="file" id="imgInput" accept="image/*" />
@@ -658,15 +671,15 @@
       </div>
       <div class="group">
         <label><span>Lasso Selection</span></label>
-        <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>LASSO OFF</button>
+        <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>Lasso</button>
         <select id="lassoActionMode" disabled>
-          <option value="remove-inside">Delete Inside (IN-DEL)</option>
-          <option value="keep-inside">Keep Inside (IN-KEEP)</option>
+          <option value="none" selected>None</option>
+          <option value="remove-inside">Delete Inside</option>
+          <option value="keep-inside">Keep Inside</option>
         </select>
       </div>
     </div>
 
-    <!-- সাবজেক্ট ইমেজের বক্সের নিচে Camera Raw Filter ও Auto Adjustment -->
     <div class="box" id="cameraRawBox">
       <div class="box-header">
         <div class="box-toggle" id="rawToggleBtn">
@@ -721,6 +734,11 @@
         </div>
 
         <div class="group">
+          <div class="label-row"><span>Noise Reduction</span><span id="rawNoiseVal">0</span></div>
+          <input type="range" id="rawNoiseReduction" min="0" max="100" value="0" />
+        </div>
+
+        <div class="group">
           <div class="label-row"><span>Vibrance</span><span id="rawVibVal">0</span></div>
           <input type="range" id="rawVibrance" min="-100" max="100" value="0" />
         </div>
@@ -753,6 +771,8 @@
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্য সূত্রঃ ";
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
+    const QUOTE_OFFSET_STORAGE_KEY = "canvas_quote_offset_v1";
+    const RAW_PARAMS_STORAGE_KEY = "canvas_raw_params_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
@@ -887,6 +907,10 @@
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
     const quoteArrow = document.getElementById("quoteArrow");
+    const quoteOffsetXSlider = document.getElementById("quoteOffsetXSlider");
+    const quoteOffsetYSlider = document.getElementById("quoteOffsetYSlider");
+    const quoteOffsetXVal = document.getElementById("quoteOffsetXVal");
+    const quoteOffsetYVal = document.getElementById("quoteOffsetYVal");
 
     const bgBox = document.getElementById("bgBox");
     const bgToggleBtn = document.getElementById("bgToggleBtn");
@@ -899,6 +923,8 @@
     const logoBox = document.getElementById("logoBox");
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
+
+    const autoBgRemoveChk = document.getElementById("autoBgRemoveChk");
 
     const cameraRawBox = document.getElementById("cameraRawBox");
     const rawToggleBtn = document.getElementById("rawToggleBtn");
@@ -915,6 +941,7 @@
       blacks: document.getElementById("rawBlacks"),
       clarity: document.getElementById("rawClarity"),
       texture: document.getElementById("rawTexture"),
+      noiseReduction: document.getElementById("rawNoiseReduction"),
       vibrance: document.getElementById("rawVibrance"),
       saturation: document.getElementById("rawSaturation"),
       sharpen: document.getElementById("rawSharpen")
@@ -929,6 +956,7 @@
       blacks: document.getElementById("rawBlackVal"),
       clarity: document.getElementById("rawClarVal"),
       texture: document.getElementById("rawTexVal"),
+      noiseReduction: document.getElementById("rawNoiseVal"),
       vibrance: document.getElementById("rawVibVal"),
       saturation: document.getElementById("rawSatVal"),
       sharpen: document.getElementById("rawSharpVal")
@@ -1030,7 +1058,6 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    // Alt + Drag/Scroll ও Space + Drag ক্যানভাস প্যান ও জুম স্টেট
     let stagePan = { x: 0, y: 0 };
     let stageZoom = 1;
     let spaceHandHeld = false;
@@ -1142,7 +1169,7 @@
     let resizingSubjectTop = false;
     let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
-    let lassoActive = false;
+    let lassoToolEnabled = false;
     let lassoPoints = [];
     let lassoMousePos = null;
 
@@ -1162,6 +1189,37 @@
     let cachedMainLayout = null;
     let rawRenderTimer = null;
 
+    function getQuoteOffsets() {
+      return {
+        x: parseInt(quoteOffsetXSlider.value, 10) || 0,
+        y: parseInt(quoteOffsetYSlider.value, 10) || 0
+      };
+    }
+
+    function saveQuoteOffsets() {
+      try {
+        localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(getQuoteOffsets()));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function loadSavedQuoteOffsets() {
+      try {
+        const raw = localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Number.isFinite(parsed.x)) {
+          quoteOffsetXSlider.value = String(Math.max(-250, Math.min(250, parsed.x)));
+        }
+        if (Number.isFinite(parsed.y)) {
+          quoteOffsetYSlider.value = String(Math.max(-250, Math.min(250, parsed.y)));
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
     function getRawParams() {
       return {
         exposure: parseInt(rawSliders.exposure.value, 10) || 0,
@@ -1172,10 +1230,40 @@
         blacks: parseInt(rawSliders.blacks.value, 10) || 0,
         clarity: parseInt(rawSliders.clarity.value, 10) || 0,
         texture: parseInt(rawSliders.texture.value, 10) || 0,
+        noiseReduction: parseInt(rawSliders.noiseReduction.value, 10) || 0,
         vibrance: parseInt(rawSliders.vibrance.value, 10) || 0,
         saturation: parseInt(rawSliders.saturation.value, 10) || 0,
         sharpen: parseInt(rawSliders.sharpen.value, 10) || 0
       };
+    }
+
+    function saveRawParamsAsDefault(markAutoActive = false) {
+      try {
+        localStorage.setItem(
+          RAW_PARAMS_STORAGE_KEY,
+          JSON.stringify({ params: getRawParams(), autoActive: markAutoActive })
+        );
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function loadSavedRawParams() {
+      try {
+        const raw = localStorage.getItem(RAW_PARAMS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.params) {
+          Object.keys(rawSliders).forEach((k) => {
+            if (Number.isFinite(parsed.params[k])) {
+              rawSliders[k].value = String(parsed.params[k]);
+            }
+          });
+          autoAdjustRawBtn.classList.toggle("active", Boolean(parsed.autoActive));
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
     }
 
     function isRawNeutral(p) {
@@ -1188,6 +1276,7 @@
         p.blacks === 0 &&
         p.clarity === 0 &&
         p.texture === 0 &&
+        p.noiseReduction === 0 &&
         p.vibrance === 0 &&
         p.saturation === 0 &&
         p.sharpen === 0
@@ -1198,7 +1287,8 @@
       const p = getRawParams();
       Object.keys(rawLabels).forEach((k) => {
         const val = p[k];
-        rawLabels[k].textContent = (k !== "sharpen" && val > 0) ? `+${val}` : String(val);
+        const noPlus = k === "sharpen" || k === "noiseReduction";
+        rawLabels[k].textContent = (!noPlus && val > 0) ? `+${val}` : String(val);
       });
     }
 
@@ -1210,6 +1300,7 @@
       });
       autoAdjustRawBtn.classList.toggle("active", markAutoActive);
       syncRawLabels();
+      saveRawParamsAsDefault(markAutoActive);
     }
 
     function applyCameraRawFiltersToCanvas(sourceCanvas, p) {
@@ -1229,7 +1320,6 @@
       const data = imgData.data;
       const totalPixels = w * h;
 
-      // Bounding box of non-transparent pixels for fast local clarity/texture/sharpen
       let minX = w, minY = h, maxX = -1, maxY = -1;
       for (let y = 0; y < h; y++) {
         const rowOff = y * w * 4;
@@ -1257,7 +1347,6 @@
       const satAmt = p.saturation / 100;
       const vibAmt = p.vibrance / 100;
 
-      // Global tonal & color pass (Camera Raw basic tone & presence)
       for (let i = 0; i < totalPixels * 4; i += 4) {
         const a = data[i + 3];
         if (a === 0) continue;
@@ -1266,10 +1355,8 @@
         let g = data[i + 1] * expFactor;
         let b = data[i + 2] * expFactor;
 
-        // Luminance estimate (0..1)
         const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-        // Highlights (affect bright tones > 0.5)
         if (highAmt !== 0 && lum > 0.45) {
           const wHigh = Math.min(1, (lum - 0.45) / 0.55);
           r += highAmt * 68 * wHigh;
@@ -1277,7 +1364,6 @@
           b += highAmt * 68 * wHigh;
         }
 
-        // Shadows (lift or deepen dark/mid-dark tones < 0.6)
         if (shadAmt !== 0 && lum < 0.65) {
           const wShad = Math.min(1, (0.65 - lum) / 0.65);
           r += shadAmt * 72 * wShad;
@@ -1285,7 +1371,6 @@
           b += shadAmt * 72 * wShad;
         }
 
-        // Whites (push near-white highlights)
         if (whiteAmt !== 0 && lum > 0.68) {
           const wWhite = Math.min(1, (lum - 0.68) / 0.32);
           r += whiteAmt * 55 * wWhite;
@@ -1293,7 +1378,6 @@
           b += whiteAmt * 55 * wWhite;
         }
 
-        // Blacks (anchor deep blacks)
         if (blackAmt !== 0 && lum < 0.32) {
           const wBlack = Math.min(1, (0.32 - lum) / 0.32);
           r += blackAmt * 55 * wBlack;
@@ -1301,14 +1385,12 @@
           b += blackAmt * 55 * wBlack;
         }
 
-        // Contrast around mid-gray (128)
         if (contrastVal !== 0) {
           r = contrastFactor * (r - 128) + 128;
           g = contrastFactor * (g - 128) + 128;
           b = contrastFactor * (b - 128) + 128;
         }
 
-        // Vibrance (smart saturation protecting already saturated colors & skin tones)
         if (vibAmt !== 0) {
           const maxC = Math.max(r, g, b);
           const minC = Math.min(r, g, b);
@@ -1321,7 +1403,6 @@
           b = grayV + (b - grayV) * (1 + deltaV);
         }
 
-        // Saturation
         if (satAmt !== 0) {
           const grayS = 0.299 * r + 0.587 * g + 0.114 * b;
           const factorS = Math.max(0, 1 + satAmt);
@@ -1335,8 +1416,7 @@
         data[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
       }
 
-      // Clarity, Texture (negative = smooth glowy skin/fabric, positive = crisp detail) & Sharpen
-      if (p.clarity !== 0 || p.texture !== 0 || p.sharpen > 0) {
+      if (p.clarity !== 0 || p.texture !== 0 || p.noiseReduction > 0 || p.sharpen > 0) {
         const pad = 4;
         const bx0 = Math.max(0, minX - pad);
         const by0 = Math.max(0, minY - pad);
@@ -1346,15 +1426,18 @@
         const copyBuf = new Uint8ClampedArray(data);
         const clarAmt = p.clarity / 100;
         const texAmt = p.texture / 100;
+        const noiseAmt = p.noiseReduction / 100;
         const sharpAmt = p.sharpen / 100;
+        const edgeThreshold = 34 + noiseAmt * 26;
 
         for (let y = by0; y <= by1; y++) {
           for (let x = bx0; x <= bx1; x++) {
             const idx = (y * w + x) * 4;
             if (copyBuf[idx + 3] === 0) continue;
 
-            // 3x3 fine detail / smooth kernel
             let sum3R = 0, sum3G = 0, sum3B = 0, cnt3 = 0;
+            let nrR = 0, nrG = 0, nrB = 0, nrCnt = 0;
+
             for (let dy = -1; dy <= 1; dy++) {
               const ny = y + dy;
               if (ny < 0 || ny >= h) continue;
@@ -1367,6 +1450,20 @@
                   sum3G += copyBuf[nIdx + 1];
                   sum3B += copyBuf[nIdx + 2];
                   cnt3++;
+
+                  if (noiseAmt > 0) {
+                    const diff = Math.max(
+                      Math.abs(copyBuf[nIdx] - copyBuf[idx]),
+                      Math.abs(copyBuf[nIdx + 1] - copyBuf[idx + 1]),
+                      Math.abs(copyBuf[nIdx + 2] - copyBuf[idx + 2])
+                    );
+                    if (diff <= edgeThreshold) {
+                      nrR += copyBuf[nIdx];
+                      nrG += copyBuf[nIdx + 1];
+                      nrB += copyBuf[nIdx + 2];
+                      nrCnt++;
+                    }
+                  }
                 }
               }
             }
@@ -1374,7 +1471,6 @@
             const blur3G = cnt3 ? sum3G / cnt3 : copyBuf[idx + 1];
             const blur3B = cnt3 ? sum3B / cnt3 : copyBuf[idx + 2];
 
-            // 5x5 mid-tone local contrast / glow kernel
             let sum5R = 0, sum5G = 0, sum5B = 0, cnt5 = 0;
             for (let dy = -2; dy <= 2; dy += 2) {
               const ny = y + dy;
@@ -1399,7 +1495,16 @@
             let g = copyBuf[idx + 1];
             let b = copyBuf[idx + 2];
 
-            // Texture: negative smooths fine pores/grain into soft glow; positive enhances fine texture
+            if (noiseAmt > 0 && nrCnt > 0) {
+              const denR = nrR / nrCnt;
+              const denG = nrG / nrCnt;
+              const denB = nrB / nrCnt;
+              const blendNR = Math.min(0.88, noiseAmt * 0.88);
+              r = r * (1 - blendNR) + denR * blendNR;
+              g = g * (1 - blendNR) + denG * blendNR;
+              b = b * (1 - blendNR) + denB * blendNR;
+            }
+
             if (texAmt !== 0) {
               const detailR = r - blur3R;
               const detailG = g - blur3G;
@@ -1416,7 +1521,6 @@
               }
             }
 
-            // Clarity: midtone local contrast or soft luminous glow
             if (clarAmt !== 0) {
               const midR = r - blur5R;
               const midG = g - blur5G;
@@ -1433,7 +1537,6 @@
               }
             }
 
-            // Sharpen: crisp edge definition
             if (sharpAmt > 0) {
               r += (r - blur3R) * sharpAmt * 1.15;
               g += (g - blur3G) * sharpAmt * 1.15;
@@ -1453,6 +1556,7 @@
 
     function scheduleRawRender() {
       syncRawLabels();
+      saveRawParamsAsDefault(false);
       if (rawRenderTimer) clearTimeout(rawRenderTimer);
       rawRenderTimer = setTimeout(() => {
         rawRenderTimer = null;
@@ -1466,7 +1570,6 @@
     });
 
     autoAdjustRawBtn.addEventListener("click", () => {
-      // গ্লো (soft highlights/clarity glow), ইনহ্যান্স (vibrance, shadows, contrast) ও স্মুথ কোয়ালিটি (texture smooth + sharpen)
       setRawParams({
         exposure: 8,
         contrast: 14,
@@ -1476,6 +1579,7 @@
         blacks: -8,
         clarity: -14,
         texture: -26,
+        noiseReduction: 28,
         vibrance: 22,
         saturation: 8,
         sharpen: 24
@@ -1493,6 +1597,7 @@
         blacks: 0,
         clarity: 0,
         texture: 0,
+        noiseReduction: 0,
         vibrance: 0,
         saturation: 0,
         sharpen: 0
@@ -2083,7 +2188,6 @@
       return layout;
     }
 
-    // হাইলাইট উপর-নিচ দুই দিক থেকে সামান্য বাড়ানো হয়, কিন্তু ই-কার/ঈ-কারের ওপরে উঠে না বা উ-কার/ঊ-কারের নিচে নামে না
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
@@ -2206,7 +2310,6 @@
       render();
     }
 
-    // টেক্সট বক্সে সিলেক্ট করলে কোনো পপআপ আসবে না; শুধু ক্যানভাসে সিলেক্ট করলে আসবে
     clearAllHighlightsBtn.addEventListener("click", () => {
       highlightRanges = [];
       clearActiveCanvasSelection();
@@ -2237,7 +2340,6 @@
       render();
     });
 
-    // ক্যানভাসের বাইরে বা প্যানেলে ক্লিক করলে সাবজেক্ট সিলেকশন ও হাইলাইট পপআপ ক্লিয়ার হবে
     document.addEventListener("mousedown", (e) => {
       if (highlightPopover.contains(e.target)) return;
       if (e.target === canvas) return;
@@ -2409,7 +2511,6 @@
       };
     }
 
-    // সাবজেক্ট ইমেজ ডিফল্টভাবে বাম দিকে (left margin) সেট করা
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
       const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
@@ -2598,19 +2699,43 @@
     function isNearStartPoint(pos) {
       if (lassoPoints.length < 3) return false;
       const dist = Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y);
-      return dist <= 18;
+      return dist <= 20;
+    }
+
+    function deactivateLassoMode() {
+      lassoToolEnabled = false;
+      lassoPoints = [];
+      lassoMousePos = null;
+      toggleLassoBtn.classList.remove("active");
+      canvas.classList.remove("lasso-active");
+      canvas.style.cursor = spaceHandHeld ? "grab" : "default";
+    }
+
+    function toSubjectLocalPolygon(points) {
+      const safeScale = Math.max(0.0001, subjectScale);
+      return points.map((pt) => ({
+        x: (pt.x - subjectPos.x) / safeScale,
+        y: (pt.y - subjectPos.y) / safeScale
+      }));
     }
 
     function applyLassoPolygon() {
       if (!hasImage || lassoPoints.length < 3) return;
       const mode = lassoActionMode.value;
+      if (mode === "none") {
+        deactivateLassoMode();
+        render();
+        return;
+      }
+
+      const localPts = toSubjectLocalPolygon(lassoPoints);
 
       [rawAlphaCtx, maskCtx].forEach((mCtx) => {
         mCtx.save();
         mCtx.beginPath();
-        mCtx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
-        for (let i = 1; i < lassoPoints.length; i++) {
-          mCtx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+        mCtx.moveTo(localPts[0].x, localPts[0].y);
+        for (let i = 1; i < localPts.length; i++) {
+          mCtx.lineTo(localPts[i].x, localPts[i].y);
         }
         mCtx.closePath();
 
@@ -2618,7 +2743,7 @@
           mCtx.globalCompositeOperation = "destination-out";
           mCtx.fillStyle = "#ffffff";
           mCtx.fill();
-        } else {
+        } else if (mode === "keep-inside") {
           const polyCopy = document.createElement("canvas");
           polyCopy.width = CANVAS_W;
           polyCopy.height = CANVAS_H;
@@ -2628,9 +2753,9 @@
           mCtx.globalCompositeOperation = "copy";
           mCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           mCtx.beginPath();
-          mCtx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
-          for (let i = 1; i < lassoPoints.length; i++) {
-            mCtx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+          mCtx.moveTo(localPts[0].x, localPts[0].y);
+          for (let i = 1; i < localPts.length; i++) {
+            mCtx.lineTo(localPts[i].x, localPts[i].y);
           }
           mCtx.closePath();
           mCtx.clip();
@@ -2639,9 +2764,8 @@
         mCtx.restore();
       });
 
-      lassoPoints = [];
-      lassoMousePos = null;
       rebuildBakedSubject();
+      deactivateLassoMode();
       render();
     }
 
@@ -2664,7 +2788,6 @@
       const subDownFont = subDownFontSelect.value;
       const footerFont = bottomFontSelect.value;
 
-      // ১. সাবজেক্ট ইমেজ + Camera Raw Filter (লোগো ইমেজের নিচে)
       currentSubjectRect = null;
       if (hasImage) {
         const rawParams = getRawParams();
@@ -2683,7 +2806,6 @@
         currentSubjectRect = computeSubjectVisualBounds();
       }
 
-      // ২. লোগো ইমেজ (সাবজেক্ট ইমেজের উপরে)
       currentLogoRect = null;
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
@@ -2712,8 +2834,8 @@
         ctx.restore();
       }
 
-      // বাংলা কোটেশন মার্ক ( “ ) — উপরের মার্জিন থেকে এক স্পেসের মতো উপরে উঠে থাকে
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
+      const quoteOffsets = getQuoteOffsets();
       const quoteLiftSpace = Math.max(10, Math.round(quoteSize * 0.14));
       ctx.save();
       ctx.fillStyle = "#000000";
@@ -2723,10 +2845,13 @@
       const qMetrics = ctx.measureText(BANGLA_QUOTE);
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
       const qDescent = qMetrics.actualBoundingBoxDescent || 0;
-      ctx.fillText(BANGLA_QUOTE, left + qLeftOffset, top - qDescent - quoteLiftSpace);
+      ctx.fillText(
+        BANGLA_QUOTE,
+        left + qLeftOffset + quoteOffsets.x,
+        top - qDescent - quoteLiftSpace + quoteOffsets.y
+      );
       ctx.restore();
 
-      // Main Text (TXT)
       const rawText = textInput.value;
       const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
       if (layout && layout.lineItems.length > 0) {
@@ -2779,7 +2904,6 @@
         ctx.restore();
       }
 
-      // Sub Text (SUB-TXT)
       const rawSubText = subTextInput.value;
       const subStartX = left;
       const subStartY = mid + SUB_MID_GAP;
@@ -2853,7 +2977,6 @@
         }
       }
 
-      // সাবজেক্ট সিলেক্ট থাকলে চারপাশে সিলেকশন বক্স ও উপরের স্কেল হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
@@ -2877,7 +3000,6 @@
         ctx.restore();
       }
 
-      // বর্ডার ইমেজ (PNG)
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -2885,7 +3007,6 @@
         ctx.restore();
       }
 
-      // বর্ডার ইমেজের উপরে: "তথ্য সূত্রঃ ..." এবং ডান পাশে অটোমেটিক তারিখ
       const bottomLineY = CANVAS_H - bottom;
       const footerTopY = bottomLineY + 8;
 
@@ -2919,7 +3040,6 @@
       }
       ctx.restore();
 
-      // MRG মার্জিন ও মাঝের লাইন (mid)
       if (showMarginsChk.checked) {
         ctx.save();
         ctx.strokeStyle = "#000000";
@@ -2939,7 +3059,7 @@
         ctx.restore();
       }
 
-      if (lassoActive && lassoPoints.length > 0) {
+      if (lassoToolEnabled && lassoPoints.length > 0) {
         ctx.save();
         ctx.strokeStyle = "#00ffcc";
         ctx.lineWidth = 3;
@@ -2976,16 +3096,16 @@
         canvas.style.cursor = "grab";
         return;
       }
+      if (lassoToolEnabled) {
+        canvas.style.cursor = "crosshair";
+        return;
+      }
       if (draggingLogo || draggingSubject) {
         canvas.style.cursor = "grabbing";
         return;
       }
       if (resizingSubjectTop) {
         canvas.style.cursor = "ns-resize";
-        return;
-      }
-      if (lassoActive) {
-        canvas.style.cursor = "crosshair";
         return;
       }
       if (hitTestSubjectTopHandle(pos)) {
@@ -3012,12 +3132,15 @@
 
     function syncMarginLabels() {
       const m = getMargins();
+      const qOff = getQuoteOffsets();
       mTopVal.textContent = m.top + " px";
       mBottomVal.textContent = m.bottom + " px";
       mLeftVal.textContent = m.left + " px";
       mRightVal.textContent = m.right + " px";
       midLineVal.textContent = m.mid + " px";
       quoteVal.textContent = quoteSlider.value + " px";
+      quoteOffsetXVal.textContent = qOff.x + " px";
+      quoteOffsetYVal.textContent = qOff.y + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
       logo2ScaleVal.textContent = logo2ScaleSlider.value + "%";
@@ -3037,11 +3160,12 @@
       subjectSelected = false;
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
-      lassoPoints = [];
-      lassoMousePos = null;
+      deactivateLassoMode();
       toggleLassoBtn.disabled = true;
       lassoActionMode.disabled = true;
       setRawControlsEnabled(false);
+
+      const shouldAutoRemoveBg = Boolean(autoBgRemoveChk.checked);
 
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -3064,6 +3188,14 @@
         rebuildBakedSubject();
         placeSubjectBottomLeftInitial();
         render();
+
+        if (!shouldAutoRemoveBg) {
+          toggleLassoBtn.disabled = false;
+          lassoActionMode.disabled = false;
+          setRawControlsEnabled(true);
+          if (revokeAfter) URL.revokeObjectURL(imgUrl);
+          return;
+        }
 
         try {
           await loadAIModel();
@@ -3317,6 +3449,18 @@
       render();
     });
 
+    quoteOffsetXSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      saveQuoteOffsets();
+      render();
+    });
+
+    quoteOffsetYSlider.addEventListener("input", () => {
+      syncMarginLabels();
+      saveQuoteOffsets();
+      render();
+    });
+
     [mTopSlider, mBottomSlider, mLeftSlider, mRightSlider, midLineSlider].forEach((sl) => {
       sl.addEventListener("input", () => {
         syncMarginLabels();
@@ -3346,9 +3490,24 @@
       canvas.style.cursor = "grabbing";
     });
 
+    function getClientPointInCanvasSpace(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * CANVAS_W,
+        y: ((clientY - rect.top) / rect.height) * CANVAS_H
+      };
+    }
+
     canvas.addEventListener("mousemove", (e) => {
       if (canvasPanning) return;
       const pos = getCanvasCoords(e);
+
+      if (hasImage && lassoToolEnabled) {
+        lassoMousePos = pos;
+        if (lassoPoints.length > 0) render();
+        canvas.style.cursor = "crosshair";
+        return;
+      }
 
       if (resizingSubjectTop && currentSubjectRect) {
         const minTopY = subjectTopResizeAnchor.bottomY - 30;
@@ -3415,18 +3574,12 @@
         return;
       }
 
-      if (hasImage && lassoActive) {
-        lassoMousePos = pos;
-        if (lassoPoints.length > 0) render();
-        return;
-      }
-
       updateCanvasCursorAt(pos, e.altKey);
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld) {
-        canvas.style.cursor = lassoActive ? "crosshair" : "default";
+      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
+        canvas.style.cursor = "default";
       }
     });
 
@@ -3434,7 +3587,7 @@
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
 
-      if (hasImage && lassoActive) {
+      if (hasImage && lassoToolEnabled) {
         if (isNearStartPoint(pos)) {
           applyLassoPolygon();
           return;
@@ -3535,12 +3688,36 @@
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (!canvasPanning) return;
-      stagePan = {
-        x: panStartOffset.x + (e.clientX - panStartClient.x),
-        y: panStartOffset.y + (e.clientY - panStartClient.y)
-      };
-      applyStageTransform();
+      if (canvasPanning) {
+        stagePan = {
+          x: panStartOffset.x + (e.clientX - panStartClient.x),
+          y: panStartOffset.y + (e.clientY - panStartClient.y)
+        };
+        applyStageTransform();
+        return;
+      }
+
+      if (hasImage && lassoToolEnabled && lassoPoints.length > 0 && e.target !== canvas) {
+        lassoMousePos = getClientPointInCanvasSpace(e.clientX, e.clientY);
+        render();
+      }
+    });
+
+    window.addEventListener("mousedown", (e) => {
+      if (!hasImage || !lassoToolEnabled) return;
+      if (e.target === canvas) return;
+      if (e.target === toggleLassoBtn || toggleLassoBtn.contains(e.target)) return;
+      if (e.target === lassoActionMode) return;
+      if (e.altKey || spaceHandHeld) return;
+
+      const pos = getClientPointInCanvasSpace(e.clientX, e.clientY);
+      if (isNearStartPoint(pos)) {
+        applyLassoPolygon();
+        return;
+      }
+      lassoPoints.push(pos);
+      lassoMousePos = pos;
+      render();
     });
 
     window.addEventListener("mouseup", (e) => {
@@ -3552,7 +3729,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
         }
       }
 
@@ -3564,7 +3741,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
         }
       }
 
@@ -3579,7 +3756,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
         }
       }
 
@@ -3591,7 +3768,7 @@
         if (insideX && insideY) {
           updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
-          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoActive ? "crosshair" : "default");
+          canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
         }
       }
 
@@ -3623,7 +3800,7 @@
     });
 
     canvas.addEventListener("dblclick", () => {
-      if (!hasImage || !lassoActive || lassoPoints.length < 3) return;
+      if (!hasImage || !lassoToolEnabled || lassoPoints.length < 3) return;
       applyLassoPolygon();
     });
 
@@ -3653,9 +3830,10 @@
           subjectSelected = false;
           clearActiveCanvasSelection();
           hideHighlightPopover();
+          if (lassoToolEnabled) deactivateLassoMode();
           render();
         }
-        if (!hasImage || !lassoActive) return;
+        if (!hasImage || !lassoToolEnabled) return;
         if (e.key === "Enter" && lassoPoints.length >= 3) {
           e.preventDefault();
           applyLassoPolygon();
@@ -3678,26 +3856,31 @@
           }
           spaceHandHeld = false;
           if (!canvasPanning) {
-            canvas.style.cursor = lassoActive ? "crosshair" : "default";
+            canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
           }
           return;
         }
         if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
-          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+          canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
         }
       },
       true
     );
 
     toggleLassoBtn.addEventListener("click", () => {
-      lassoActive = !lassoActive;
-      toggleLassoBtn.textContent = lassoActive ? "LASSO ON" : "LASSO OFF";
-      toggleLassoBtn.classList.toggle("active", lassoActive);
-      canvas.classList.toggle("lasso-active", lassoActive);
-      canvas.style.cursor = lassoActive ? "crosshair" : "default";
-      if (!lassoActive) {
+      if (!hasImage) return;
+      if (lassoToolEnabled) {
+        deactivateLassoMode();
+      } else {
+        subjectSelected = false;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        lassoToolEnabled = true;
         lassoPoints = [];
         lassoMousePos = null;
+        toggleLassoBtn.classList.add("active");
+        canvas.classList.add("lasso-active");
+        canvas.style.cursor = "crosshair";
       }
       render();
     });
@@ -3726,6 +3909,8 @@
     });
 
     loadSavedMargins();
+    loadSavedQuoteOffsets();
+    loadSavedRawParams();
     loadSavedFooterSizes();
     loadSavedBg();
     loadSavedBorderPng();
