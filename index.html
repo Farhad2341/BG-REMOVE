@@ -1746,10 +1746,11 @@
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
-      // ২. Subject Image (subject bg-এর ওপরে, Border-এর নিচে)
+      // ২. Subject Image (subject bg-এর ওপরে, Border-এর নিচে — ক্যানভাসের সাথে অটোমেটিক Multiply)
       currentSubjectRect = null;
       if (hasImage) {
         ctx.save();
+        ctx.globalCompositeOperation = "multiply";
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
