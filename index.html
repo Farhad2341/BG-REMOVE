@@ -1888,18 +1888,19 @@
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
       const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, subTextInput.value, subSize1, subSize2);
+      const maskLimitY = subBgBox ? (subBgBox.y + subBgBox.h) : subStartY;
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // ১. বেস subject bg ইমেজ: মাঝের লাইন (mid)-এর ওপরে যতটুকু উঠবে ততটুকু মাস্ক হয়ে যাবে
+        // ১. বেস subject bg ইমেজ: Sub Text ব্যাকগ্রাউন্ডের শেষ সীমা (maskLimitY) পর্যন্ত মাস্ক হয়ে যাবে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
-        if (mid > 0) {
+        if (maskLimitY > 0) {
           bacfontCompositeCtx.globalCompositeOperation = "destination-out";
           bacfontCompositeCtx.fillStyle = "#000000";
-          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, mid);
+          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
         }
         bacfontCompositeCtx.restore();
 
@@ -1908,7 +1909,7 @@
         ctx.drawImage(bacfontCompositeCanvas, 0, 0);
         ctx.restore();
 
-        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর কালার মাল্টিপ্লাই (mid লাইনের ওপরে মাস্কড, খালি জায়গায় নেই)
+        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর কালার মাল্টিপ্লাই (maskLimitY-এর ওপরে মাস্কড, খালি জায়গায় নেই)
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontColorLayerCtx.save();
@@ -1917,10 +1918,10 @@
           bacfontColorLayerCtx.globalCompositeOperation = "source-atop";
           bacfontColorLayerCtx.fillStyle = bacfontMultiplyColorInput.value || "#ffaa00";
           bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-          if (mid > 0) {
+          if (maskLimitY > 0) {
             bacfontColorLayerCtx.globalCompositeOperation = "destination-out";
             bacfontColorLayerCtx.fillStyle = "#000000";
-            bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, mid);
+            bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
           }
           bacfontColorLayerCtx.restore();
 
