@@ -568,6 +568,7 @@
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
+    const LOGO_POS_STORAGE_KEY = "canvas_default_logo_pos_v1";
 
     // Canvas Texturizer parameters: Canvas, Scaling 92, Relief 3 (softened), Light Bottom
     const CANVAS_TEX_SCALING = 92;
@@ -818,6 +819,7 @@
     let processor = null;
     let hasImage = false;
     let hasAiMask = false;
+    let subjectAutoFitActive = false;
 
     let lassoActive = false;
     let lassoPoints = [];
@@ -908,7 +910,6 @@
       return cropped;
     }
 
-    // আপলোড করা লোগো স্বয়ংক্রিয়ভাবে ডিফল্ট হিসেবে সংরক্ষণ ও লোড করার ফাংশন
     function saveLogoAsDefault(trimmedCanvas) {
       if (!trimmedCanvas) return;
       try {
@@ -928,7 +929,34 @@
       }
     }
 
+    function saveLogoPositionAsDefault(pos) {
+      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
+      try {
+        localStorage.setItem(
+          LOGO_POS_STORAGE_KEY,
+          JSON.stringify({ x: Math.round(pos.x), y: Math.round(pos.y) })
+        );
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
+
+    function loadSavedLogoPosition() {
+      try {
+        const raw = localStorage.getItem(LOGO_POS_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          return { x: parsed.x, y: parsed.y };
+        }
+      } catch (e) {
+        // ignore storage errors
+      }
+      return null;
+    }
+
     function loadSavedLogo() {
+      logoCustomPos = loadSavedLogoPosition();
       try {
         const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
         if (!savedDataUrl) return;
@@ -1604,6 +1632,107 @@
       return { dx, dy, drawW, drawH };
     }
 
+    // দৃশ্যমান সাবজেক্টের নিচ ক্যানভাসের নিচে (CANVAS_H) রেখে উপরের লেখাকে না ছুঁয়ে সর্বোচ্চ বড় করার হিসাব
+    function computeBottomAlignedSubjectRect(alphaCanvas, left, right, topTextBottomY) {
+      const w = alphaCanvas.width;
+      const h = alphaCanvas.height;
+      const aCtx = alphaCanvas.getContext("2d");
+      const { data } = aCtx.getImageData(0, 0, w, h);
+
+      let minX = w;
+      let minY = h;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 0) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        return null;
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+
+      const safeGapAboveSubject = 8;
+      const ceilingY = Math.max(20, topTextBottomY - safeGapAboveSubject);
+      const maxAllowedHeight = Math.max(24, CANVAS_H - ceilingY);
+      const maxAllowedWidth = Math.max(24, CANVAS_W - left - right);
+
+      const scale = Math.min(maxAllowedWidth / cropW, maxAllowedHeight / cropH);
+      const drawW = Math.max(12, Math.round(cropW * scale));
+      const drawH = Math.max(12, Math.round(cropH * scale));
+
+      const availCenterX = left + maxAllowedWidth / 2;
+      const dx = Math.round(availCenterX - drawW / 2);
+      const dy = CANVAS_H - drawH; // নিচ ও ক্যানভাসের নিচ সমান
+
+      return {
+        srcX: minX,
+        srcY: minY,
+        srcW: cropW,
+        srcH: cropH,
+        dx,
+        dy,
+        drawW,
+        drawH
+      };
+    }
+
+    function applyBottomAlignedSubjectPlacement(left, right, topTextBottomY) {
+      if (!subjectAutoFitActive) return;
+      const sourceAlpha = hasAiMask ? maskCanvas : rawAlphaCanvas;
+      const fit = computeBottomAlignedSubjectRect(sourceAlpha, left, right, topTextBottomY);
+      if (!fit) return;
+
+      const subColorCanvas = document.createElement("canvas");
+      subColorCanvas.width = CANVAS_W;
+      subColorCanvas.height = CANVAS_H;
+      const scCtx = subColorCanvas.getContext("2d");
+      scCtx.drawImage(origCanvas, 0, 0);
+      scCtx.globalCompositeOperation = "destination-in";
+      scCtx.drawImage(sourceAlpha, 0, 0);
+
+      origCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      origCtx.imageSmoothingEnabled = true;
+      origCtx.drawImage(
+        subColorCanvas,
+        fit.srcX,
+        fit.srcY,
+        fit.srcW,
+        fit.srcH,
+        fit.dx,
+        fit.dy,
+        fit.drawW,
+        fit.drawH
+      );
+
+      rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      rawAlphaCtx.imageSmoothingEnabled = true;
+      rawAlphaCtx.drawImage(
+        sourceAlpha,
+        fit.srcX,
+        fit.srcY,
+        fit.srcW,
+        fit.srcH,
+        fit.dx,
+        fit.dy,
+        fit.drawW,
+        fit.drawH
+      );
+
+      maskCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      maskCtx.drawImage(rawAlphaCanvas, 0, 0);
+    }
+
     async function loadAIModel() {
       if (model && processor) return;
       const modelId = "briaai/RMBG-1.4";
@@ -1776,6 +1905,52 @@
         ctx.drawImage(bgImg, dx, dy, drawW, drawH);
       }
 
+      const { left, right, top, bottom, mid } = getMargins();
+      const mainFont = fontSelect.value;
+      const quoteFont = quoteFontSelect.value;
+      const subUpFont = subFontSelect.value;
+      const subDownFont = subDownFontSelect.value;
+
+      // উপরের লেখার সর্বনিম্ন প্রান্ত নির্ণয় (যাতে সাবজেক্ট ইমেজ এটিকে না ছোঁয়)
+      const rawText = textInput.value;
+      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
+      const rawSubText = subTextInput.value;
+      const subStartX = left;
+      const subStartY = mid + SUB_MID_GAP;
+      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
+      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
+      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
+      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
+
+      let upperTextBottomY = top + 10;
+      if (layout && layout.lineItems.length > 0) {
+        upperTextBottomY = Math.max(
+          upperTextBottomY,
+          layout.textBoxTop + layout.lineItems.length * layout.lineHeight
+        );
+      }
+      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
+        const pad = 6;
+        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
+        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subUpFont, subDownFont);
+        if (subLines.length > 0) {
+          let runningY = 0;
+          for (let i = 0; i < subLines.length; i++) {
+            const item = subLines[i];
+            const baseGlyphH = Math.round(item.size * 1.02);
+            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
+          }
+          const lastItem = subLines[subLines.length - 1];
+          const lastGlyphH = Math.round(lastItem.size * 1.02);
+          const bgH = Math.min(subMaxHeight, Math.ceil(runningY - (Math.max(2, Math.round(lastItem.size * 0.12))) + pad * 2));
+          upperTextBottomY = Math.max(upperTextBottomY, subStartY + bgH);
+        }
+      }
+
+      if (hasImage && subjectAutoFitActive) {
+        applyBottomAlignedSubjectPlacement(left, right, upperTextBottomY);
+      }
+
       if (hasImage) {
         const tempCanvas = document.createElement("canvas");
         tempCanvas.width = CANVAS_W;
@@ -1791,13 +1966,7 @@
         ctx.drawImage(tempCanvas, 0, 0);
       }
 
-      const { left, right, top, bottom, mid } = getMargins();
-      const mainFont = fontSelect.value;
-      const quoteFont = quoteFontSelect.value;
-      const subUpFont = subFontSelect.value;
-      const subDownFont = subDownFontSelect.value;
-
-      // লোগো (LOGO 2): ফাঁকা অংশ বাদ দিয়ে শুধুমাত্র দৃশ্যমান অংশের বাউন্ডিং বক্স ব্যবহার হবে
+      // লোগো (LOGO 2): ফাঁকা অংশ বাদ দিয়ে দৃশ্যমান অংশ ও সংরক্ষিত/নতুন পজিশনে রেন্ডার হবে
       currentLogoRect = null;
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
@@ -1840,9 +2009,6 @@
       ctx.restore();
 
       // Main Text (TXT)
-      const rawText = textInput.value;
-      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
-
       if (layout && layout.lineItems.length > 0) {
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
@@ -1894,14 +2060,6 @@
       }
 
       // Sub Text (SUB-TXT): মাঝখানের লাইনের সামান্য নিচে (SUB_MID_GAP) থাকবে
-      const rawSubText = subTextInput.value;
-      const subStartX = left;
-      const subStartY = mid + SUB_MID_GAP;
-      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
-      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
-      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
-      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
-
       if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
         const pad = 6;
         const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
@@ -2077,7 +2235,6 @@
       img.onload = () => {
         logo2Img = img;
         logoTrimmedCanvas = extractNonEmptyLogoCanvas(img);
-        logoCustomPos = null;
         if (logoTrimmedCanvas) {
           saveLogoAsDefault(logoTrimmedCanvas);
         }
@@ -2271,6 +2428,9 @@
     window.addEventListener("mouseup", (e) => {
       if (draggingLogo) {
         draggingLogo = false;
+        if (logoCustomPos) {
+          saveLogoPositionAsDefault(logoCustomPos);
+        }
         const rect = canvas.getBoundingClientRect();
         const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
         const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
@@ -2383,6 +2543,7 @@
       if (!file) return;
 
       hasAiMask = false;
+      subjectAutoFitActive = false;
       lassoPoints = [];
       lassoMousePos = null;
       toggleLassoBtn.disabled = true;
@@ -2439,6 +2600,7 @@
 
           hasAiMask = true;
           buildHardEdgeMask();
+          subjectAutoFitActive = true;
           render();
         } catch (err) {
           console.error(err);
