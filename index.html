@@ -53,6 +53,7 @@
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
+      z-index: 10;
     }
     .panel.left {
       border-right: 1px solid #303048;
@@ -283,6 +284,7 @@
       background: #0d0d14;
       overflow: hidden;
       position: relative;
+      user-select: none;
     }
     .checkerboard {
       background-image:
@@ -296,6 +298,8 @@
       border: 2px solid #444;
       display: flex;
       box-shadow: 0 12px 35px rgba(0,0,0,0.65);
+      transform-origin: center center;
+      will-change: transform;
     }
     canvas {
       max-width: 100%;
@@ -501,9 +505,9 @@
     </div>
   </div>
 
-  <!-- মাঝখানে ক্যানভাস -->
-  <div class="preview-area">
-    <div class="checkerboard">
+  <!-- মাঝখানে ক্যানভাস (Alt + Drag / Scroll দিয়ে প্যান ও জুম করা যাবে) -->
+  <div class="preview-area" id="previewArea">
+    <div class="checkerboard" id="canvasStage">
       <canvas id="canvas" width="1000" height="1080"></canvas>
     </div>
   </div>
@@ -515,38 +519,56 @@
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল: ব্যাকগ্রাউন্ড, সাবজেক্ট ইমেজ, লোগো ও কাটআউট টুলস -->
+  <!-- ডান প্যানেল: হাইডযোগ্য BG ও Logo বক্স, সাবজেক্ট ইমেজ ও কাটআউট টুলস -->
   <div class="panel right">
-    <div class="box">
-      <div class="box-title">Images</div>
-      <div class="group">
-        <label for="bgInput">Background Image (BG)</label>
-        <input type="file" id="bgInput" accept="image/*" />
-      </div>
-      <div class="group">
-        <label for="imgInput">Subject Image (SUB)</label>
-        <input type="file" id="imgInput" accept="image/*" />
-      </div>
-      <div class="group">
-        <label for="logo2Input">Logo Image (LOGO 2)</label>
-        <input type="file" id="logo2Input" accept="image/*" />
-      </div>
-      <div class="group">
-        <div class="label-row">
-          <span>Logo Scale</span>
-          <button type="button" class="btn-mini-toggle" id="toggleLogoScaleBtn">Show</button>
+    <div class="box collapsed" id="bgBox">
+      <div class="box-header">
+        <div class="box-toggle" id="bgToggleBtn">
+          <span>Background Image (BG)</span>
+          <span id="bgArrow">▸</span>
         </div>
-        <div class="scale-control hidden-control" id="logoScaleControlRow">
-          <button type="button" class="btn-step" id="logoScaleDecBtn" title="Decrease by 1%">−</button>
-          <input type="range" id="logo2ScaleSlider" min="1" max="300" step="1" value="20" />
-          <span id="logo2ScaleVal" style="font-size: 11px; min-width: 34px; text-align: right;">20%</span>
-          <button type="button" class="btn-step" id="logoScaleIncBtn" title="Increase by 1%">+</button>
+      </div>
+      <div class="box-body">
+        <div class="group">
+          <label for="bgInput">Select Background</label>
+          <input type="file" id="bgInput" accept="image/*" />
+        </div>
+      </div>
+    </div>
+
+    <div class="box collapsed" id="logoBox">
+      <div class="box-header">
+        <div class="box-toggle" id="logoToggleBtn">
+          <span>Logo Image (LOGO 2)</span>
+          <span id="logoArrow">▸</span>
+        </div>
+      </div>
+      <div class="box-body">
+        <div class="group">
+          <label for="logo2Input">Select Logo</label>
+          <input type="file" id="logo2Input" accept="image/*" />
+        </div>
+        <div class="group">
+          <div class="label-row">
+            <span>Logo Scale</span>
+            <button type="button" class="btn-mini-toggle" id="toggleLogoScaleBtn">Show</button>
+          </div>
+          <div class="scale-control hidden-control" id="logoScaleControlRow">
+            <button type="button" class="btn-step" id="logoScaleDecBtn" title="Decrease by 1%">−</button>
+            <input type="range" id="logo2ScaleSlider" min="1" max="300" step="1" value="20" />
+            <span id="logo2ScaleVal" style="font-size: 11px; min-width: 34px; text-align: right;">20%</span>
+            <button type="button" class="btn-step" id="logoScaleIncBtn" title="Increase by 1%">+</button>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="box">
-      <div class="box-title">Edge & Lasso Cutout</div>
+      <div class="box-title">Subject & Edge Cutout</div>
+      <div class="group">
+        <label for="imgInput">Subject Image (SUB)</label>
+        <input type="file" id="imgInput" accept="image/*" />
+      </div>
       <div class="group">
         <label><span>Edge Trim (TRIM)</span><span id="trimVal">2 px</span></label>
         <input type="range" id="trimSlider" min="0" max="15" value="2" />
@@ -670,6 +692,9 @@
       return ctx.createPattern(tile, "repeat");
     }
 
+    const previewArea = document.getElementById("previewArea");
+    const canvasStage = document.getElementById("canvasStage");
+
     const marginBox = document.getElementById("marginBox");
     const marginToggleBtn = document.getElementById("marginToggleBtn");
     const marginArrow = document.getElementById("marginArrow");
@@ -680,6 +705,14 @@
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
     const quoteArrow = document.getElementById("quoteArrow");
+
+    const bgBox = document.getElementById("bgBox");
+    const bgToggleBtn = document.getElementById("bgToggleBtn");
+    const bgArrow = document.getElementById("bgArrow");
+
+    const logoBox = document.getElementById("logoBox");
+    const logoToggleBtn = document.getElementById("logoToggleBtn");
+    const logoArrow = document.getElementById("logoArrow");
 
     const bgInput = document.getElementById("bgInput");
     const logo2Input = document.getElementById("logo2Input");
@@ -739,7 +772,7 @@
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern();
 
-    // স্থায়ী সাবজেক্ট ক্যানভাসসমূহ (একবার BG রিমুভ হওয়ার পর আর রিস্যাম্পল/ব্লার হবে না)
+    // স্থায়ী সাবজেক্ট ক্যানভাসসমূহ
     const sourceSubjectCanvas = document.createElement("canvas");
     sourceSubjectCanvas.width = CANVAS_W;
     sourceSubjectCanvas.height = CANVAS_H;
@@ -755,7 +788,6 @@
     maskCanvas.height = CANVAS_H;
     const maskCtx = maskCanvas.getContext("2d");
 
-    // যে কোনো সময় দ্রুত ড্র করার জন্য প্রস্তুতকৃত কাটআউট সাবজেক্ট ক্যানভাস
     const bakedSubjectCanvas = document.createElement("canvas");
     bakedSubjectCanvas.width = CANVAS_W;
     bakedSubjectCanvas.height = CANVAS_H;
@@ -763,6 +795,17 @@
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
+
+    // Alt + Mouse ক্যানভাস প্যান ও জুম স্টেট
+    let stagePan = { x: 0, y: 0 };
+    let stageZoom = 1;
+    let altPanning = false;
+    let altPanStartClient = { x: 0, y: 0 };
+    let altPanStartOffset = { x: 0, y: 0 };
+
+    function applyStageTransform() {
+      canvasStage.style.transform = `translate(${Math.round(stagePan.x)}px, ${Math.round(stagePan.y)}px) scale(${stageZoom.toFixed(3)})`;
+    }
 
     function splitTextByComma(str) {
       const runs = [];
@@ -838,12 +881,15 @@
     let hasImage = false;
     let hasAiMask = false;
 
-    // সাবজেক্ট ইমেজের পজিশন ও স্কেল (মাউস দিয়ে ড্র্যাগ করে সরানো যাবে)
+    // সাবজেক্ট ইমেজের পজিশন, স্কেল ও সিলেকশন হ্যান্ডেল স্টেট
     let subjectPos = { x: 0, y: 0 };
     let subjectScale = 1;
-    let currentSubjectRect = null;
+    let currentSubjectRect = null; // দৃশ্যমান বাউন্ডিং বক্স
+    let subjectSelected = false;
     let draggingSubject = false;
     let subjectDragOffset = { x: 0, y: 0 };
+    let resizingSubjectTop = false;
+    let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
     let lassoActive = false;
     let lassoPoints = [];
@@ -1107,6 +1153,16 @@
     quoteToggleBtn.addEventListener("click", () => {
       const isCollapsed = quoteBox.classList.toggle("collapsed");
       quoteArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    bgToggleBtn.addEventListener("click", () => {
+      const isCollapsed = bgBox.classList.toggle("collapsed");
+      bgArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    logoToggleBtn.addEventListener("click", () => {
+      const isCollapsed = logoBox.classList.toggle("collapsed");
+      logoArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
     lockMarginsChk.addEventListener("change", () => {
@@ -1626,6 +1682,32 @@
       );
     }
 
+    function getSubjectTopHandleRect() {
+      if (!hasImage || !subjectSelected || !currentSubjectRect) return null;
+      const handleSize = 22;
+      const cx = currentSubjectRect.x + currentSubjectRect.w / 2;
+      const cy = currentSubjectRect.y;
+      return {
+        x: cx - handleSize / 2,
+        y: cy - handleSize / 2,
+        w: handleSize,
+        h: handleSize,
+        cx,
+        cy
+      };
+    }
+
+    function hitTestSubjectTopHandle(pos) {
+      const hRect = getSubjectTopHandleRect();
+      if (!hRect) return false;
+      return (
+        pos.x >= hRect.x - 6 &&
+        pos.x <= hRect.x + hRect.w + 6 &&
+        pos.y >= hRect.y - 6 &&
+        pos.y <= hRect.y + hRect.h + 6
+      );
+    }
+
     function hitTestSubject(pos) {
       if (!hasImage || !currentSubjectRect) return false;
       if (
@@ -1636,12 +1718,133 @@
       ) {
         return false;
       }
-      // দৃশ্যমান সাবজেক্ট পিক্সেলের ওপর ক্লিক হয়েছে কি না যাচাই
-      const localX = Math.floor(((pos.x - currentSubjectRect.x) / currentSubjectRect.w) * CANVAS_W);
-      const localY = Math.floor(((pos.y - currentSubjectRect.y) / currentSubjectRect.h) * CANVAS_H);
-      if (localX < 0 || localX >= CANVAS_W || localY < 0 || localY >= CANVAS_H) return false;
-      const px = bakedSubjectCtx.getImageData(localX, localY, 1, 1).data;
+      const origX = Math.floor((pos.x - subjectPos.x) / subjectScale);
+      const origY = Math.floor((pos.y - subjectPos.y) / subjectScale);
+      if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
+      const px = bakedSubjectCtx.getImageData(origX, origY, 1, 1).data;
       return px[3] > 20;
+    }
+
+    function computeSubjectVisualBounds() {
+      const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+      let minX = CANVAS_W;
+      let minY = CANVAS_H;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < CANVAS_H; y++) {
+        for (let x = 0; x < CANVAS_W; x++) {
+          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) return null;
+
+      return {
+        x: subjectPos.x + minX * subjectScale,
+        y: subjectPos.y + minY * subjectScale,
+        w: (maxX - minX + 1) * subjectScale,
+        h: (maxY - minY + 1) * subjectScale,
+        rawMinX: minX,
+        rawMinY: minY,
+        rawMaxX: maxX,
+        rawMaxY: maxY
+      };
+    }
+
+    function getUpperTextBottomY() {
+      const { left, right, top, mid } = getMargins();
+      const mainFont = fontSelect.value;
+      const subUpFont = subFontSelect.value;
+      const subDownFont = subDownFontSelect.value;
+
+      const rawText = textInput.value;
+      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
+      const rawSubText = subTextInput.value;
+      const subStartY = mid + SUB_MID_GAP;
+      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
+      const subMaxHeight = Math.max(0, CANVAS_H - (parseInt(mBottomSlider.value, 10) || 0) - subStartY);
+      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
+      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
+
+      let upperBottom = top + 10;
+      if (layout && layout.lineItems.length > 0) {
+        upperBottom = Math.max(
+          upperBottom,
+          layout.textBoxTop + layout.lineItems.length * layout.lineHeight
+        );
+      }
+      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
+        const pad = 6;
+        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
+        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subUpFont, subDownFont);
+        if (subLines.length > 0) {
+          let runningY = 0;
+          for (let i = 0; i < subLines.length; i++) {
+            const item = subLines[i];
+            const baseGlyphH = Math.round(item.size * 1.02);
+            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
+          }
+          const lastItem = subLines[subLines.length - 1];
+          const lastGlyphH = Math.round(lastItem.size * 1.02);
+          const bgH = Math.min(subMaxHeight, Math.ceil(runningY - (Math.max(2, Math.round(lastItem.size * 0.12))) + pad * 2));
+          upperBottom = Math.max(upperBottom, subStartY + bgH);
+        }
+      }
+      return upperBottom;
+    }
+
+    // ব্যাকগ্রুন্ড রিমুভের পর সাবজেক্ট বাম নিচের দিকে থাকবে এবং লেখাকে না ছুঁয়ে সর্বোচ্চ বড় হবে
+    function placeSubjectBottomLeftWithoutTouchingText() {
+      const { left, right } = getMargins();
+      const upperTextBottom = getUpperTextBottomY();
+
+      const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+      let minX = CANVAS_W;
+      let minY = CANVAS_H;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < CANVAS_H; y++) {
+        for (let x = 0; x < CANVAS_W; x++) {
+          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        subjectScale = 1;
+        subjectPos = { x: 0, y: 0 };
+        return;
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+
+      const safeTextGap = 12;
+      const ceilingY = Math.max(24, upperTextBottom - safeTextGap);
+      const maxHeight = Math.max(24, CANVAS_H - ceilingY);
+      const maxWidth = Math.max(24, CANVAS_W - left - right);
+
+      const scale = Math.min(maxWidth / cropW, maxHeight / cropH);
+      subjectScale = Math.max(0.08, scale);
+
+      const targetLeftX = left;
+      const targetBottomY = CANVAS_H;
+
+      const dx = targetLeftX - minX * subjectScale;
+      const dy = targetBottomY - (maxY + 1) * subjectScale;
+
+      subjectPos = { x: dx, y: dy };
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2, upFontFamily, downFontFamily) {
@@ -1679,7 +1882,6 @@
       return { dx, dy, drawW, drawH };
     }
 
-    // একবার BG রিমুভ হওয়ার পর কেটে রাখা সাবজেক্টকে স্থায়ীভাবে bakedSubjectCanvas-এ তৈরি করা
     function rebuildBakedSubject() {
       bakedSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       if (!hasImage) return;
@@ -1693,87 +1895,6 @@
       tCtx.drawImage(maskCanvas, 0, 0);
 
       bakedSubjectCtx.drawImage(tmp, 0, 0);
-    }
-
-    // একবার ব্যাকগ্রুন্ড রিমুভ হওয়ার পর নিচ ক্যানভাসের নিচে ও উপরের লেখার সীমায় পজিশন/স্কেল নির্ধারণ
-    function placeSubjectBottomToTopTextCeiling() {
-      const { left, right, top, mid } = getMargins();
-      const mainFont = fontSelect.value;
-      const subUpFont = subFontSelect.value;
-      const subDownFont = subDownFontSelect.value;
-
-      const rawText = textInput.value;
-      const layout = getMainTextLayout(rawText, left, right, top, mid, mainFont);
-      const rawSubText = subTextInput.value;
-      const subStartY = mid + SUB_MID_GAP;
-      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
-      const subMaxHeight = Math.max(0, CANVAS_H - (parseInt(mBottomSlider.value, 10) || 0) - subStartY);
-      const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
-      const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
-
-      let upperTextBottomY = top + 10;
-      if (layout && layout.lineItems.length > 0) {
-        upperTextBottomY = Math.max(
-          upperTextBottomY,
-          layout.textBoxTop + layout.lineItems.length * layout.lineHeight
-        );
-      }
-      if (rawSubText.trim() && subMaxWidth > 0 && subMaxHeight > 0) {
-        const pad = 6;
-        const innerMaxW = Math.max(10, subMaxWidth - pad * 2);
-        const subLines = buildSubTextLines(rawSubText, innerMaxW, subSize1, subSize2, subUpFont, subDownFont);
-        if (subLines.length > 0) {
-          let runningY = 0;
-          for (let i = 0; i < subLines.length; i++) {
-            const item = subLines[i];
-            const baseGlyphH = Math.round(item.size * 1.02);
-            runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
-          }
-          const lastItem = subLines[subLines.length - 1];
-          const lastGlyphH = Math.round(lastItem.size * 1.02);
-          const bgH = Math.min(subMaxHeight, Math.ceil(runningY - (Math.max(2, Math.round(lastItem.size * 0.12))) + pad * 2));
-          upperTextBottomY = Math.max(upperTextBottomY, subStartY + bgH);
-        }
-      }
-
-      const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-      let minX = CANVAS_W;
-      let minY = CANVAS_H;
-      let maxX = -1;
-      let maxY = -1;
-
-      for (let y = 0; y < CANVAS_H; y++) {
-        for (let x = 0; x < CANVAS_W; x++) {
-          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      if (maxX < minX || maxY < minY) {
-        subjectScale = 1;
-        subjectPos = { x: 0, y: 0 };
-        return;
-      }
-
-      const cropH = maxY - minY + 1;
-      const safeGap = 10;
-      const ceilingY = Math.max(20, upperTextBottomY - safeGap);
-      const maxAllowedHeight = Math.max(24, CANVAS_H - ceilingY);
-
-      const scale = Math.max(0.1, maxAllowedHeight / cropH);
-      subjectScale = scale;
-
-      const scaledBottomY = maxY * scale;
-      const dy = CANVAS_H - scaledBottomY;
-      const centerX = (minX + maxX) / 2;
-      const targetCenterX = CANVAS_W / 2;
-      const dx = targetCenterX - centerX * scale;
-
-      subjectPos = { x: dx, y: dy };
     }
 
     async function loadAIModel() {
@@ -1948,22 +2069,23 @@
       const subUpFont = subFontSelect.value;
       const subDownFont = subDownFontSelect.value;
 
-      // স্থায়ী সাবজেক্ট ইমেজ রেন্ডার (কোনো রিস্যাম্পল বা ব্লার না করে)
+      // ১. সাবজেক্ট ইমেজ (লোগো ইমেজের নিচে থাকবে)
       currentSubjectRect = null;
       if (hasImage) {
         const drawW = CANVAS_W * subjectScale;
         const drawH = CANVAS_H * subjectScale;
         const dx = subjectPos.x;
         const dy = subjectPos.y;
-        currentSubjectRect = { x: dx, y: dy, w: drawW, h: drawH };
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(bakedSubjectCanvas, dx, dy, drawW, drawH);
         ctx.restore();
+
+        currentSubjectRect = computeSubjectVisualBounds();
       }
 
-      // লোগো (LOGO 2)
+      // ২. লোগো ইমেজ (সাবজেক্ট ইমেজের উপরে উঠবে)
       currentLogoRect = null;
       if (logoTrimmedCanvas && logoTrimmedCanvas.width > 0 && logoTrimmedCanvas.height > 0) {
         const scaleMult = (parseInt(logo2ScaleSlider.value, 10) || 20) / 100;
@@ -2132,6 +2254,30 @@
         }
       }
 
+      // সাবজেক্ট সিলেক্ট থাকলে চারপাশে সিলেকশন বক্স ও উপরের স্কেল হ্যান্ডেল
+      if (hasImage && subjectSelected && currentSubjectRect) {
+        const { x, y, w, h } = currentSubjectRect;
+        const handleRect = getSubjectTopHandleRect();
+
+        ctx.save();
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.setLineDash([]);
+
+        if (handleRect) {
+          ctx.fillStyle = "#00e5ff";
+          ctx.strokeStyle = "#12121c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(handleRect.cx, handleRect.cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // MRG মার্জিন ও মাঝের লাইন (mid)
       if (showMarginsChk.checked) {
         ctx.save();
@@ -2180,13 +2326,29 @@
       }
     }
 
-    function updateCanvasCursorAt(pos) {
+    function updateCanvasCursorAt(pos, isAltPressed = false) {
+      if (altPanning) {
+        canvas.style.cursor = "grabbing";
+        return;
+      }
+      if (isAltPressed) {
+        canvas.style.cursor = "grab";
+        return;
+      }
       if (draggingLogo || draggingSubject) {
         canvas.style.cursor = "grabbing";
         return;
       }
+      if (resizingSubjectTop) {
+        canvas.style.cursor = "ns-resize";
+        return;
+      }
       if (lassoActive) {
         canvas.style.cursor = "crosshair";
+        return;
+      }
+      if (hitTestSubjectTopHandle(pos)) {
+        canvas.style.cursor = "ns-resize";
         return;
       }
       const hovered = hitTestGuide(pos);
@@ -2308,8 +2470,52 @@
       });
     });
 
+    // Alt + Wheel দিয়ে ক্যানভাস জুম (বড়/ছোট)
+    previewArea.addEventListener(
+      "wheel",
+      (e) => {
+        if (!e.altKey) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
+        stageZoom = Math.max(0.25, Math.min(4.0, stageZoom * factor));
+        applyStageTransform();
+      },
+      { passive: false }
+    );
+
+    // Alt + Mouse Down দিয়ে ক্যানভাস প্যান (ডানে-বামে ও উপরে-নিচে সরানো)
+    previewArea.addEventListener("mousedown", (e) => {
+      if (!e.altKey) return;
+      e.preventDefault();
+      altPanning = true;
+      altPanStartClient = { x: e.clientX, y: e.clientY };
+      altPanStartOffset = { x: stagePan.x, y: stagePan.y };
+      canvas.style.cursor = "grabbing";
+    });
+
     canvas.addEventListener("mousemove", (e) => {
+      if (altPanning) return;
       const pos = getCanvasCoords(e);
+
+      if (resizingSubjectTop && currentSubjectRect) {
+        const upperLimitY = getUpperTextBottomY() - 8;
+        const minTopY = subjectTopResizeAnchor.bottomY - 30;
+        const clampedTopY = Math.max(upperLimitY, Math.min(minTopY, pos.y));
+        const newHeight = Math.max(30, subjectTopResizeAnchor.bottomY - clampedTopY);
+        const ratio = newHeight / Math.max(1, subjectTopResizeAnchor.initialHeight);
+        const nextScale = Math.max(0.08, subjectTopResizeAnchor.initialScale * ratio);
+
+        const rawCenterX = (currentSubjectRect.rawMinX + currentSubjectRect.rawMaxX + 1) / 2;
+        const currentScreenCenterX = currentSubjectRect.x + currentSubjectRect.w / 2;
+
+        subjectScale = nextScale;
+        subjectPos.y = subjectTopResizeAnchor.bottomY - (currentSubjectRect.rawMaxY + 1) * nextScale;
+        subjectPos.x = currentScreenCenterX - rawCenterX * nextScale;
+
+        canvas.style.cursor = "ns-resize";
+        render();
+        return;
+      }
 
       if (draggingLogo && currentLogoRect) {
         const nextX = pos.x - logoDragOffset.x;
@@ -2363,16 +2569,17 @@
         return;
       }
 
-      updateCanvasCursorAt(pos);
+      updateCanvasCursorAt(pos, e.altKey);
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingLogo && !draggingSubject) {
+      if (!draggingLogo && !draggingSubject && !resizingSubjectTop && !altPanning) {
         canvas.style.cursor = lassoActive ? "crosshair" : "default";
       }
     });
 
     canvas.addEventListener("mousedown", (e) => {
+      if (e.altKey) return;
       const pos = getCanvasCoords(e);
 
       if (hasImage && lassoActive) {
@@ -2385,8 +2592,24 @@
         return;
       }
 
+      if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        resizingSubjectTop = true;
+        subjectTopResizeAnchor = {
+          bottomY: currentSubjectRect.y + currentSubjectRect.h,
+          anchorX: currentSubjectRect.x + currentSubjectRect.w / 2,
+          initialHeight: Math.max(1, currentSubjectRect.h),
+          initialScale: subjectScale
+        };
+        canvas.style.cursor = "ns-resize";
+        render();
+        return;
+      }
+
       const hovered = hitTestGuide(pos);
       if (hovered) {
+        subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingGuide = hovered;
@@ -2394,7 +2617,9 @@
         return;
       }
 
+      // লোগো সাবজেক্টের উপরে থাকায় আগে লোগো হিট-টেস্ট হবে
       if (hitTestLogo(pos) && currentLogoRect) {
+        subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingLogo = true;
@@ -2408,6 +2633,7 @@
       }
 
       if (hitTestSubject(pos)) {
+        subjectSelected = true;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingSubject = true;
@@ -2421,6 +2647,7 @@
       }
 
       if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+        subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         const idx = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
@@ -2436,6 +2663,7 @@
       if (cachedMainLayout) {
         const hitHltId = findHighlightAtCanvasPoint(pos, cachedMainLayout);
         if (hitHltId !== null) {
+          subjectSelected = false;
           clearActiveCanvasSelection();
           pendingSelection = null;
           targetHighlightIdToRemove = hitHltId;
@@ -2448,13 +2676,47 @@
         }
       }
 
-      const hadSelection = Boolean(activeCanvasSelection);
+      const hadSelection = Boolean(activeCanvasSelection) || subjectSelected;
+      subjectSelected = false;
       clearActiveCanvasSelection();
       hideHighlightPopover();
       if (hadSelection) render();
     });
 
+    window.addEventListener("mousemove", (e) => {
+      if (!altPanning) return;
+      stagePan = {
+        x: altPanStartOffset.x + (e.clientX - altPanStartClient.x),
+        y: altPanStartOffset.y + (e.clientY - altPanStartClient.y)
+      };
+      applyStageTransform();
+    });
+
     window.addEventListener("mouseup", (e) => {
+      if (altPanning) {
+        altPanning = false;
+        const rect = canvas.getBoundingClientRect();
+        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
+        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (insideX && insideY) {
+          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
+        } else {
+          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+        }
+      }
+
+      if (resizingSubjectTop) {
+        resizingSubjectTop = false;
+        const rect = canvas.getBoundingClientRect();
+        const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
+        const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (insideX && insideY) {
+          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
+        } else {
+          canvas.style.cursor = lassoActive ? "crosshair" : "default";
+        }
+      }
+
       if (draggingLogo) {
         draggingLogo = false;
         if (logoCustomPos) {
@@ -2464,7 +2726,7 @@
         const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
         const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
         if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e));
+          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
           canvas.style.cursor = lassoActive ? "crosshair" : "default";
         }
@@ -2476,7 +2738,7 @@
         const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
         const insideY = e.clientY >= rect.top && e.clientY <= rect.bottom;
         if (insideX && insideY) {
-          updateCanvasCursorAt(getCanvasCoords(e));
+          updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
         } else {
           canvas.style.cursor = lassoActive ? "crosshair" : "default";
         }
@@ -2518,7 +2780,12 @@
     });
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Alt") {
+        const rect = canvas.getBoundingClientRect();
+        canvas.style.cursor = "grab";
+      }
       if (e.key === "Escape") {
+        subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
         render();
@@ -2531,6 +2798,12 @@
         e.preventDefault();
         lassoPoints.pop();
         render();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "Alt" && !altPanning) {
+        canvas.style.cursor = lassoActive ? "crosshair" : "default";
       }
     });
 
@@ -2568,6 +2841,7 @@
       if (!file) return;
 
       hasAiMask = false;
+      subjectSelected = false;
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
       lassoPoints = [];
@@ -2581,7 +2855,6 @@
       img.onload = async () => {
         const { dx, dy, drawW, drawH } = getFittedRect(img.width, img.height);
 
-        // মূল ইমেজ একবারই sourceSubjectCanvas-এ বসানো হচ্ছে (পরবর্তীতে আর স্কেল/ব্লার হবে না)
         sourceSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         sourceSubjectCtx.drawImage(img, dx, dy, drawW, drawH);
 
@@ -2622,13 +2895,12 @@
           }
           fCtx.putImageData(fImgData, 0, 0);
 
-          // ব্যাকগ্রুন্ড রিমুভের আলফা মাস্ক একবারে সেট করা হচ্ছে
           rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
 
           hasAiMask = true;
           buildHardEdgeMask();
-          placeSubjectBottomToTopTextCeiling();
+          placeSubjectBottomLeftWithoutTouchingText();
           render();
         } catch (err) {
           console.error(err);
@@ -2646,6 +2918,7 @@
     loadSavedBg();
     loadSavedLogo();
     syncMarginLabels();
+    applyStageTransform();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         invalidateMainLayoutCache();
