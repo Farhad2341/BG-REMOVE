@@ -494,6 +494,22 @@
       </div>
     </div>
 
+    <!-- Filter ইমেজ সেকশন: Logo-এর ঠিক নিচে, ডিফল্টভাবে হাইড (collapsed) ও অটো-সেভ -->
+    <div class="box collapsed" id="filterImageBox">
+      <div class="box-header">
+        <div class="box-toggle" id="filterToggleBtn">
+          <span>Filter</span>
+          <span id="filterArrow">▸</span>
+        </div>
+      </div>
+      <div class="box-body">
+        <div class="group" id="filterDropGroup">
+          <input type="file" id="filterInput" accept="image/*" style="display: none;" />
+          <button type="button" class="btn-tool" id="chooseFilterBtn">Choose Filter Image</button>
+        </div>
+      </div>
+    </div>
+
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
@@ -516,17 +532,6 @@
           <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
           <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File / Drop Image</button>
         </div>
-      </div>
-    </div>
-
-    <!-- Filter ইমেজ সেকশন (subject bg-এর উপর multiply হয়ে যেখানে subject bg নেই সেখানে mask হবে) -->
-    <div class="box" id="filterImageBox">
-      <div class="box-header">
-        <span class="box-toggle" style="cursor: default;">Filter</span>
-      </div>
-      <div class="group" id="filterDropGroup">
-        <input type="file" id="filterInput" accept="image/*" style="display: none;" />
-        <button type="button" class="btn-tool" id="chooseFilterBtn">Choose Filter Image</button>
       </div>
     </div>
 
@@ -578,6 +583,7 @@
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
     const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
+    const FILTER_STORAGE_KEY = "canvas_default_filter_v1";
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
 
@@ -587,6 +593,7 @@
       BG_STORAGE_KEY,
       BORDER_STORAGE_KEY,
       LOGO_STORAGE_KEY,
+      FILTER_STORAGE_KEY,
       SUB_BG_COLOR_STORAGE_KEY,
       SUB_BG_COLOR_ENABLED_STORAGE_KEY
     ];
@@ -663,6 +670,10 @@
     const logoBox = document.getElementById("logoBox");
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
+
+    const filterImageBox = document.getElementById("filterImageBox");
+    const filterToggleBtn = document.getElementById("filterToggleBtn");
+    const filterArrow = document.getElementById("filterArrow");
 
     const bacfontBox = document.getElementById("bacfontBox");
     const bacfontToggleBtn = document.getElementById("bacfontToggleBtn");
@@ -741,6 +752,11 @@
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
       backupArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    filterToggleBtn.addEventListener("click", () => {
+      const isCollapsed = filterImageBox.classList.toggle("collapsed");
+      filterArrow.textContent = isCollapsed ? "▸" : "▾";
     });
 
     bacfontToggleBtn.addEventListener("click", () => {
@@ -839,6 +855,7 @@
           loadSavedBg();
           loadSavedBorderPng();
           loadSavedLogo();
+          loadSavedFilter();
           loadSavedSubBgColorSettings();
           syncLabels();
           invalidateMainLayoutCache();
@@ -923,7 +940,6 @@
     bacfontColorLayerCanvas.height = CANVAS_H;
     const bacfontColorLayerCtx = bacfontColorLayerCanvas.getContext("2d");
 
-    // Filter লেয়ার কম্পোজিট ক্যানভাস (শুধুমাত্র subject bg এরিয়ার ভেতরে মাস্কড হয়ে multiply হবে)
     const filterOverlayCanvas = document.createElement("canvas");
     filterOverlayCanvas.width = CANVAS_W;
     filterOverlayCanvas.height = CANVAS_H;
@@ -955,8 +971,8 @@
     let hasBacfontImage = false;
     let bacfontPos = { x: 0, y: 0 };
     let bacfontScale = 1;
-    // ডান দিক থেকে বাম দিকে মাস্ক করার জন্য ডান প্রান্তের X স্থানাঙ্ক (null হলে কোনো রাইট-মাস্ক নেই)
-    let bacfontRightMaskX = null;
+    // ইমেজের বর্তমান ডান প্রান্তের সাপেক্ষে মাস্ক অফসেট (0 হলে কোনো ডানদিকের মাস্ক নেই; > 0 হলে ডান দিক থেকে তত পিক্সেল ভেতরে মাস্ক)
+    let bacfontRightMaskInset = 0;
     let currentBacfontRect = null;
     let bacfontSelected = false;
     let draggingBacfont = false;
@@ -964,6 +980,12 @@
     let resizingBacfontTop = false;
     let bacfontTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
     let maskingBacfontRight = false;
+
+    function getEffectiveBacfontRightMaskX() {
+      if (!currentBacfontRect || bacfontRightMaskInset <= 0) return null;
+      const unmaskedRight = bacfontPos.x + (currentBacfontRect.rawMaxX + 1) * bacfontScale;
+      return Math.max(currentBacfontRect.x + 8, unmaskedRight - bacfontRightMaskInset);
+    }
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
@@ -1083,20 +1105,26 @@
       } catch (e) {}
     }
 
-    function sanitizePastedText(str) {
+    function sanitizeMainTextPaste(str) {
       return str
         .replace(/[/*;>]/g, "")
         .replace(/\r\n|\r|\n/g, " ")
         .replace(/\s{2,}/g, " ");
     }
 
-    function attachCleanPasteHandler(el, onCleanChange) {
+    function sanitizeGeneralTextPaste(str) {
+      return str
+        .replace(/[/*;>]/g, "")
+        .replace(/\r\n|\r/g, "\n");
+    }
+
+    function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
       el.addEventListener("paste", (e) => {
         const clipboardData = e.clipboardData || window.clipboardData;
         if (!clipboardData) return;
         const pasted = clipboardData.getData("text");
         if (typeof pasted !== "string") return;
-        const cleaned = sanitizePastedText(pasted);
+        const cleaned = sanitizer(pasted);
 
         e.preventDefault();
         const start = el.selectionStart ?? el.value.length;
@@ -1129,6 +1157,34 @@
         const img = new Image();
         img.onload = () => {
           logo2Img = img;
+          render();
+        };
+        img.src = savedDataUrl;
+      } catch (e) {}
+    }
+
+    function saveFilterAsDefault(sourceImg) {
+      if (!sourceImg) return;
+      try {
+        const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
+        const c = document.createElement("canvas");
+        c.width = CANVAS_W;
+        c.height = CANVAS_H;
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = true;
+        g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
+        localStorage.setItem(FILTER_STORAGE_KEY, c.toDataURL("image/png"));
+      } catch (e) {}
+    }
+
+    function loadSavedFilter() {
+      try {
+        const savedDataUrl = localStorage.getItem(FILTER_STORAGE_KEY);
+        if (!savedDataUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          filterImg = img;
+          hasFilterImage = true;
           render();
         };
         img.src = savedDataUrl;
@@ -1806,11 +1862,14 @@
     function computeBacfontVisualBounds() {
       const { data } = bacfontCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
+      const unmaskedRight = bacfontPos.x + CANVAS_W * bacfontScale;
+      const maskLimitX = bacfontRightMaskInset > 0 ? unmaskedRight - bacfontRightMaskInset : Infinity;
+
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
             const canvasX = bacfontPos.x + x * bacfontScale;
-            if (bacfontRightMaskX !== null && canvasX > bacfontRightMaskX) continue;
+            if (canvasX > maskLimitX) continue;
             if (x < minX) minX = x;
             if (y < minY) minY = y;
             if (x > maxX) maxX = x;
@@ -1821,7 +1880,7 @@
       if (maxX < minX || maxY < minY) return null;
       const rawLeft = bacfontPos.x + minX * bacfontScale;
       const rawRight = bacfontPos.x + (maxX + 1) * bacfontScale;
-      const clampedRight = bacfontRightMaskX !== null ? Math.min(rawRight, bacfontRightMaskX) : rawRight;
+      const clampedRight = bacfontRightMaskInset > 0 ? Math.min(rawRight, maskLimitX) : rawRight;
       return {
         x: rawLeft,
         y: bacfontPos.y + minY * bacfontScale,
@@ -1848,7 +1907,7 @@
           }
         }
       }
-      bacfontRightMaskX = null;
+      bacfontRightMaskInset = 0;
       if (maxX < minX || maxY < minY) {
         bacfontScale = 1;
         bacfontPos = { x: left, y: Math.max(0, getSubBgMinTopY()) };
@@ -1947,6 +2006,10 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
+        const rightMaskX = bacfontRightMaskInset > 0
+          ? Math.max(0, bacfontPos.x + CANVAS_W * bacfontScale - bacfontRightMaskInset)
+          : null;
+
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
@@ -1956,10 +2019,10 @@
           bacfontCompositeCtx.fillStyle = "#000000";
           bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
         }
-        if (bacfontRightMaskX !== null) {
+        if (rightMaskX !== null) {
           bacfontCompositeCtx.globalCompositeOperation = "destination-out";
           bacfontCompositeCtx.fillStyle = "#000000";
-          bacfontCompositeCtx.fillRect(bacfontRightMaskX, 0, CANVAS_W - bacfontRightMaskX, CANVAS_H);
+          bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H);
         }
         bacfontCompositeCtx.restore();
 
@@ -1982,10 +2045,10 @@
             bacfontColorLayerCtx.fillStyle = "#000000";
             bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
           }
-          if (bacfontRightMaskX !== null) {
+          if (rightMaskX !== null) {
             bacfontColorLayerCtx.globalCompositeOperation = "destination-out";
             bacfontColorLayerCtx.fillStyle = "#000000";
-            bacfontColorLayerCtx.fillRect(bacfontRightMaskX, 0, CANVAS_W - bacfontRightMaskX, CANVAS_H);
+            bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H);
           }
           bacfontColorLayerCtx.restore();
 
@@ -2321,7 +2384,7 @@
       clearAllSelections();
       bacfontScale = 1;
       bacfontPos = { x: 0, y: 0 };
-      bacfontRightMaskX = null;
+      bacfontRightMaskInset = 0;
 
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -2353,6 +2416,7 @@
       img.onload = () => {
         filterImg = img;
         hasFilterImage = true;
+        saveFilterAsDefault(img);
         render();
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
@@ -2667,13 +2731,13 @@
     };
 
     textInput.addEventListener("input", handleMainTextChange);
-    attachCleanPasteHandler(textInput, handleMainTextChange);
+    attachCleanPasteHandler(textInput, sanitizeMainTextPaste, handleMainTextChange);
 
     subTextInput.addEventListener("input", render);
-    attachCleanPasteHandler(subTextInput, () => render());
+    attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, () => render());
 
     bottomTextInput.addEventListener("input", render);
-    attachCleanPasteHandler(bottomTextInput, () => render());
+    attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, () => render());
 
     subSizeSlider.addEventListener("input", () => { syncLabels(); render(); });
     subLine2Slider.addEventListener("input", () => { syncLabels(); render(); });
@@ -2711,9 +2775,10 @@
       }
 
       if (maskingBacfontRight && currentBacfontRect) {
-        const minMaskX = currentBacfontRect.x + 12;
-        const maxMaskX = bacfontPos.x + CANVAS_W * bacfontScale;
-        bacfontRightMaskX = Math.max(minMaskX, Math.min(maxMaskX, Math.round(pos.x)));
+        const unmaskedRight = bacfontPos.x + (currentBacfontRect.rawMaxX + 1) * bacfontScale;
+        const minAllowedX = currentBacfontRect.x + 8;
+        const clampedX = Math.max(minAllowedX, Math.min(unmaskedRight, pos.x));
+        bacfontRightMaskInset = Math.max(0, Math.round(unmaskedRight - clampedX));
         canvas.style.cursor = "ew-resize";
         render();
         return;
@@ -3019,6 +3084,7 @@
     loadSavedBg();
     loadSavedBorderPng();
     loadSavedLogo();
+    loadSavedFilter();
     loadSavedSubBgColorSettings();
     syncLabels();
     applyStageTransform();
