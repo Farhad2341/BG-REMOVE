@@ -449,8 +449,8 @@
         <div class="col-half">
           <label for="subFontSelect">Up Line Font</label>
           <select id="subFontSelect">
+            <option value='"Shorif Jonota Unicode"' selected>Shorif Jonota Unicode</option>
             <option value='"Kalpurush"'>Kalpurush</option>
-            <option value='"Shorif Jonota Unicode"'>Shorif Jonota Unicode</option>
             <option value='"Shurjobold"'>Shurjobold</option>
             <option value='"FN Shorif Opekkha Unicode"'>FN Shorif Opekkha Unicode</option>
             <option value='"Bensen"'>Bensen</option>
@@ -567,6 +567,7 @@
     const COMMA_FONT = '"Bensen"';
     const MARGIN_STORAGE_KEY = "canvas_custom_margins_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
+    const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
 
     // Canvas Texturizer parameters: Canvas, Scaling 92, Relief 3 (softened), Light Bottom
     const CANVAS_TEX_SCALING = 92;
@@ -744,7 +745,6 @@
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    // কমা `,` এর জন্য আলাদা ফন্ট (Bensen) ব্যবহার করে টেক্সট মাপা ও আঁকার সহায়ক ফাংশন
     function splitTextByComma(str) {
       const runs = [];
       let buf = "";
@@ -906,6 +906,42 @@
       const cCtx = cropped.getContext("2d");
       cCtx.drawImage(tmp, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
       return cropped;
+    }
+
+    // আপলোড করা লোগো স্বয়ংক্রিয়ভাবে ডিফল্ট হিসেবে সংরক্ষণ ও লোড করার ফাংশন
+    function saveLogoAsDefault(trimmedCanvas) {
+      if (!trimmedCanvas) return;
+      try {
+        const maxSide = 600;
+        const scale = Math.min(1, maxSide / Math.max(trimmedCanvas.width, trimmedCanvas.height));
+        const outW = Math.max(1, Math.round(trimmedCanvas.width * scale));
+        const outH = Math.max(1, Math.round(trimmedCanvas.height * scale));
+        const out = document.createElement("canvas");
+        out.width = outW;
+        out.height = outH;
+        const oCtx = out.getContext("2d");
+        oCtx.imageSmoothingEnabled = true;
+        oCtx.drawImage(trimmedCanvas, 0, 0, outW, outH);
+        localStorage.setItem(LOGO_STORAGE_KEY, out.toDataURL("image/png"));
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
+
+    function loadSavedLogo() {
+      try {
+        const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
+        if (!savedDataUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          logo2Img = img;
+          logoTrimmedCanvas = extractNonEmptyLogoCanvas(img) || img;
+          render();
+        };
+        img.src = savedDataUrl;
+      } catch (e) {
+        // ignore storage errors
+      }
     }
 
     function invalidateMainLayoutCache() {
@@ -2042,6 +2078,9 @@
         logo2Img = img;
         logoTrimmedCanvas = extractNonEmptyLogoCanvas(img);
         logoCustomPos = null;
+        if (logoTrimmedCanvas) {
+          saveLogoAsDefault(logoTrimmedCanvas);
+        }
         URL.revokeObjectURL(url);
         render();
       };
@@ -2416,6 +2455,7 @@
 
     loadSavedMargins();
     loadSavedBg();
+    loadSavedLogo();
     syncMarginLabels();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
