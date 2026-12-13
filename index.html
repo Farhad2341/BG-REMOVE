@@ -224,6 +224,22 @@
     .btn-import:hover {
       background: #00796b;
     }
+    .btn-download {
+      background: #2e7d32;
+      border: 1px solid #43a047;
+      color: #ffffff;
+    }
+    .btn-download:hover {
+      background: #388e3c;
+    }
+    .btn-fb {
+      background: #1877f2;
+      border: 1px solid #4293f5;
+      color: #ffffff;
+    }
+    .btn-fb:hover {
+      background: #166fe5;
+    }
     .backup-status {
       font-size: 11px;
       color: #81c784;
@@ -498,6 +514,14 @@
         </div>
       </div>
     </div>
+
+    <!-- subject bg-এর নিচে Download ও FB Post অপশন -->
+    <div class="box" id="publishBox">
+      <div class="row">
+        <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
+        <button type="button" class="btn-fb" id="fbPagePostBtn" title="ছবি ডাউনলোড করে ফেসবুক পেজ খুলবে">FB Post</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -508,6 +532,9 @@
     const BANGLA_QUOTE = "“";
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
+
+    // প্রয়োজনে আপনার নির্দিষ্ট ফেসবুক পেজের লিংক এখানে দিন
+    const FB_PAGE_URL = "https://www.facebook.com/";
 
     // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
@@ -609,6 +636,9 @@
     const bacfontInput = document.getElementById("bacfontInput");
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
 
+    const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
+    const fbPagePostBtn = document.getElementById("fbPagePostBtn");
+
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
     const imgInput = document.getElementById("imgInput");
 
@@ -643,7 +673,6 @@
     let draggingQuote = false;
     let quoteDragOffset = { x: 0, y: 0 };
 
-    // Subject Image ও subject bg উভয়ের জন্য ফাইল হ্যান্ডেল ও লাস্ট মডিফাইড টাইমস্ট্যাম্প
     let subjectFileHandle = null;
     let lastSubjectFileModified = 0;
 
@@ -809,7 +838,6 @@
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern();
 
-    // Subject Image ক্যানভাস ও স্টেট
     const subjectCanvas = document.createElement("canvas");
     subjectCanvas.width = CANVAS_W;
     subjectCanvas.height = CANVAS_H;
@@ -825,7 +853,6 @@
     let resizingSubjectTop = false;
     let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
-    // subject bg ক্যানভাস ও স্টেট
     const bacfontCanvas = document.createElement("canvas");
     bacfontCanvas.width = CANVAS_W;
     bacfontCanvas.height = CANVAS_H;
@@ -1129,6 +1156,20 @@
 
     function getMargins() {
       return marginsState;
+    }
+
+    // Sub Text ব্যাকগ্রাউন্ডের ওপরের সীমা (subject bg এর ওপরে উঠতে পারবে না)
+    function getSubBgMinTopY() {
+      const { mid } = getMargins();
+      return mid + SUB_MID_GAP;
+    }
+
+    function clampBacfontBelowSubBg() {
+      const minTopY = getSubBgMinTopY();
+      const visualTop = bacfontPos.y + bacfontTopResizeAnchor.rawMinY * bacfontScale;
+      if (visualTop < minTopY) {
+        bacfontPos.y += (minTopY - visualTop);
+      }
     }
 
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
@@ -1652,11 +1693,16 @@
       }
       if (maxX < minX || maxY < minY) {
         bacfontScale = 1;
-        bacfontPos = { x: left, y: 0 };
+        bacfontPos = { x: left, y: Math.max(0, getSubBgMinTopY()) };
         return;
       }
       bacfontScale = 1;
-      bacfontPos = { x: left - minX, y: CANVAS_H - (maxY + 1) };
+      const initialY = CANVAS_H - (maxY + 1);
+      const minAllowedCanvasY = getSubBgMinTopY() - minY;
+      bacfontPos = {
+        x: left - minX,
+        y: Math.max(initialY, minAllowedCanvasY)
+      };
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2) {
@@ -1735,19 +1781,23 @@
       }
 
       const { left, right, top, bottom, mid } = getMargins();
+      const subBgMinTopY = getSubBgMinTopY();
 
-      // ১. subject bg (ক্যানভাস ব্যাকগ্রাউন্ডের সাথে অটোমেটিক Multiply, Subject Image-এর নিচে)
+      // ১. subject bg (ক্যানভাস ব্যাকগ্রাউন্ডের সাথে Multiply, Sub Text ব্যাকগ্রাউন্ডের ওপরে কখনোই যাবে না)
       currentBacfontRect = null;
       if (hasBacfontImage) {
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         ctx.imageSmoothingEnabled = true;
+        ctx.beginPath();
+        ctx.rect(0, subBgMinTopY, CANVAS_W, Math.max(0, CANVAS_H - subBgMinTopY));
+        ctx.clip();
         ctx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
         ctx.restore();
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
-      // ২. Subject Image (Normal মোডে subject bg-এর ওপরে, Border-এর নিচে)
+      // ২. Subject Image
       currentSubjectRect = null;
       if (hasImage) {
         ctx.save();
@@ -1831,7 +1881,7 @@
 
       const rawSubText = subTextInput.value;
       const subStartX = left;
-      const subStartY = mid + SUB_MID_GAP;
+      const subStartY = subBgMinTopY;
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -1866,14 +1916,12 @@
           const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
           const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
 
-          // Sub Text নিচের ব্যাকগ্রাউন্ড Multiply মোডে
           ctx.save();
           ctx.globalCompositeOperation = "multiply";
           ctx.fillStyle = "#8b0000";
           ctx.fillRect(subStartX, subStartY, bgW, bgH);
           ctx.restore();
 
-          // Sub Text লেখা স্বাভাবিক মোডে ওপরে
           ctx.save();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "left";
@@ -1892,7 +1940,6 @@
         }
       }
 
-      // subject bg সিলেকশন বক্স ও টপ হ্যান্ডেল
       if (hasBacfontImage && bacfontSelected && currentBacfontRect) {
         const { x, y, w, h } = currentBacfontRect;
         const bfHandle = getBacfontTopHandleRect();
@@ -1914,7 +1961,6 @@
         ctx.restore();
       }
 
-      // Subject Image সিলেকশন বক্স ও টপ হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
@@ -1936,7 +1982,6 @@
         ctx.restore();
       }
 
-      // ৩. Border (PNG)
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -1982,6 +2027,44 @@
         ctx.restore();
       }
     }
+
+    function exportCleanPngWithoutMargins() {
+      const prevShowMargins = showMarginsChk.checked;
+      const prevSubjectSelected = subjectSelected;
+      const prevBacfontSelected = bacfontSelected;
+      const prevActiveSel = activeCanvasSelection;
+
+      showMarginsChk.checked = false;
+      subjectSelected = false;
+      bacfontSelected = false;
+      activeCanvasSelection = null;
+      hideHighlightPopover();
+
+      render();
+
+      const dataUrl = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `canvas-${new Date().toISOString().slice(0, 10)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      showMarginsChk.checked = prevShowMargins;
+      subjectSelected = prevSubjectSelected;
+      bacfontSelected = prevBacfontSelected;
+      activeCanvasSelection = prevActiveSel;
+      render();
+    }
+
+    downloadNoMarginBtn.addEventListener("click", () => {
+      exportCleanPngWithoutMargins();
+    });
+
+    fbPagePostBtn.addEventListener("click", () => {
+      exportCleanPngWithoutMargins();
+      window.open(FB_PAGE_URL, "_blank", "noopener,noreferrer");
+    });
 
     function updateCanvasCursorAt(pos, modPressed = false) {
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
@@ -2357,9 +2440,9 @@
       }
 
       if (resizingBacfontTop && currentBacfontRect) {
-        const minTopY = bacfontTopResizeAnchor.bottomY - 30;
-        const clampedTopY = Math.min(minTopY, pos.y);
-        const newHeight = Math.max(30, bacfontTopResizeAnchor.bottomY - clampedTopY);
+        const minTopY = Math.max(getSubBgMinTopY(), bacfontTopResizeAnchor.bottomY - 30);
+        const clampedTopY = Math.max(getSubBgMinTopY(), Math.min(bacfontTopResizeAnchor.bottomY - 30, pos.y));
+        const newHeight = Math.max(20, bacfontTopResizeAnchor.bottomY - clampedTopY);
         const ratio = newHeight / Math.max(1, bacfontTopResizeAnchor.initialHeight);
         const nextScale = Math.max(0.08, bacfontTopResizeAnchor.initialScale * ratio);
         const rawCenterX = (currentBacfontRect.rawMinX + currentBacfontRect.rawMaxX + 1) / 2;
@@ -2368,6 +2451,7 @@
         bacfontScale = nextScale;
         bacfontPos.y = bacfontTopResizeAnchor.bottomY - (currentBacfontRect.rawMaxY + 1) * nextScale;
         bacfontPos.x = currentScreenCenterX - rawCenterX * nextScale;
+        clampBacfontBelowSubBg();
         canvas.style.cursor = "ns-resize";
         render();
         return;
@@ -2375,6 +2459,7 @@
 
       if (draggingBacfont) {
         bacfontPos = { x: pos.x - bacfontDragOffset.x, y: pos.y - bacfontDragOffset.y };
+        clampBacfontBelowSubBg();
         canvas.style.cursor = "grabbing";
         render();
         return;
@@ -2415,6 +2500,7 @@
           marginsState.right = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
         } else if (draggingGuide === "mid") {
           marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
+          if (hasBacfontImage) clampBacfontBelowSubBg();
         }
         saveMarginsAsDefault();
         invalidateMainLayoutCache();
@@ -2464,7 +2550,11 @@
           bottomY: currentBacfontRect.y + currentBacfontRect.h,
           anchorX: currentBacfontRect.x + currentBacfontRect.w / 2,
           initialHeight: Math.max(1, currentBacfontRect.h),
-          initialScale: bacfontScale
+          initialScale: bacfontScale,
+          rawMinX: currentBacfontRect.rawMinX,
+          rawMinY: currentBacfontRect.rawMinY,
+          rawMaxX: currentBacfontRect.rawMaxX,
+          rawMaxY: currentBacfontRect.rawMaxY
         };
         canvas.style.cursor = "ns-resize";
         render();
@@ -2503,6 +2593,16 @@
       if (hitTestBacfont(pos)) {
         bacfontSelected = true;
         subjectSelected = false;
+        bacfontTopResizeAnchor = {
+          bottomY: currentBacfontRect.y + currentBacfontRect.h,
+          anchorX: currentBacfontRect.x + currentBacfontRect.w / 2,
+          initialHeight: Math.max(1, currentBacfontRect.h),
+          initialScale: bacfontScale,
+          rawMinX: currentBacfontRect.rawMinX,
+          rawMinY: currentBacfontRect.rawMinY,
+          rawMaxX: currentBacfontRect.rawMaxX,
+          rawMaxY: currentBacfontRect.rawMaxY
+        };
         clearActiveCanvasSelection();
         hideHighlightPopover();
         draggingBacfont = true;
