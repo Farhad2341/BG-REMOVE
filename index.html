@@ -151,6 +151,7 @@
       font-weight: bold;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
     input[type="file"], textarea {
       width: 100%;
@@ -163,6 +164,15 @@
     input[type="file"] {
       height: 33px;
       padding: 4px 6px;
+    }
+    input[type="color"] {
+      width: 44px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid #444466;
+      border-radius: 5px;
+      background: #151521;
+      cursor: pointer;
     }
     textarea {
       min-height: 82px;
@@ -186,6 +196,7 @@
     .row {
       display: flex;
       gap: 6px;
+      align-items: center;
     }
     .col-half {
       flex: 1;
@@ -231,6 +242,16 @@
     }
     .btn-download:hover {
       background: #388e3c;
+    }
+    .btn-crop-active {
+      background: #d97706 !important;
+      border-color: #f59e0b !important;
+      color: #111111 !important;
+    }
+    .btn-apply-crop {
+      background: #0284c7;
+      border: 1px solid #38bdf8;
+      color: #ffffff;
     }
     .backup-status {
       font-size: 11px;
@@ -504,10 +525,29 @@
           <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
           <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File / Drop Image</button>
         </div>
+        <div class="row">
+          <button type="button" class="btn-tool" id="cropBacfontBtn">Crop</button>
+          <button type="button" class="btn-apply-crop" id="applyCropBacfontBtn" style="display: none;">Apply Crop</button>
+        </div>
       </div>
     </div>
 
-    <!-- subject bg-এর নিচে মার্জিন ছাড়া Download অপশন -->
+    <!-- subject bg-এর ঠিক নিচে কালার লেয়ার প্যানেল -->
+    <div class="box" id="subjectBgColorBox">
+      <div class="box-title">
+        <span>subject bg Color</span>
+        <label class="chk-row" title="Enable Multiply Color Layer">
+          <input type="checkbox" id="bacfontColorEnableChk" checked />
+          <span>ON</span>
+        </label>
+      </div>
+      <div class="row">
+        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span><span id="bacfontColorHex">#ffaa00</span></label>
+        <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
+      </div>
+    </div>
+
+    <!-- মার্জিন ছাড়া Download অপশন -->
     <div class="box" id="publishBox">
       <div class="row">
         <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
@@ -625,6 +665,12 @@
     const bacfontArrow = document.getElementById("bacfontArrow");
     const bacfontInput = document.getElementById("bacfontInput");
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
+    const cropBacfontBtn = document.getElementById("cropBacfontBtn");
+    const applyCropBacfontBtn = document.getElementById("applyCropBacfontBtn");
+
+    const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
+    const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
+    const bacfontColorHex = document.getElementById("bacfontColorHex");
 
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
 
@@ -668,6 +714,12 @@
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
 
+    // subject bg ক্রোপ স্টেট
+    let bacfontCropMode = false;
+    let bacfontCropDragging = false;
+    let bacfontCropStart = null;
+    let bacfontCropRect = null; // { x, y, w, h } in canvas coords
+
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
       backupArrow.textContent = isCollapsed ? "▸" : "▾";
@@ -676,6 +728,76 @@
     bacfontToggleBtn.addEventListener("click", () => {
       const isCollapsed = bacfontBox.classList.toggle("collapsed");
       bacfontArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
+    bacfontMultiplyColorInput.addEventListener("input", () => {
+      bacfontColorHex.textContent = bacfontMultiplyColorInput.value.toLowerCase();
+      render();
+    });
+
+    bacfontColorEnableChk.addEventListener("change", () => {
+      render();
+    });
+
+    function setBacfontCropMode(active) {
+      if (active && !hasBacfontImage) return;
+      bacfontCropMode = active;
+      bacfontCropDragging = false;
+      bacfontCropStart = null;
+      cropBacfontBtn.classList.toggle("btn-crop-active", active);
+      applyCropBacfontBtn.style.display = active ? "inline-block" : "none";
+
+      if (active) {
+        subjectSelected = false;
+        bacfontSelected = false;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        const bounds = computeBacfontVisualBounds();
+        if (bounds) {
+          bacfontCropRect = {
+            x: Math.max(0, Math.round(bounds.x)),
+            y: Math.max(getSubBgMinTopY(), Math.round(bounds.y)),
+            w: Math.max(20, Math.round(bounds.w)),
+            h: Math.max(20, Math.round(bounds.h))
+          };
+        } else {
+          bacfontCropRect = { x: 120, y: Math.max(120, getSubBgMinTopY() + 20), w: 300, h: 250 };
+        }
+        canvas.style.cursor = "crosshair";
+      } else {
+        bacfontCropRect = null;
+        canvas.style.cursor = "default";
+      }
+      render();
+    }
+
+    cropBacfontBtn.addEventListener("click", () => {
+      setBacfontCropMode(!bacfontCropMode);
+    });
+
+    applyCropBacfontBtn.addEventListener("click", () => {
+      if (!hasBacfontImage || !bacfontCropRect) return;
+      const r = bacfontCropRect;
+      const sx = Math.max(0, Math.min(CANVAS_W, Math.round((r.x - bacfontPos.x) / bacfontScale)));
+      const sy = Math.max(0, Math.min(CANVAS_H, Math.round((r.y - bacfontPos.y) / bacfontScale)));
+      const sw = Math.max(1, Math.min(CANVAS_W - sx, Math.round(r.w / bacfontScale)));
+      const sh = Math.max(1, Math.min(CANVAS_H - sy, Math.round(r.h / bacfontScale)));
+
+      if (sw > 2 && sh > 2) {
+        const temp = document.createElement("canvas");
+        temp.width = sw;
+        temp.height = sh;
+        const tCtx = temp.getContext("2d");
+        tCtx.drawImage(bacfontCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        bacfontCtx.drawImage(temp, sx, sy, sw, sh);
+        bacfontScale = 1;
+        bacfontPos = { x: 0, y: 0 };
+        placeBacfontBottomLeftInitial();
+      }
+
+      setBacfontCropMode(false);
     });
 
     let backupStatusTimer = null;
@@ -813,7 +935,7 @@
             px[idx + 1] = Math.min(255, Math.round(px[idx + 1] + lightDelta * 58));
             px[idx + 2] = Math.min(255, Math.round(px[idx + 2] + lightDelta * 30));
           } else {
-            const shade = Math.min(0.55, -lightDelta * (0.65 * strengthMultiplier));
+            const shade = Math.min(0.58, -lightDelta * (0.72 * strengthMultiplier));
             px[idx] = Math.max(0, Math.round(px[idx] * (1 - shade)));
             px[idx + 1] = Math.max(0, Math.round(px[idx + 1] * (1 - shade)));
             px[idx + 2] = Math.max(0, Math.round(px[idx + 2] * (1 - shade)));
@@ -826,8 +948,14 @@
     }
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, "#ffd600");
-    // subject bg-এর জন্য একই ক্যানভাস টেক্সচার তবে আরেকটু কড়া করে
-    const strongSubjectBgTexture = createSoftPhotoshopCanvasTexturePattern(2.4, "#e8e8e8");
+    // শুধু subject bg ইমেজের ওপর কড়া ক্যানভাস টেক্সচার
+    const strongSubjectBgTexture = createSoftPhotoshopCanvasTexturePattern(2.6, "#dfdfdf");
+
+    // অফস্ক্রিন কম্পোজিট ক্যানভাস (শুধু subject bg ইমেজের ওপর কালার ও টেক্সচার প্রযোজ্য করতে)
+    const bacfontCompositeCanvas = document.createElement("canvas");
+    bacfontCompositeCanvas.width = CANVAS_W;
+    bacfontCompositeCanvas.height = CANVAS_H;
+    const bacfontCompositeCtx = bacfontCompositeCanvas.getContext("2d");
 
     const subjectCanvas = document.createElement("canvas");
     subjectCanvas.width = CANVAS_W;
@@ -1775,19 +1903,38 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
+        // অফস্ক্রিন ক্যানভাসে শুধু subject bg ইমেজের ওপর multiply কালার + কড়া টেক্সচার বসানো হচ্ছে
+        bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        bacfontCompositeCtx.save();
+        bacfontCompositeCtx.imageSmoothingEnabled = true;
+        bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
+
+        // শুধু ইমেজের আলফা অঞ্চলের ভেতরে কালার ও টেক্সচার সীমাবদ্ধ রাখি
+        bacfontCompositeCtx.globalCompositeOperation = "source-atop";
+        if (bacfontColorEnableChk.checked) {
+          bacfontCompositeCtx.save();
+          bacfontCompositeCtx.globalCompositeOperation = "multiply";
+          bacfontCompositeCtx.fillStyle = bacfontMultiplyColorInput.value || "#ffaa00";
+          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          bacfontCompositeCtx.restore();
+        }
+        if (strongSubjectBgTexture) {
+          bacfontCompositeCtx.save();
+          bacfontCompositeCtx.globalCompositeOperation = "multiply";
+          bacfontCompositeCtx.fillStyle = strongSubjectBgTexture;
+          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          bacfontCompositeCtx.restore();
+        }
+        bacfontCompositeCtx.restore();
+
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
-        ctx.imageSmoothingEnabled = true;
         ctx.beginPath();
         ctx.rect(0, subBgMinTopY, CANVAS_W, Math.max(0, CANVAS_H - subBgMinTopY));
         ctx.clip();
-        ctx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
-
-        if (strongSubjectBgTexture) {
-          ctx.fillStyle = strongSubjectBgTexture;
-          ctx.fillRect(0, subBgMinTopY, CANVAS_W, Math.max(0, CANVAS_H - subBgMinTopY));
-        }
+        ctx.drawImage(bacfontCompositeCanvas, 0, 0);
         ctx.restore();
+
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
@@ -1933,7 +2080,7 @@
         }
       }
 
-      if (hasBacfontImage && bacfontSelected && currentBacfontRect) {
+      if (hasBacfontImage && bacfontSelected && currentBacfontRect && !bacfontCropMode) {
         const { x, y, w, h } = currentBacfontRect;
         const bfHandle = getBacfontTopHandleRect();
         ctx.save();
@@ -1954,7 +2101,7 @@
         ctx.restore();
       }
 
-      if (hasImage && subjectSelected && currentSubjectRect) {
+      if (hasImage && subjectSelected && currentSubjectRect && !bacfontCropMode) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
         ctx.save();
@@ -1972,6 +2119,23 @@
           ctx.fill();
           ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      // ক্রোপ ওভারলে
+      if (bacfontCropMode && bacfontCropRect) {
+        const r = bacfontCropRect;
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fillRect(0, 0, CANVAS_W, r.y);
+        ctx.fillRect(0, r.y + r.h, CANVAS_W, CANVAS_H - (r.y + r.h));
+        ctx.fillRect(0, r.y, r.x, r.h);
+        ctx.fillRect(r.x + r.w, r.y, CANVAS_W - (r.x + r.w), r.h);
+
+        ctx.strokeStyle = "#ffd600";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
         ctx.restore();
       }
 
@@ -2026,11 +2190,16 @@
       const prevSubjectSelected = subjectSelected;
       const prevBacfontSelected = bacfontSelected;
       const prevActiveSel = activeCanvasSelection;
+      const prevCropMode = bacfontCropMode;
 
       showMarginsChk.checked = false;
       subjectSelected = false;
       bacfontSelected = false;
       activeCanvasSelection = null;
+      if (prevCropMode) {
+        bacfontCropMode = false;
+        bacfontCropRect = null;
+      }
       hideHighlightPopover();
 
       render();
@@ -2047,7 +2216,11 @@
       subjectSelected = prevSubjectSelected;
       bacfontSelected = prevBacfontSelected;
       activeCanvasSelection = prevActiveSel;
-      render();
+      if (prevCropMode) {
+        setBacfontCropMode(true);
+      } else {
+        render();
+      }
     }
 
     downloadNoMarginBtn.addEventListener("click", () => {
@@ -2057,6 +2230,7 @@
     function updateCanvasCursorAt(pos, modPressed = false) {
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
+      if (bacfontCropMode) { canvas.style.cursor = "crosshair"; return; }
       if (draggingQuote || draggingSubject || draggingBacfont) { canvas.style.cursor = "grabbing"; return; }
       if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
         canvas.style.cursor = "ns-resize";
@@ -2084,6 +2258,7 @@
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
+      bacfontColorHex.textContent = bacfontMultiplyColorInput.value.toLowerCase();
     }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
@@ -2115,6 +2290,7 @@
     }
 
     async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false) {
+      setBacfontCropMode(false);
       clearAllSelections();
       bacfontScale = 1;
       bacfontPos = { x: 0, y: 0 };
@@ -2444,6 +2620,21 @@
       if (canvasPanning) return;
       const pos = getCanvasCoords(e);
 
+      if (bacfontCropMode && bacfontCropDragging && bacfontCropStart) {
+        const x1 = Math.max(0, Math.min(CANVAS_W, bacfontCropStart.x));
+        const y1 = Math.max(getSubBgMinTopY(), Math.min(CANVAS_H, bacfontCropStart.y));
+        const x2 = Math.max(0, Math.min(CANVAS_W, pos.x));
+        const y2 = Math.max(getSubBgMinTopY(), Math.min(CANVAS_H, pos.y));
+        bacfontCropRect = {
+          x: Math.round(Math.min(x1, x2)),
+          y: Math.round(Math.min(y1, y2)),
+          w: Math.max(10, Math.round(Math.abs(x2 - x1))),
+          h: Math.max(10, Math.round(Math.abs(y2 - y1)))
+        };
+        render();
+        return;
+      }
+
       if (draggingQuote) {
         quoteOffsetsState = {
           x: Math.max(-450, Math.min(450, Math.round(pos.x - quoteDragOffset.x))),
@@ -2532,7 +2723,7 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !canvasPanning && !spaceHandHeld) {
+      if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !canvasPanning && !spaceHandHeld && !bacfontCropDragging) {
         canvas.style.cursor = "default";
       }
     });
@@ -2540,6 +2731,14 @@
     canvas.addEventListener("mousedown", (e) => {
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
+
+      if (bacfontCropMode) {
+        bacfontCropDragging = true;
+        bacfontCropStart = { x: pos.x, y: pos.y };
+        bacfontCropRect = { x: Math.round(pos.x), y: Math.round(pos.y), w: 10, h: 10 };
+        render();
+        return;
+      }
 
       if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
         clearActiveCanvasSelection();
@@ -2667,6 +2866,7 @@
 
     window.addEventListener("mouseup", (e) => {
       if (canvasPanning) canvasPanning = false;
+      if (bacfontCropDragging) bacfontCropDragging = false;
       if (resizingSubjectTop) resizingSubjectTop = false;
       if (resizingBacfontTop) resizingBacfontTop = false;
       if (draggingSubject) draggingSubject = false;
@@ -2722,6 +2922,7 @@
       }
       if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
       if (e.key === "Escape") {
+        if (bacfontCropMode) setBacfontCropMode(false);
         clearAllSelections();
         render();
       }
