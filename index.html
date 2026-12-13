@@ -265,7 +265,7 @@
       font-size: 10px;
       background: #2b2b40;
       border: 1px solid #444466;
-      color: #ffd600;
+      color: #f6ff00;
       flex: 0 0 auto;
     }
     .btn-clear-hlt:hover {
@@ -316,7 +316,7 @@
       align-items: center;
       gap: 6px;
       background: #1f1f30;
-      border: 1px solid #ffd600;
+      border: 1px solid #f6ff00;
       border-radius: 7px;
       padding: 5px 8px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
@@ -328,7 +328,7 @@
       flex: 0 0 auto;
       padding: 4px 10px;
       font-size: 11px;
-      background: #ffd600;
+      background: #f6ff00;
       color: #111111;
       border-radius: 5px;
       font-weight: bold;
@@ -551,6 +551,7 @@
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
     const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
+    const HIGHLIGHT_COLOR = "#f6ff00";
 
     // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
@@ -835,7 +836,7 @@
       reader.readAsText(file);
     });
 
-    function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = "#ffd600") {
+    function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
       const cell = Math.max(4, Math.round(8 * scaleFactor));
       const tileW = cell * 4;
@@ -895,7 +896,7 @@
       return ctx.createPattern(tile, "repeat");
     }
 
-    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, "#ffd600");
+    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
 
     const bacfontCompositeCanvas = document.createElement("canvas");
     bacfontCompositeCanvas.width = CANVAS_W;
@@ -1056,7 +1057,10 @@
     }
 
     function sanitizePastedText(str) {
-      return str.replace(/[/*;>]/g, "");
+      return str
+        .replace(/[/*;>]/g, "")
+        .replace(/\r\n|\r|\n/g, " ")
+        .replace(/\s{2,}/g, " ");
     }
 
     function attachCleanPasteHandler(el, onCleanChange) {
@@ -1066,7 +1070,6 @@
         const pasted = clipboardData.getData("text");
         if (typeof pasted !== "string") return;
         const cleaned = sanitizePastedText(pasted);
-        if (cleaned === pasted) return;
 
         e.preventDefault();
         const start = el.selectionStart ?? el.value.length;
@@ -1888,12 +1891,10 @@
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
       const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, subTextInput.value, subSize1, subSize2);
-      // Sub Text ব্যাকগ্রাউন্ডের ওপরের প্রান্ত (subBgBox.y) থেকেই মাস্কিং—এর নিচে ইমেজ থাকবে
       const maskLimitY = subBgBox ? subBgBox.y : subStartY;
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        // ১. বেস subject bg ইমেজ: Sub Text ব্যাকগ্রাউন্ডের ওপরের সীমার (maskLimitY) ওপরে মাস্কড এবং নিচে ব্যাকগ্রাউন্ডের সাথে Multiply হবে
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
@@ -1911,7 +1912,6 @@
         ctx.drawImage(bacfontCompositeCanvas, 0, 0);
         ctx.restore();
 
-        // ২. শুধু ইমেজের আলফা অঞ্চলের ওপর সিলেক্টেড কালারও Multiply হবে
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontColorLayerCtx.save();
@@ -1984,7 +1984,7 @@
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
           ctx.save();
-          ctx.fillStyle = highlightCanvasTexture || "#ffd600";
+          ctx.fillStyle = highlightCanvasTexture || HIGHLIGHT_COLOR;
           for (const seg of segs) ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
           ctx.restore();
         }
@@ -2018,14 +2018,12 @@
       }
 
       if (subBgBox) {
-        // Sub Text ব্যাকগ্রাউন্ডটি নিচের ব্যাকগ্রাউন্ড ও subject bg-এর সাথে Multiply হবে
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         ctx.fillStyle = "#8b0000";
         ctx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h);
         ctx.restore();
 
-        // সাদা সাব-টেক্সট লেখাটি Multiply-এর ওপরে পরিষ্কার সাদা রঙে আঁকা হবে
         ctx.save();
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = "#ffffff";
