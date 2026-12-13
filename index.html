@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1000x1080 Canvas Layout & BG Remover</title>
+  <title>1000x1080 Canvas Layout</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet" />
@@ -152,7 +152,7 @@
       display: flex;
       justify-content: space-between;
     }
-    input[type="file"], select, textarea {
+    input[type="file"], textarea {
       width: 100%;
       border-radius: 6px;
       border: 1px solid #444;
@@ -160,7 +160,7 @@
       color: #fff;
       font-size: 12px;
     }
-    input[type="file"], select {
+    input[type="file"] {
       height: 33px;
       padding: 4px 6px;
     }
@@ -237,17 +237,8 @@
       background: #2b2b40;
       border: 1px solid #444466;
     }
-    .btn-tool.active {
-      background: #2196f3;
-      border-color: #2196f3;
-    }
-    .btn-undo {
-      background: #3949ab;
-      border: 1px solid #5c6bc0;
-      color: #ffffff;
-    }
-    .btn-undo:hover:not(:disabled) {
-      background: #3f51b5;
+    .btn-tool:hover:not(:disabled) {
+      background: #363650;
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -297,9 +288,6 @@
       height: auto;
       aspect-ratio: 1000 / 1080;
       display: block;
-    }
-    canvas.lasso-active {
-      cursor: crosshair;
     }
     .highlight-popover {
       position: fixed;
@@ -488,41 +476,21 @@
 
     <div class="box">
       <div class="box-header">
-        <span class="box-toggle" style="cursor: default;">Subject Cutout</span>
-        <label class="chk-row" title="Auto Remove Background">
-          <input type="checkbox" id="autoBgRemoveChk" />
-          <span>Auto BG</span>
-        </label>
+        <span class="box-toggle" style="cursor: default;">Subject Image</span>
       </div>
       <div class="group" id="subjectDropGroup">
-        <label for="imgInput">Subject Image</label>
         <input type="file" id="imgInput" accept="image/*" />
       </div>
-      <div class="group">
-        <label><span>Edge Trim</span><span id="trimVal">2 px</span></label>
-        <input type="range" id="trimSlider" min="0" max="15" value="2" />
-      </div>
-      <div class="group">
-        <label><span>Threshold</span><span id="threshVal">140</span></label>
-        <input type="range" id="threshSlider" min="30" max="230" value="140" />
-      </div>
       <div class="row">
-        <button type="button" class="btn-tool" id="toggleLassoBtn" disabled>Lasso</button>
-        <button type="button" class="btn-undo" id="undoBtn" disabled title="Undo (Ctrl+Z)">Undo</button>
-      </div>
-      <div class="group">
-        <select id="lassoActionMode" disabled>
-          <option value="none" selected>None</option>
-          <option value="remove-inside">Delete Inside</option>
-          <option value="keep-inside">Keep Inside</option>
-        </select>
+        <button type="button" class="btn-tool" id="pickSyncSubjectBtn">Pick & Sync File</button>
+        <button type="button" class="btn-tool" id="syncNowSubjectBtn" disabled>Sync Now</button>
       </div>
     </div>
 
     <div class="box" id="bacfontBox">
       <div class="box-header">
         <div class="box-toggle" id="bacfontToggleBtn">
-          <span>subject bacfont</span>
+          <span>subject bg</span>
           <span id="bacfontArrow">▾</span>
         </div>
       </div>
@@ -534,12 +502,7 @@
     </div>
   </div>
 
-  <script type="module">
-    import { AutoModel, AutoProcessor, RawImage, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2";
-
-    env.allowLocalModels = false;
-    env.useBrowserCache = true;
-
+  <script>
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
@@ -647,7 +610,9 @@
     const bacfontArrow = document.getElementById("bacfontArrow");
     const bacfontInput = document.getElementById("bacfontInput");
 
-    const autoBgRemoveChk = document.getElementById("autoBgRemoveChk");
+    const pickSyncSubjectBtn = document.getElementById("pickSyncSubjectBtn");
+    const syncNowSubjectBtn = document.getElementById("syncNowSubjectBtn");
+
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
@@ -667,16 +632,7 @@
     const subLine2Val = document.getElementById("subLine2Val");
 
     const bottomTextInput = document.getElementById("bottomTextInput");
-
     const imgInput = document.getElementById("imgInput");
-    const trimSlider = document.getElementById("trimSlider");
-    const trimVal = document.getElementById("trimVal");
-    const threshSlider = document.getElementById("threshSlider");
-    const threshVal = document.getElementById("threshVal");
-
-    const toggleLassoBtn = document.getElementById("toggleLassoBtn");
-    const undoBtn = document.getElementById("undoBtn");
-    const lassoActionMode = document.getElementById("lassoActionMode");
 
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
@@ -688,6 +644,9 @@
     let currentQuoteRect = null;
     let draggingQuote = false;
     let quoteDragOffset = { x: 0, y: 0 };
+
+    let subjectFileHandle = null;
+    let lastSubjectFileModified = 0;
 
     backupToggleBtn.addEventListener("click", () => {
       const isCollapsed = backupBox.classList.toggle("collapsed");
@@ -786,7 +745,7 @@
       reader.readAsText(file);
     });
 
-    function createSoftPhotoshopCanvasTexturePattern() {
+    function createSoftPhotoshopCanvasTexturePattern(baseColor = "#ffd600") {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
       const cell = Math.max(4, Math.round(8 * scaleFactor));
       const tileW = cell * 4;
@@ -797,7 +756,7 @@
       tile.height = tileH;
       const tCtx = tile.getContext("2d");
 
-      tCtx.fillStyle = "#ffd600";
+      tCtx.fillStyle = baseColor;
       tCtx.fillRect(0, 0, tileW, tileH);
 
       const hData = new Float32Array(tileW * tileH);
@@ -846,73 +805,74 @@
       return ctx.createPattern(tile, "repeat");
     }
 
-    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern();
+    function createOverlayCanvasTexturePattern() {
+      const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
+      const cell = Math.max(4, Math.round(8 * scaleFactor));
+      const tileW = cell * 4;
+      const tileH = cell * 4;
 
-    const sourceSubjectCanvas = document.createElement("canvas");
-    sourceSubjectCanvas.width = CANVAS_W;
-    sourceSubjectCanvas.height = CANVAS_H;
-    const sourceSubjectCtx = sourceSubjectCanvas.getContext("2d");
+      const tile = document.createElement("canvas");
+      tile.width = tileW;
+      tile.height = tileH;
+      const tCtx = tile.getContext("2d");
 
-    const rawAlphaCanvas = document.createElement("canvas");
-    rawAlphaCanvas.width = CANVAS_W;
-    rawAlphaCanvas.height = CANVAS_H;
-    const rawAlphaCtx = rawAlphaCanvas.getContext("2d");
+      const hData = new Float32Array(tileW * tileH);
+      for (let y = 0; y < tileH; y++) {
+        const rowCell = Math.floor(y / cell);
+        const yInCell = (y % cell) / cell;
+        const threadCurveY = Math.sin(yInCell * Math.PI);
 
-    const maskCanvas = document.createElement("canvas");
-    maskCanvas.width = CANVAS_W;
-    maskCanvas.height = CANVAS_H;
-    const maskCtx = maskCanvas.getContext("2d");
+        for (let x = 0; x < tileW; x++) {
+          const colCell = Math.floor(x / cell);
+          const xInCell = (x % cell) / cell;
+          const threadCurveX = Math.sin(xInCell * Math.PI);
 
-    const bakedSubjectCanvas = document.createElement("canvas");
-    bakedSubjectCanvas.width = CANVAS_W;
-    bakedSubjectCanvas.height = CANVAS_H;
-    const bakedSubjectCtx = bakedSubjectCanvas.getContext("2d");
+          const isHorizontalThread = ((rowCell + colCell) & 1) === 0;
+          hData[y * tileW + x] = isHorizontalThread
+            ? threadCurveY * (0.86 + 0.14 * threadCurveX)
+            : threadCurveX * (0.86 + 0.14 * threadCurveY);
+        }
+      }
+
+      const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.14;
+      const imgData = tCtx.createImageData(tileW, tileH);
+      const px = imgData.data;
+
+      for (let y = 0; y < tileH; y++) {
+        const yPrev = (y - 1 + tileH) % tileH;
+        const yNext = (y + 1) % tileH;
+        for (let x = 0; x < tileW; x++) {
+          const dySlope = (hData[yNext * tileW + x] - hData[yPrev * tileW + x]) * 0.5;
+          const lightDelta = dySlope * reliefStrength;
+          const idx = (y * tileW + x) * 4;
+          if (lightDelta >= 0) {
+            px[idx] = 255;
+            px[idx + 1] = 255;
+            px[idx + 2] = 255;
+            px[idx + 3] = Math.min(70, Math.round(lightDelta * 140));
+          } else {
+            px[idx] = 0;
+            px[idx + 1] = 0;
+            px[idx + 2] = 0;
+            px[idx + 3] = Math.min(70, Math.round(-lightDelta * 160));
+          }
+        }
+      }
+
+      tCtx.putImageData(imgData, 0, 0);
+      return ctx.createPattern(tile, "repeat");
+    }
+
+    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern("#ffd600");
+    const bacfontOverlayTexture = createOverlayCanvasTexturePattern();
+
+    const subjectCanvas = document.createElement("canvas");
+    subjectCanvas.width = CANVAS_W;
+    subjectCanvas.height = CANVAS_H;
+    const subjectCtx = subjectCanvas.getContext("2d");
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
-
-    let undoStack = [];
-    const MAX_UNDO_STEPS = 20;
-
-    function updateUndoButtonState() {
-      undoBtn.disabled = !hasImage || undoStack.length === 0 || isProcessingBg;
-    }
-
-    function clearUndoHistory() {
-      undoStack = [];
-      updateUndoButtonState();
-    }
-
-    function pushUndoSnapshot() {
-      if (!hasImage) return;
-      try {
-        const rawSnap = rawAlphaCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-        const maskSnap = maskCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-        undoStack.push({
-          rawAlpha: rawSnap,
-          mask: maskSnap,
-          hasAiMask: hasAiMask
-        });
-        if (undoStack.length > MAX_UNDO_STEPS) {
-          undoStack.shift();
-        }
-        updateUndoButtonState();
-      } catch (e) {}
-    }
-
-    function performUndo() {
-      if (!hasImage || undoStack.length === 0 || isProcessingBg) return;
-      const prev = undoStack.pop();
-      rawAlphaCtx.putImageData(prev.rawAlpha, 0, 0);
-      maskCtx.putImageData(prev.mask, 0, 0);
-      hasAiMask = prev.hasAiMask;
-      lassoClosedSelection = null;
-      rebuildBakedSubject();
-      updateUndoButtonState();
-      render();
-    }
-
-    undoBtn.addEventListener("click", performUndo);
 
     let stagePan = { x: 0, y: 0 };
     let stageZoom = 1;
@@ -994,21 +954,14 @@
     let borderPngImg = null;
     let logo2Img = null;
 
-    // Subject Bacfont state (Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত, কোনো মার্জিন নেই)
+    // subject bg state (Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত, কোনো মার্জিন নেই, চারপাশে সিলেকশন ও রিসাইজ)
     let bacfontImg = null;
-    let bacfontScaleOffset = 0; // ব্যবহারকারী টেনে কম-বেশি করলে অতিরিক্ত উচ্চতা/স্কেল অ্যাডজাস্টমেন্ট
+    let bacfontRect = null; // { x, y, w, h }
     let bacfontSelected = false;
-    let resizingBacfontTop = false;
-    let currentBacfontRect = null;
-    let bacfontResizeAnchor = { bottomY: CANVAS_H, initialHeight: 100, initialOffset: 0 };
+    let bacfontDragMode = null; // 'move' | 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
+    let bacfontDragStart = { x: 0, y: 0, rect: null };
 
-    let model = null;
-    let processor = null;
     let hasImage = false;
-    let hasAiMask = false;
-    let isProcessingBg = false;
-    let currentSubjectFittedRect = null;
-
     let subjectPos = { x: 0, y: 0 };
     let subjectScale = 1;
     let currentSubjectRect = null;
@@ -1017,11 +970,6 @@
     let subjectDragOffset = { x: 0, y: 0 };
     let resizingSubjectTop = false;
     let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
-
-    let lassoToolEnabled = false;
-    let lassoPoints = [];
-    let lassoMousePos = null;
-    let lassoClosedSelection = null;
 
     let draggingGuide = null;
     let highlightRanges = [];
@@ -1286,49 +1234,57 @@
       };
     }
 
-    function computeBacfontRect(subBounds) {
+    function initBacfontRectToSubTextBottom(subBounds) {
       if (!bacfontImg || !bacfontImg.complete || bacfontImg.naturalWidth <= 0 || bacfontImg.naturalHeight <= 0) {
-        return null;
+        bacfontRect = null;
+        return;
       }
-      // Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ (CANVAS_H) পর্যন্ত, কোনো বাম/ডান/নিচের মার্জিন নেই
-      const baseTopY = Math.max(0, Math.min(CANVAS_H - 20, subBounds.bottomY));
-      const baseHeight = Math.max(20, CANVAS_H - baseTopY);
-      const adjustedHeight = Math.max(24, Math.min(CANVAS_H, Math.round(baseHeight + bacfontScaleOffset)));
-      const drawY = CANVAS_H - adjustedHeight;
-      return {
+      // Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত, কোনো মার্জিন নেই
+      const topY = Math.max(0, Math.min(CANVAS_H - 24, subBounds.bottomY));
+      const h = Math.max(24, CANVAS_H - topY);
+      bacfontRect = {
         x: 0,
-        y: drawY,
+        y: topY,
         w: CANVAS_W,
-        h: adjustedHeight
+        h: h
       };
     }
 
-    function getBacfontTopHandleRect() {
-      if (!bacfontImg || !bacfontSelected || !currentBacfontRect) return null;
-      const handleSize = 22;
-      const cx = currentBacfontRect.x + currentBacfontRect.w / 2;
-      const cy = currentBacfontRect.y;
-      return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
+    function getBacfontHandles(rect) {
+      if (!rect) return [];
+      const { x, y, w, h } = rect;
+      const midX = x + w / 2;
+      const midY = y + h / 2;
+      return [
+        { mode: "nw", x, y, cursor: "nwse-resize" },
+        { mode: "n",  x: midX, y, cursor: "ns-resize" },
+        { mode: "ne", x: x + w, y, cursor: "nesw-resize" },
+        { mode: "e",  x: x + w, y: midY, cursor: "ew-resize" },
+        { mode: "se", x: x + w, y: y + h, cursor: "nwse-resize" },
+        { mode: "s",  x: midX, y: y + h, cursor: "ns-resize" },
+        { mode: "sw", x, y: y + h, cursor: "nesw-resize" },
+        { mode: "w",  x, y: midY, cursor: "ew-resize" }
+      ];
     }
 
-    function hitTestBacfontTopHandle(pos) {
-      const hRect = getBacfontTopHandleRect();
-      if (!hRect) return false;
-      return (
-        pos.x >= hRect.x - 6 &&
-        pos.x <= hRect.x + hRect.w + 6 &&
-        pos.y >= hRect.y - 6 &&
-        pos.y <= hRect.y + hRect.h + 6
-      );
+    function hitTestBacfontHandle(pos) {
+      if (!bacfontImg || !bacfontSelected || !bacfontRect) return null;
+      const handles = getBacfontHandles(bacfontRect);
+      for (const h of handles) {
+        if (Math.hypot(pos.x - h.x, pos.y - h.y) <= 13) {
+          return h;
+        }
+      }
+      return null;
     }
 
     function hitTestBacfont(pos) {
-      if (!bacfontImg || !currentBacfontRect) return false;
+      if (!bacfontImg || !bacfontRect) return false;
       return (
-        pos.x >= currentBacfontRect.x &&
-        pos.x <= currentBacfontRect.x + currentBacfontRect.w &&
-        pos.y >= currentBacfontRect.y &&
-        pos.y <= currentBacfontRect.y + currentBacfontRect.h
+        pos.x >= bacfontRect.x &&
+        pos.x <= bacfontRect.x + bacfontRect.w &&
+        pos.y >= bacfontRect.y &&
+        pos.y <= bacfontRect.y + bacfontRect.h
       );
     }
 
@@ -1725,11 +1681,11 @@
       const origX = Math.floor((pos.x - subjectPos.x) / subjectScale);
       const origY = Math.floor((pos.y - subjectPos.y) / subjectScale);
       if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
-      return bakedSubjectCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
+      return subjectCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
 
     function computeSubjectVisualBounds() {
-      const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+      const { data } = subjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
@@ -1756,7 +1712,7 @@
 
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
-      const { data } = bakedSubjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+      const { data } = subjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
@@ -1811,139 +1767,6 @@
       };
     }
 
-    function rebuildBakedSubject() {
-      bakedSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      if (!hasImage) return;
-      const tmp = document.createElement("canvas");
-      tmp.width = CANVAS_W;
-      tmp.height = CANVAS_H;
-      const tCtx = tmp.getContext("2d");
-      tCtx.drawImage(sourceSubjectCanvas, 0, 0);
-      tCtx.globalCompositeOperation = "destination-in";
-      tCtx.drawImage(maskCanvas, 0, 0);
-      bakedSubjectCtx.drawImage(tmp, 0, 0);
-    }
-
-    async function loadAIModel() {
-      if (model && processor) return;
-      const modelId = "briaai/RMBG-1.4";
-      model = await AutoModel.from_pretrained(modelId, { config: { model_type: "custom" } });
-      processor = await AutoProcessor.from_pretrained(modelId, {
-        config: {
-          do_normalize: true,
-          do_pad: false,
-          do_rescale: true,
-          do_resize: true,
-          image_mean: [0.5, 0.5, 0.5],
-          feature_extractor_type: "ImageFeatureExtractor",
-          image_std: [1, 1, 1],
-          resample: 2,
-          rescale_factor: 0.00392156862745098,
-          size: { width: 1024, height: 1024 }
-        }
-      });
-    }
-
-    function buildHardEdgeMask() {
-      const w = CANVAS_W;
-      const h = CANVAS_H;
-      const threshold = parseInt(threshSlider.value, 10) || 140;
-      const trimPx = parseInt(trimSlider.value, 10) || 0;
-      const srcData = rawAlphaCtx.getImageData(0, 0, w, h).data;
-      const binary = new Uint8Array(w * h);
-
-      for (let i = 0; i < w * h; i++) {
-        binary[i] = srcData[i * 4 + 3] >= threshold ? 1 : 0;
-      }
-
-      let current = binary;
-      for (let step = 0; step < trimPx; step++) {
-        const next = new Uint8Array(w * h);
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const idx = y * w + x;
-            if (!current[idx]) {
-              next[idx] = 0;
-            } else if (
-              x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
-              !current[idx - 1] || !current[idx + 1] || !current[idx - w] || !current[idx + w]
-            ) {
-              next[idx] = 0;
-            } else {
-              next[idx] = 1;
-            }
-          }
-        }
-        current = next;
-      }
-
-      const outImg = maskCtx.createImageData(w, h);
-      const outData = outImg.data;
-      for (let i = 0; i < w * h; i++) {
-        const pIdx = i * 4;
-        const solid = current[i] ? 255 : 0;
-        outData[pIdx] = 255;
-        outData[pIdx + 1] = 255;
-        outData[pIdx + 2] = 255;
-        outData[pIdx + 3] = solid;
-      }
-      maskCtx.putImageData(outImg, 0, 0);
-      rebuildBakedSubject();
-    }
-
-    async function runAiBgRemovalOnCurrentSubject() {
-      if (!hasImage || !currentSubjectFittedRect || isProcessingBg) return;
-      pushUndoSnapshot();
-      const { dx, dy, drawW, drawH } = currentSubjectFittedRect;
-
-      isProcessingBg = true;
-      toggleLassoBtn.disabled = true;
-      lassoActionMode.disabled = true;
-      updateUndoButtonState();
-
-      try {
-        await loadAIModel();
-        const cropCanvas = document.createElement("canvas");
-        cropCanvas.width = drawW;
-        cropCanvas.height = drawH;
-        cropCanvas.getContext("2d").drawImage(sourceSubjectCanvas, dx, dy, drawW, drawH, 0, 0, drawW, drawH);
-
-        const rawImg = await RawImage.fromURL(cropCanvas.toDataURL("image/png"));
-        const { pixel_values } = await processor(rawImg);
-        const { output } = await model({ input: pixel_values });
-        const maskTensor = output[0].mul(255).to("uint8");
-        const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
-
-        const fittedCanvas = document.createElement("canvas");
-        fittedCanvas.width = drawW;
-        fittedCanvas.height = drawH;
-        const fCtx = fittedCanvas.getContext("2d");
-        const fImgData = fCtx.createImageData(drawW, drawH);
-
-        for (let i = 0; i < maskImage.data.length; i++) {
-          const idx = i * 4;
-          fImgData.data[idx] = 255;
-          fImgData.data[idx + 1] = 255;
-          fImgData.data[idx + 2] = 255;
-          fImgData.data[idx + 3] = maskImage.data[i];
-        }
-        fCtx.putImageData(fImgData, 0, 0);
-
-        rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
-        hasAiMask = true;
-        buildHardEdgeMask();
-        render();
-      } catch (err) {
-        console.error(err);
-      } finally {
-        isProcessingBg = false;
-        toggleLassoBtn.disabled = false;
-        lassoActionMode.disabled = false;
-        updateUndoButtonState();
-      }
-    }
-
     function getCanvasCoords(e) {
       const rect = canvas.getBoundingClientRect();
       return {
@@ -1975,80 +1798,6 @@
       return matched[0].name;
     }
 
-    function isNearStartPoint(pos) {
-      return lassoPoints.length >= 3 && Math.hypot(pos.x - lassoPoints[0].x, pos.y - lassoPoints[0].y) <= 20;
-    }
-
-    function deactivateLassoMode(clearClosed = true) {
-      lassoToolEnabled = false;
-      lassoPoints = [];
-      lassoMousePos = null;
-      if (clearClosed) lassoClosedSelection = null;
-      toggleLassoBtn.classList.remove("active");
-      canvas.classList.remove("lasso-active");
-      canvas.style.cursor = spaceHandHeld ? "grab" : "default";
-    }
-
-    function toSubjectLocalPolygon(points) {
-      const safeScale = Math.max(0.0001, subjectScale);
-      return points.map((pt) => ({
-        x: (pt.x - subjectPos.x) / safeScale,
-        y: (pt.y - subjectPos.y) / safeScale
-      }));
-    }
-
-    function completeLassoDrawing() {
-      if (!hasImage || lassoPoints.length < 3) return;
-      lassoClosedSelection = lassoPoints.map((pt) => ({ x: pt.x, y: pt.y }));
-      deactivateLassoMode(false);
-      const mode = lassoActionMode.value;
-      if (mode !== "none") {
-        applyLassoEffectToClosedSelection(mode);
-      } else {
-        render();
-      }
-    }
-
-    function applyLassoEffectToClosedSelection(mode) {
-      if (!hasImage || !lassoClosedSelection || lassoClosedSelection.length < 3 || !mode || mode === "none") return;
-      pushUndoSnapshot();
-      const localPts = toSubjectLocalPolygon(lassoClosedSelection);
-
-      [rawAlphaCtx, maskCtx].forEach((mCtx) => {
-        mCtx.save();
-        mCtx.beginPath();
-        mCtx.moveTo(localPts[0].x, localPts[0].y);
-        for (let i = 1; i < localPts.length; i++) mCtx.lineTo(localPts[i].x, localPts[i].y);
-        mCtx.closePath();
-
-        if (mode === "remove-inside") {
-          mCtx.globalCompositeOperation = "destination-out";
-          mCtx.fillStyle = "#ffffff";
-          mCtx.fill();
-        } else if (mode === "keep-inside") {
-          const polyCopy = document.createElement("canvas");
-          polyCopy.width = CANVAS_W;
-          polyCopy.height = CANVAS_H;
-          polyCopy.getContext("2d").drawImage(mCtx.canvas, 0, 0);
-
-          mCtx.globalCompositeOperation = "copy";
-          mCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-          mCtx.beginPath();
-          mCtx.moveTo(localPts[0].x, localPts[0].y);
-          for (let i = 1; i < localPts.length; i++) mCtx.lineTo(localPts[i].x, localPts[i].y);
-          mCtx.closePath();
-          mCtx.clip();
-          mCtx.drawImage(polyCopy, 0, 0);
-        }
-        mCtx.restore();
-      });
-
-      rebuildBakedSubject();
-      lassoClosedSelection = null;
-      lassoActionMode.value = "none";
-      render();
-    }
-
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -2062,27 +1811,29 @@
       const { left, right, top, bottom, mid } = getMargins();
       const subBounds = getSubTextBlockBounds(left, right, top, bottom, mid);
 
-      // ১. Subject Bacfont: Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত (কোনো মার্জিন মানবে না), Subject ও Border-এর নিচে
-      currentBacfontRect = computeBacfontRect(subBounds);
-      if (bacfontImg && currentBacfontRect) {
+      // প্রথমবার bacfont লোড হলে Sub Text-এর নিচ থেকে ক্যানভাসের নিচ পর্যন্ত ফিট করে নেওয়া
+      if (bacfontImg && bacfontImg.complete && bacfontImg.naturalWidth > 0 && !bacfontRect) {
+        initBacfontRectToSubTextBottom(subBounds);
+      }
+
+      // ১. subject bg: Sub Text-এর নিচ থেকে একেবারে ক্যানভাসের নিচ পর্যন্ত, কোনো মার্জিন নেই, Subject ও Border-এর নিচে, ওপরে টেক্সচার
+      if (bacfontImg && bacfontImg.complete && bacfontImg.naturalWidth > 0 && bacfontRect) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(
-          bacfontImg,
-          currentBacfontRect.x,
-          currentBacfontRect.y,
-          currentBacfontRect.w,
-          currentBacfontRect.h
-        );
+        ctx.drawImage(bacfontImg, bacfontRect.x, bacfontRect.y, bacfontRect.w, bacfontRect.h);
+        if (bacfontOverlayTexture) {
+          ctx.fillStyle = bacfontOverlayTexture;
+          ctx.fillRect(bacfontRect.x, bacfontRect.y, bacfontRect.w, bacfontRect.h);
+        }
         ctx.restore();
       }
 
-      // ২. Subject Image: Subject Bacfont-এর ওপরে, Border-এর নিচে
+      // ২. Subject Image: subject bg-এর ওপরে, Border-এর নিচে
       currentSubjectRect = null;
       if (hasImage) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(bakedSubjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
+        ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
         currentSubjectRect = computeSubjectVisualBounds();
       }
@@ -2179,29 +1930,29 @@
         ctx.restore();
       }
 
-      // Subject Bacfont সিলেকশন বর্ডার ও রিসাইজ হ্যান্ডেল
-      if (bacfontImg && bacfontSelected && currentBacfontRect) {
-        const { x, y, w, h } = currentBacfontRect;
-        const bfHandle = getBacfontTopHandleRect();
+      // subject bg চারপাশে সিলেকশন বক্স ও ৮টি রিসাইজ হ্যান্ডেল
+      if (bacfontImg && bacfontSelected && bacfontRect) {
+        const { x, y, w, h } = bacfontRect;
         ctx.save();
         ctx.strokeStyle = "#00e5ff";
         ctx.lineWidth = 2.5;
         ctx.setLineDash([7, 5]);
         ctx.strokeRect(x, y, w, h);
         ctx.setLineDash([]);
-        if (bfHandle) {
+
+        for (const hd of getBacfontHandles(bacfontRect)) {
           ctx.fillStyle = "#00e5ff";
           ctx.strokeStyle = "#12121c";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(bfHandle.cx, bfHandle.cy, 8, 0, Math.PI * 2);
+          ctx.arc(hd.x, hd.y, 7, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Subject Image সিলেকশন বর্ডার ও রিসাইজ হ্যান্ডেল
+      // Subject Image সিলেকশন বক্স ও টপ হ্যান্ডেল
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
@@ -2223,7 +1974,7 @@
         ctx.restore();
       }
 
-      // ৩. Border (PNG): Subject Bacfont ও Subject Image-এর ওপরে
+      // ৩. Border (PNG): subject bg ও Subject Image-এর ওপরে
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
@@ -2268,55 +2019,24 @@
         ctx.stroke();
         ctx.restore();
       }
-
-      if (lassoToolEnabled && lassoPoints.length > 0) {
-        ctx.save();
-        ctx.strokeStyle = "#00ffcc";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
-        for (let i = 1; i < lassoPoints.length; i++) ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
-        if (lassoMousePos) {
-          const target = isNearStartPoint(lassoMousePos) ? lassoPoints[0] : lassoMousePos;
-          ctx.lineTo(target.x, target.y);
-        }
-        ctx.stroke();
-
-        for (let i = 0; i < lassoPoints.length; i++) {
-          ctx.beginPath();
-          ctx.arc(lassoPoints[i].x, lassoPoints[i].y, i === 0 ? 8 : 5, 0, Math.PI * 2);
-          ctx.fillStyle = i === 0 ? "#4caf50" : "#ffffff";
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#000000";
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      if (lassoClosedSelection && lassoClosedSelection.length >= 3) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(lassoClosedSelection[0].x, lassoClosedSelection[0].y);
-        for (let i = 1; i < lassoClosedSelection.length; i++) ctx.lineTo(lassoClosedSelection[i].x, lassoClosedSelection[i].y);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 5]);
-        ctx.strokeStyle = "#00e5ff";
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
     }
 
     function updateCanvasCursorAt(pos, modPressed = false) {
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
-      if (lassoToolEnabled) { canvas.style.cursor = "crosshair"; return; }
-      if (draggingQuote || draggingSubject) { canvas.style.cursor = "grabbing"; return; }
-      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
+      if (draggingQuote || draggingSubject || bacfontDragMode === "move") { canvas.style.cursor = "grabbing"; return; }
+
+      const bfHandle = hitTestBacfontHandle(pos);
+      if (bacfontDragMode && bacfontDragMode !== "move") {
+        const found = getBacfontHandles(bacfontRect).find((h) => h.mode === bacfontDragMode);
+        canvas.style.cursor = found ? found.cursor : "ns-resize";
+        return;
+      }
+      if (bfHandle) {
+        canvas.style.cursor = bfHandle.cursor;
+        return;
+      }
+      if (resizingSubjectTop || hitTestSubjectTopHandle(pos)) {
         canvas.style.cursor = "ns-resize";
         return;
       }
@@ -2326,10 +2046,8 @@
         canvas.style.cursor = "ns-resize";
       } else if (hovered === "left" || hovered === "right") {
         canvas.style.cursor = "ew-resize";
-      } else if (hitTestQuote(pos) || hitTestSubject(pos)) {
+      } else if (hitTestQuote(pos) || hitTestSubject(pos) || hitTestBacfont(pos)) {
         canvas.style.cursor = "grab";
-      } else if (hitTestBacfont(pos)) {
-        canvas.style.cursor = "pointer";
       } else if (
         cachedMainLayout &&
         (isPointOverMainText(pos, cachedMainLayout) || findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
@@ -2347,100 +2065,92 @@
     }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
-      hasAiMask = false;
       clearAllSelections();
-      clearUndoHistory();
-      lassoClosedSelection = null;
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
-      deactivateLassoMode(true);
-      toggleLassoBtn.disabled = true;
-      lassoActionMode.disabled = true;
 
-      const shouldAutoRemoveBg = Boolean(autoBgRemoveChk.checked);
       const img = new Image();
       img.crossOrigin = "anonymous";
 
-      img.onload = async () => {
+      img.onload = () => {
         const fitted = getFittedRect(img.width, img.height);
-        currentSubjectFittedRect = fitted;
         const { dx, dy, drawW, drawH } = fitted;
 
-        sourceSubjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        sourceSubjectCtx.drawImage(img, dx, dy, drawW, drawH);
-
-        rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        rawAlphaCtx.fillStyle = "#ffffff";
-        rawAlphaCtx.fillRect(dx, dy, drawW, drawH);
-
-        maskCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        maskCtx.fillStyle = "#ffffff";
-        maskCtx.fillRect(dx, dy, drawW, drawH);
+        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        subjectCtx.drawImage(img, dx, dy, drawW, drawH);
 
         hasImage = true;
-        rebuildBakedSubject();
         placeSubjectBottomLeftInitial();
-        updateUndoButtonState();
         render();
-
-        if (!shouldAutoRemoveBg) {
-          toggleLassoBtn.disabled = false;
-          lassoActionMode.disabled = false;
-          if (revokeAfter) URL.revokeObjectURL(imgUrl);
-          return;
-        }
-
-        try {
-          isProcessingBg = true;
-          updateUndoButtonState();
-          await loadAIModel();
-          const rawImg = await RawImage.fromURL(imgUrl);
-          const { pixel_values } = await processor(rawImg);
-          const { output } = await model({ input: pixel_values });
-          const maskTensor = output[0].mul(255).to("uint8");
-          const maskImage = await RawImage.fromTensor(maskTensor).resize(drawW, drawH);
-
-          const fittedCanvas = document.createElement("canvas");
-          fittedCanvas.width = drawW;
-          fittedCanvas.height = drawH;
-          const fCtx = fittedCanvas.getContext("2d");
-          const fImgData = fCtx.createImageData(drawW, drawH);
-
-          for (let i = 0; i < maskImage.data.length; i++) {
-            const idx = i * 4;
-            fImgData.data[idx] = 255;
-            fImgData.data[idx + 1] = 255;
-            fImgData.data[idx + 2] = 255;
-            fImgData.data[idx + 3] = maskImage.data[i];
-          }
-          fCtx.putImageData(fImgData, 0, 0);
-
-          rawAlphaCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-          rawAlphaCtx.drawImage(fittedCanvas, dx, dy);
-          hasAiMask = true;
-          buildHardEdgeMask();
-          placeSubjectBottomLeftInitial();
-          render();
-        } catch (err) {
-          console.error(err);
-        } finally {
-          isProcessingBg = false;
-          toggleLassoBtn.disabled = false;
-          lassoActionMode.disabled = false;
-          updateUndoButtonState();
-          if (revokeAfter) URL.revokeObjectURL(imgUrl);
-        }
+        if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
       img.onerror = () => {
-        toggleLassoBtn.disabled = false;
-        lassoActionMode.disabled = false;
-        updateUndoButtonState();
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
       img.src = imgUrl;
     }
+
+    const supportsFilePicker = typeof window.showOpenFilePicker === "function";
+    if (!supportsFilePicker) {
+      pickSyncSubjectBtn.title = "এই ব্রাউজারে File System Access API সাপোর্ট নেই; উপরের Subject Image ইনপুট ব্যবহার করুন।";
+    }
+
+    async function syncSubjectFromHandle(forceReload = false) {
+      if (!subjectFileHandle) return;
+      try {
+        const file = await subjectFileHandle.getFile();
+        if (forceReload || file.lastModified !== lastSubjectFileModified) {
+          lastSubjectFileModified = file.lastModified;
+          const url = URL.createObjectURL(file);
+          await loadSubjectImageFromUrl(url, true);
+        }
+      } catch (err) {
+        console.warn("ফাইল সিঙ্ক করা যায়নি:", err);
+      }
+    }
+
+    pickSyncSubjectBtn.addEventListener("click", async () => {
+      if (!supportsFilePicker) {
+        imgInput.click();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [
+            {
+              description: "Images",
+              accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] }
+            }
+          ],
+          multiple: false
+        });
+        if (!handle) return;
+        subjectFileHandle = handle;
+        const file = await subjectFileHandle.getFile();
+        lastSubjectFileModified = file.lastModified;
+        syncNowSubjectBtn.disabled = false;
+
+        const url = URL.createObjectURL(file);
+        await loadSubjectImageFromUrl(url, true);
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          console.error(err);
+        }
+      }
+    });
+
+    syncNowSubjectBtn.addEventListener("click", async () => {
+      await syncSubjectFromHandle(true);
+    });
+
+    window.addEventListener("focus", () => {
+      if (subjectFileHandle) syncSubjectFromHandle(false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && subjectFileHandle) syncSubjectFromHandle(false);
+    });
 
     async function handleDroppedImageData(dataTransfer) {
       if (!dataTransfer) return;
@@ -2512,19 +2222,6 @@
       });
     });
 
-    autoBgRemoveChk.addEventListener("change", async () => {
-      if (autoBgRemoveChk.checked && hasImage && !hasAiMask) {
-        await runAiBgRemovalOnCurrentSubject();
-      }
-    });
-
-    lassoActionMode.addEventListener("change", () => {
-      const mode = lassoActionMode.value;
-      if (mode !== "none" && lassoClosedSelection && lassoClosedSelection.length >= 3) {
-        applyLassoEffectToClosedSelection(mode);
-      }
-    });
-
     bgInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -2574,7 +2271,9 @@
       const img = new Image();
       img.onload = () => {
         bacfontImg = img;
-        bacfontScaleOffset = 0;
+        const { left, right, top, bottom, mid } = getMargins();
+        const subBounds = getSubTextBlockBounds(left, right, top, bottom, mid);
+        initBacfontRectToSubTextBottom(subBounds);
         bacfontSelected = true;
         subjectSelected = false;
         URL.revokeObjectURL(url);
@@ -2627,24 +2326,9 @@
       canvas.style.cursor = "grabbing";
     });
 
-    function getClientPointInCanvasSpace(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((clientX - rect.left) / rect.width) * CANVAS_W,
-        y: ((clientY - rect.top) / rect.height) * CANVAS_H
-      };
-    }
-
     canvas.addEventListener("mousemove", (e) => {
       if (canvasPanning) return;
       const pos = getCanvasCoords(e);
-
-      if (hasImage && lassoToolEnabled) {
-        lassoMousePos = pos;
-        if (lassoPoints.length > 0) render();
-        canvas.style.cursor = "crosshair";
-        return;
-      }
 
       if (draggingQuote) {
         quoteOffsetsState = {
@@ -2656,12 +2340,47 @@
         return;
       }
 
-      if (resizingBacfontTop && currentBacfontRect) {
-        const clampedTopY = Math.max(0, Math.min(CANVAS_H - 24, pos.y));
-        const newHeight = Math.max(24, Math.min(CANVAS_H, bacfontResizeAnchor.bottomY - clampedTopY));
-        const baseHeight = Math.max(20, bacfontResizeAnchor.bottomY - bacfontResizeAnchor.initialOffset);
-        bacfontScaleOffset = Math.round(newHeight - baseHeight);
-        canvas.style.cursor = "ns-resize";
+      if (bacfontDragMode && bacfontDragStart.rect) {
+        const r0 = bacfontDragStart.rect;
+        const dx = pos.x - bacfontDragStart.x;
+        const dy = pos.y - bacfontDragStart.y;
+        const minSize = 24;
+
+        if (bacfontDragMode === "move") {
+          bacfontRect = {
+            x: r0.x + dx,
+            y: r0.y + dy,
+            w: r0.w,
+            h: r0.h
+          };
+          canvas.style.cursor = "grabbing";
+        } else {
+          let nx = r0.x;
+          let ny = r0.y;
+          let nw = r0.w;
+          let nh = r0.h;
+
+          if (bacfontDragMode.includes("e")) {
+            nw = Math.max(minSize, r0.w + dx);
+          }
+          if (bacfontDragMode.includes("w")) {
+            const maxRight = r0.x + r0.w - minSize;
+            nx = Math.min(maxRight, r0.x + dx);
+            nw = (r0.x + r0.w) - nx;
+          }
+          if (bacfontDragMode.includes("s")) {
+            nh = Math.max(minSize, r0.h + dy);
+          }
+          if (bacfontDragMode.includes("n")) {
+            const maxBottom = r0.y + r0.h - minSize;
+            ny = Math.min(maxBottom, r0.y + dy);
+            nh = (r0.y + r0.h) - ny;
+          }
+
+          bacfontRect = { x: nx, y: ny, w: nw, h: nh };
+          const found = getBacfontHandles(bacfontRect).find((h) => h.mode === bacfontDragMode);
+          canvas.style.cursor = found ? found.cursor : "nwse-resize";
+        }
         render();
         return;
       }
@@ -2718,7 +2437,7 @@
     });
 
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingQuote && !draggingSubject && !resizingSubjectTop && !resizingBacfontTop && !canvasPanning && !spaceHandHeld && !lassoToolEnabled) {
+      if (!draggingQuote && !draggingSubject && !resizingSubjectTop && !bacfontDragMode && !canvasPanning && !spaceHandHeld) {
         canvas.style.cursor = "default";
       }
     });
@@ -2727,26 +2446,13 @@
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
 
-      if (hasImage && lassoToolEnabled) {
-        if (isNearStartPoint(pos)) {
-          completeLassoDrawing();
-          return;
-        }
-        lassoPoints.push(pos);
-        render();
-        return;
-      }
-
-      if (bacfontSelected && hitTestBacfontTopHandle(pos) && currentBacfontRect) {
+      const bfHandle = hitTestBacfontHandle(pos);
+      if (bfHandle && bacfontRect) {
         clearActiveCanvasSelection();
         hideHighlightPopover();
-        resizingBacfontTop = true;
-        bacfontResizeAnchor = {
-          bottomY: CANVAS_H,
-          initialHeight: Math.max(24, currentBacfontRect.h),
-          initialOffset: bacfontScaleOffset
-        };
-        canvas.style.cursor = "ns-resize";
+        bacfontDragMode = bfHandle.mode;
+        bacfontDragStart = { x: pos.x, y: pos.y, rect: { ...bacfontRect } };
+        canvas.style.cursor = bfHandle.cursor;
         render();
         return;
       }
@@ -2795,12 +2501,14 @@
         return;
       }
 
-      if (hitTestBacfont(pos)) {
+      if (hitTestBacfont(pos) && bacfontRect) {
         bacfontSelected = true;
         subjectSelected = false;
         clearActiveCanvasSelection();
         hideHighlightPopover();
-        canvas.style.cursor = "pointer";
+        bacfontDragMode = "move";
+        bacfontDragStart = { x: pos.x, y: pos.y, rect: { ...bacfontRect } };
+        canvas.style.cursor = "grabbing";
         render();
         return;
       }
@@ -2841,33 +2549,16 @@
           y: panStartOffset.y + (e.clientY - panStartClient.y)
         };
         applyStageTransform();
-        return;
       }
-      if (hasImage && lassoToolEnabled && lassoPoints.length > 0 && e.target !== canvas) {
-        lassoMousePos = getClientPointInCanvasSpace(e.clientX, e.clientY);
-        render();
-      }
-    });
-
-    window.addEventListener("mousedown", (e) => {
-      if (!hasImage || !lassoToolEnabled || e.target === canvas) return;
-      if (e.target === toggleLassoBtn || toggleLassoBtn.contains(e.target) || e.target === lassoActionMode) return;
-      if (e.altKey || spaceHandHeld) return;
-
-      const pos = getClientPointInCanvasSpace(e.clientX, e.clientY);
-      if (isNearStartPoint(pos)) {
-        completeLassoDrawing();
-        return;
-      }
-      lassoPoints.push(pos);
-      lassoMousePos = pos;
-      render();
     });
 
     window.addEventListener("mouseup", (e) => {
       if (canvasPanning) canvasPanning = false;
       if (resizingSubjectTop) resizingSubjectTop = false;
-      if (resizingBacfontTop) resizingBacfontTop = false;
+      if (bacfontDragMode) {
+        bacfontDragMode = null;
+        bacfontDragStart = { x: 0, y: 0, rect: null };
+      }
       if (draggingSubject) draggingSubject = false;
 
       if (draggingQuote) {
@@ -2880,7 +2571,7 @@
       if (inside) {
         updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
       } else {
-        canvas.style.cursor = spaceHandHeld ? "grab" : (lassoToolEnabled ? "crosshair" : "default");
+        canvas.style.cursor = spaceHandHeld ? "grab" : "default";
       }
 
       draggingGuide = null;
@@ -2907,19 +2598,7 @@
       }
     });
 
-    canvas.addEventListener("dblclick", () => {
-      if (!hasImage || !lassoToolEnabled || lassoPoints.length < 3) return;
-      completeLassoDrawing();
-    });
-
     window.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !isTypingTarget(e.target)) {
-        if (!undoBtn.disabled) {
-          e.preventDefault();
-          performUndo();
-        }
-        return;
-      }
       if (e.code === "Space" && !isTypingTarget(e.target)) {
         e.preventDefault();
         e.stopPropagation();
@@ -2933,17 +2612,6 @@
       if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
       if (e.key === "Escape") {
         clearAllSelections();
-        lassoClosedSelection = null;
-        if (lassoToolEnabled) deactivateLassoMode(true);
-        render();
-      }
-      if (!hasImage || !lassoToolEnabled) return;
-      if (e.key === "Enter" && lassoPoints.length >= 3) {
-        e.preventDefault();
-        completeLassoDrawing();
-      } else if (e.key === "Backspace" && lassoPoints.length > 0) {
-        e.preventDefault();
-        lassoPoints.pop();
         render();
       }
     }, true);
@@ -2955,50 +2623,19 @@
           e.stopPropagation();
         }
         spaceHandHeld = false;
-        if (!canvasPanning) canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
+        if (!canvasPanning) canvas.style.cursor = "default";
         return;
       }
       if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
-        canvas.style.cursor = lassoToolEnabled ? "crosshair" : "default";
+        canvas.style.cursor = "default";
       }
     }, true);
-
-    toggleLassoBtn.addEventListener("click", () => {
-      if (!hasImage) return;
-      if (lassoToolEnabled) {
-        deactivateLassoMode(true);
-      } else {
-        clearAllSelections();
-        lassoClosedSelection = null;
-        lassoToolEnabled = true;
-        lassoPoints = [];
-        lassoMousePos = null;
-        toggleLassoBtn.classList.add("active");
-        canvas.classList.add("lasso-active");
-        canvas.style.cursor = "crosshair";
-      }
-      render();
-    });
-
-    trimSlider.addEventListener("input", () => {
-      trimVal.textContent = trimSlider.value + " px";
-      if (hasImage && hasAiMask) {
-        buildHardEdgeMask();
-        render();
-      }
-    });
-
-    threshSlider.addEventListener("input", () => {
-      threshVal.textContent = threshSlider.value;
-      if (hasImage && hasAiMask) {
-        buildHardEdgeMask();
-        render();
-      }
-    });
 
     imgInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      subjectFileHandle = null;
+      syncNowSubjectBtn.disabled = true;
       const imgUrl = URL.createObjectURL(file);
       await loadSubjectImageFromUrl(imgUrl, true);
     });
@@ -3009,7 +2646,6 @@
     loadSavedBorderPng();
     loadSavedLogo();
     syncLabels();
-    updateUndoButtonState();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
