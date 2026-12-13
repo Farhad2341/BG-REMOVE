@@ -1351,8 +1351,8 @@
 
     function getQuoteOffsets() {
       return {
-        x: parseInt(quoteOffsetXSlider.value, 10) || 0,
-        y: parseInt(quoteOffsetYSlider.value, 10) || 0
+        x: parseInt(quoteOffsetXSlider.value, 10) || 2,
+        y: parseInt(quoteOffsetYSlider.value, 10) || 37
       };
     }
 
@@ -1365,6 +1365,8 @@
     }
 
     function loadSavedQuoteOffsets() {
+      quoteOffsetXSlider.value = "2";
+      quoteOffsetYSlider.value = "37";
       try {
         const raw = localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY);
         if (!raw) return;
@@ -1379,7 +1381,6 @@
         // ignore storage errors
       }
     }
-
     function getRawParams() {
       return {
         exposure: parseInt(rawSliders.exposure.value, 10) || 0,
