@@ -53,7 +53,7 @@
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
-      z-10;
+      z-index: 10;
     }
     .panel.left {
       border-right: 1px solid #303048;
@@ -576,12 +576,14 @@
     const QUOTE_OFFSET_STORAGE_KEY = "canvas_quote_offset_v1";
     const BG_STORAGE_KEY = "canvas_default_bg_v1";
     const BORDER_STORAGE_KEY = "canvas_default_border_png_v1";
+    const LOGO_STORAGE_KEY = "canvas_default_logo_v1";
 
     const ALL_BACKUP_KEYS = [
       MARGIN_STORAGE_KEY,
       QUOTE_OFFSET_STORAGE_KEY,
       BG_STORAGE_KEY,
-      BORDER_STORAGE_KEY
+      BORDER_STORAGE_KEY,
+      LOGO_STORAGE_KEY
     ];
 
     const CANVAS_TEX_SCALING = 92;
@@ -794,6 +796,7 @@
           loadSavedQuoteOffsets();
           loadSavedBg();
           loadSavedBorderPng();
+          loadSavedLogo();
           syncLabels();
           invalidateMainLayoutCache();
           render();
@@ -1254,6 +1257,33 @@
         el.setSelectionRange(cursorPos, cursorPos);
         if (typeof onCleanChange === "function") onCleanChange();
       });
+    }
+
+    function saveLogoAsDefault(sourceImg) {
+      if (!sourceImg) return;
+      try {
+        const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
+        const c = document.createElement("canvas");
+        c.width = CANVAS_W;
+        c.height = CANVAS_H;
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = true;
+        g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
+        localStorage.setItem(LOGO_STORAGE_KEY, c.toDataURL("image/png"));
+      } catch (e) {}
+    }
+
+    function loadSavedLogo() {
+      try {
+        const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
+        if (!savedDataUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          logo2Img = img;
+          render();
+        };
+        img.src = savedDataUrl;
+      } catch (e) {}
     }
 
     function invalidateMainLayoutCache() {
@@ -2595,6 +2625,7 @@
       const img = new Image();
       img.onload = () => {
         logo2Img = img;
+        saveLogoAsDefault(img);
         URL.revokeObjectURL(url);
         render();
       };
@@ -2995,6 +3026,7 @@
     loadSavedQuoteOffsets();
     loadSavedBg();
     loadSavedBorderPng();
+    loadSavedLogo();
     syncLabels();
     syncRawLabels();
     applyStageTransform();
