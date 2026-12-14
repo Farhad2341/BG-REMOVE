@@ -845,6 +845,15 @@
     canvas.width = CANVAS_W;
     canvas.height = CANVAS_H;
 
+    let renderRafId = null;
+    function scheduleRender() {
+      if (renderRafId !== null) return;
+      renderRafId = requestAnimationFrame(() => {
+        renderRafId = null;
+        render();
+      });
+    }
+
     let marginsState = { ...DEFAULT_MARGINS };
     let quoteOffsetsState = { x: 2, y: 37 };
     let currentQuoteRect = null;
@@ -864,6 +873,7 @@
     let currentOpenedFolderName = "";
     let dismissedFolderNames = new Set();
     let pendingSubjectSavePayload = null;
+    let latestUnsavedSubjectSource = null; // আগে ছবি এনে পরে নাম লিখলে ব্যবহার হবে
     let subFolderCheckTimer = null;
 
     function getFirstSubTextLineName() {
@@ -879,22 +889,25 @@
       savePromptBar.classList.remove("visible");
     }
 
-    function queueSubjectSavePromptIfNeeded(fileObj, dataUrlOrCanvas) {
+    function refreshSubjectSavePrompt() {
       const targetName = getFirstSubTextLineName();
-      if (!targetName) return;
-      if (!rootDirectoryHandle) return;
+      if (!targetName || !rootDirectoryHandle || !hasImage || !latestUnsavedSubjectSource) {
+        hideSavePrompt();
+        return;
+      }
 
       pendingSubjectSavePayload = {
         folderName: targetName,
-        file: fileObj || null,
-        dataUrl: typeof dataUrlOrCanvas === "string" ? dataUrlOrCanvas : null,
-        canvasEl: dataUrlOrCanvas && typeof dataUrlOrCanvas.toDataURL === "function" ? dataUrlOrCanvas : null
+        file: latestUnsavedSubjectSource.file || null,
+        dataUrl: latestUnsavedSubjectSource.dataUrl || null,
+        canvasEl: latestUnsavedSubjectSource.canvasEl || subjectCanvas
       };
       savePromptText.textContent = `"${targetName}" ফোল্ডারে এই ছবিটি সেভ করতে চান?`;
       savePromptBar.classList.add("visible");
     }
 
     cancelSaveToFolderBtn.addEventListener("click", () => {
+      latestUnsavedSubjectSource = null;
       hideSavePrompt();
     });
 
@@ -904,6 +917,7 @@
         return;
       }
       const payload = pendingSubjectSavePayload;
+      latestUnsavedSubjectSource = null;
       hideSavePrompt();
 
       try {
@@ -914,8 +928,14 @@
 
         if (payload.file) {
           blobToWrite = payload.file;
-          const dotIdx = payload.file.name.lastIndexOf(".");
-          if (dotIdx > -1) ext = payload.file.name.slice(dotIdx).toLowerCase();
+          if (payload.file.name) {
+            const dotIdx = payload.file.name.lastIndexOf(".");
+            if (dotIdx > -1) ext = payload.file.name.slice(dotIdx).toLowerCase();
+          } else if (payload.file.type === "image/jpeg") {
+            ext = ".jpg";
+          } else if (payload.file.type === "image/webp") {
+            ext = ".webp";
+          }
         } else if (payload.canvasEl) {
           blobToWrite = await new Promise((resolve) => payload.canvasEl.toBlob(resolve, "image/png"));
           ext = ".png";
@@ -988,6 +1008,7 @@
         card.addEventListener("click", async () => {
           const chosenFile = entry.file;
           closeFolderModal(false);
+          latestUnsavedSubjectSource = null;
           hideSavePrompt();
           subjectFileHandle = entry.handle || null;
           if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
@@ -1077,6 +1098,7 @@
           chooseFolderBtn.classList.add("connected");
           folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name}`;
           folderStatusLabel.classList.add("active");
+          refreshSubjectSavePrompt();
           await checkAndOpenMatchingSubfolder();
         } catch (err) {
           if (err && err.name !== "AbortError") {
@@ -1250,7 +1272,8 @@
     let hasBacfontImage = false;
     let bacfontPos = { x: 0, y: 0 };
     let bacfontScale = 1;
-    let bacfontRightMaskInset = 0;
+    let bacfontRightMaskInset = 0; // ফ্লোট ভ্যালু রাখা হয়েছে যাতে মাস্কিং একদম স্মুথ হয়
+    let cachedBacfontRawBounds = null; // পিক্সেল বাউন্ড ক্যাশ (প্রতি ফ্রেমে ১ মিলিয়ন পিক্সেল স্ক্যান বন্ধ করতে)
     let currentBacfontRect = null;
     let bacfontSelected = false;
     let draggingBacfont = false;
@@ -2099,7 +2122,7 @@
 
     function getBacfontRightMaskHandleRect() {
       if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null;
-      const handleSize = 22;
+      const handleSize = 24;
       const cx = currentBacfontRect.x + currentBacfontRect.w;
       const cy = currentBacfontRect.y + currentBacfontRect.h / 2;
       return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
@@ -2109,10 +2132,10 @@
       const hRect = getBacfontRightMaskHandleRect();
       if (!hRect) return false;
       return (
-        pos.x >= hRect.x - 6 &&
-        pos.x <= hRect.x + hRect.w + 6 &&
-        pos.y >= hRect.y - 6 &&
-        pos.y <= hRect.y + hRect.h + 6
+        pos.x >= hRect.x - 10 &&
+        pos.x <= hRect.x + hRect.w + 10 &&
+        pos.y >= hRect.y - 10 &&
+        pos.y <= hRect.y + hRect.h + 10
       );
     }
 
@@ -2131,17 +2154,13 @@
       return bacfontCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
 
-    function computeBacfontVisualBounds() {
+    // একদম একবার পিক্সেল বাউন্ড বের করে ক্যাশ করে রাখে
+    function scanBacfontRawPixelBounds() {
       const { data } = bacfontCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
-      const unmaskedRight = bacfontPos.x + CANVAS_W * bacfontScale;
-      const maskLimitX = bacfontRightMaskInset > 0 ? unmaskedRight - bacfontRightMaskInset : Infinity;
-
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            const canvasX = bacfontPos.x + x * bacfontScale;
-            if (canvasX > maskLimitX) continue;
             if (x < minX) minX = x;
             if (y < minY) minY = y;
             if (x > maxX) maxX = x;
@@ -2150,46 +2169,50 @@
         }
       }
       if (maxX < minX || maxY < minY) return null;
-      const rawLeft = bacfontPos.x + minX * bacfontScale;
-      const rawRight = bacfontPos.x + (maxX + 1) * bacfontScale;
-      const clampedRight = bacfontRightMaskInset > 0 ? Math.min(rawRight, maskLimitX) : rawRight;
+      return { rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
+    }
+
+    // ক্যাশড বাউন্ড থেকে তাৎক্ষণিক O(1) হিসাব — মাস্কিংয়ের সময় কোনো ল্যাগ বা আটকে যাওয়া থাকবে না
+    function computeBacfontVisualBounds() {
+      if (!cachedBacfontRawBounds) {
+        cachedBacfontRawBounds = scanBacfontRawPixelBounds();
+      }
+      if (!cachedBacfontRawBounds) return null;
+
+      const { rawMinX, rawMinY, rawMaxX, rawMaxY } = cachedBacfontRawBounds;
+      const rawLeft = bacfontPos.x + rawMinX * bacfontScale;
+      const rawRight = bacfontPos.x + (rawMaxX + 1) * bacfontScale;
+      const unmaskedCanvasRight = bacfontPos.x + CANVAS_W * bacfontScale;
+      const maskLimitX = bacfontRightMaskInset > 0 ? unmaskedCanvasRight - bacfontRightMaskInset : rawRight;
+      const clampedRight = Math.max(rawLeft + 4, Math.min(rawRight, maskLimitX));
+
       return {
         x: rawLeft,
-        y: bacfontPos.y + minY * bacfontScale,
-        w: Math.max(1, clampedRight - rawLeft),
-        h: (maxY - minY + 1) * bacfontScale,
-        rawMinX: minX,
-        rawMinY: minY,
-        rawMaxX: maxX,
-        rawMaxY: maxY
+        y: bacfontPos.y + rawMinY * bacfontScale,
+        w: clampedRight - rawLeft,
+        h: (rawMaxY - rawMinY + 1) * bacfontScale,
+        rawMinX,
+        rawMinY,
+        rawMaxX,
+        rawMaxY
       };
     }
 
     function placeBacfontBottomLeftInitial() {
       const { left } = getMargins();
-      const { data } = bacfontCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-      let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
-      for (let y = 0; y < CANVAS_H; y++) {
-        for (let x = 0; x < CANVAS_W; x++) {
-          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
+      cachedBacfontRawBounds = scanBacfontRawPixelBounds();
       bacfontRightMaskInset = 0;
-      if (maxX < minX || maxY < minY) {
+      if (!cachedBacfontRawBounds) {
         bacfontScale = 1;
         bacfontPos = { x: left, y: Math.max(0, getSubBgMinTopY()) };
         return;
       }
+      const { rawMinX, rawMinY, rawMaxY } = cachedBacfontRawBounds;
       bacfontScale = 1;
-      const initialY = CANVAS_H - (maxY + 1);
-      const minAllowedCanvasY = getSubBgMinTopY() - minY;
+      const initialY = CANVAS_H - (rawMaxY + 1);
+      const minAllowedCanvasY = getSubBgMinTopY() - rawMinY;
       bacfontPos = {
-        x: left - minX,
+        x: left - rawMinX,
         y: Math.max(initialY, minAllowedCanvasY)
       };
     }
@@ -2590,13 +2613,13 @@
     function updateCanvasCursorAt(pos, modPressed = false) {
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
-      if (draggingQuote || draggingSubject || draggingBacfont || maskingBacfontRight) { canvas.style.cursor = "grabbing"; return; }
-      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
-        canvas.style.cursor = "ns-resize";
+      if (draggingQuote || draggingSubject || draggingBacfont) { canvas.style.cursor = "grabbing"; return; }
+      if (maskingBacfontRight || hitTestBacfontRightMaskHandle(pos)) {
+        canvas.style.cursor = "ew-resize";
         return;
       }
-      if (hitTestBacfontRightMaskHandle(pos)) {
-        canvas.style.cursor = "ew-resize";
+      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
+        canvas.style.cursor = "ns-resize";
         return;
       }
 
@@ -2644,7 +2667,15 @@
         render();
 
         if (!skipSavePrompt) {
-          queueSubjectSavePromptIfNeeded(sourceFile, !sourceFile && !revokeAfter ? imgUrl : subjectCanvas);
+          latestUnsavedSubjectSource = {
+            file: sourceFile || null,
+            dataUrl: !sourceFile && !revokeAfter ? imgUrl : null,
+            canvasEl: subjectCanvas
+          };
+          refreshSubjectSavePrompt();
+        } else {
+          latestUnsavedSubjectSource = null;
+          hideSavePrompt();
         }
 
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
@@ -2662,6 +2693,7 @@
       bacfontScale = 1;
       bacfontPos = { x: 0, y: 0 };
       bacfontRightMaskInset = 0;
+      cachedBacfontRawBounds = null;
 
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -3011,10 +3043,10 @@
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, handleMainTextChange);
 
     const handleSubTextChange = () => {
-      hideSavePrompt();
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(() => {
+        refreshSubjectSavePrompt();
         checkAndOpenMatchingSubfolder();
       }, 220);
     };
@@ -3046,7 +3078,7 @@
       canvas.style.cursor = "grabbing";
     });
 
-    canvas.addEventListener("mousemove", (e) => {
+    function handleActiveCanvasInteraction(e) {
       if (canvasPanning) return;
       const pos = getCanvasCoords(e);
 
@@ -3056,17 +3088,19 @@
           y: Math.max(-450, Math.min(450, Math.round(pos.y - quoteDragOffset.y)))
         };
         canvas.style.cursor = "grabbing";
-        render();
+        scheduleRender();
         return;
       }
 
-      if (maskingBacfontRight && currentBacfontRect) {
-        const unmaskedRight = bacfontPos.x + (currentBacfontRect.rawMaxX + 1) * bacfontScale;
-        const minAllowedX = currentBacfontRect.x + 8;
+      if (maskingBacfontRight && cachedBacfontRawBounds) {
+        const rawLeft = bacfontPos.x + cachedBacfontRawBounds.rawMinX * bacfontScale;
+        const unmaskedRight = bacfontPos.x + (cachedBacfontRawBounds.rawMaxX + 1) * bacfontScale;
+        const unmaskedCanvasRight = bacfontPos.x + CANVAS_W * bacfontScale;
+        const minAllowedX = rawLeft + 6;
         const clampedX = Math.max(minAllowedX, Math.min(unmaskedRight, pos.x));
-        bacfontRightMaskInset = Math.max(0, Math.round(unmaskedRight - clampedX));
+        bacfontRightMaskInset = Math.max(0, unmaskedCanvasRight - clampedX);
         canvas.style.cursor = "ew-resize";
-        render();
+        scheduleRender();
         return;
       }
 
@@ -3082,14 +3116,14 @@
         bacfontPos.y = bacfontTopResizeAnchor.bottomY - (currentBacfontRect.rawMaxY + 1) * nextScale;
         bacfontPos.x = currentScreenCenterX - rawCenterX * nextScale;
         canvas.style.cursor = "ns-resize";
-        render();
+        scheduleRender();
         return;
       }
 
       if (draggingBacfont) {
         bacfontPos = { x: pos.x - bacfontDragOffset.x, y: pos.y - bacfontDragOffset.y };
         canvas.style.cursor = "grabbing";
-        render();
+        scheduleRender();
         return;
       }
 
@@ -3106,14 +3140,14 @@
         subjectPos.y = subjectTopResizeAnchor.bottomY - (currentSubjectRect.rawMaxY + 1) * nextScale;
         subjectPos.x = currentScreenCenterX - rawCenterX * nextScale;
         canvas.style.cursor = "ns-resize";
-        render();
+        scheduleRender();
         return;
       }
 
       if (draggingSubject) {
         subjectPos = { x: pos.x - subjectDragOffset.x, y: pos.y - subjectDragOffset.y };
         canvas.style.cursor = "grabbing";
-        render();
+        scheduleRender();
         return;
       }
 
@@ -3131,18 +3165,20 @@
         }
         saveMarginsAsDefault();
         invalidateMainLayoutCache();
-        render();
+        scheduleRender();
         return;
       }
 
       if (canvasTextSelecting && cachedMainLayout) {
         canvasSelFocus = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
-        render();
+        scheduleRender();
         return;
       }
 
       updateCanvasCursorAt(pos, e.altKey);
-    });
+    }
+
+    canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
 
     canvas.addEventListener("mouseleave", () => {
       if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) {
@@ -3284,6 +3320,20 @@
           y: panStartOffset.y + (e.clientY - panStartClient.y)
         };
         applyStageTransform();
+        return;
+      }
+      // মাউস ক্যানভাসের বাইরে গেলেও ড্র্যাগ/মাস্কিং স্মুথভাবে চলতে থাকবে
+      if (
+        draggingQuote ||
+        maskingBacfontRight ||
+        resizingBacfontTop ||
+        draggingBacfont ||
+        resizingSubjectTop ||
+        draggingSubject ||
+        draggingGuide ||
+        canvasTextSelecting
+      ) {
+        handleActiveCanvasInteraction(e);
       }
     });
 
