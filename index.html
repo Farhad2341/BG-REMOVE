@@ -251,15 +251,24 @@
       border-color: #2e7d32;
       color: #c8e6c9;
     }
+    .btn-dir.saved-pending {
+      background: #8a5a00;
+      border-color: #ffb300;
+      color: #fff8e1;
+    }
     .dir-status {
       font-size: 10px;
       color: #9aa0c2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
     }
     .dir-status.active {
       color: #81c784;
+    }
+    .dir-status.pending {
+      color: #ffd54f;
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -629,14 +638,14 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
-        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন">File</button>
+        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন (একবার দিলে সেভ থাকবে)">File</button>
       </div>
       <div class="group" id="subjectDropGroup">
         <input type="file" id="imgInput" accept="image/*" style="display: none;" />
         <input type="file" id="fallbackFolderInput" webkitdirectory directory multiple accept="image/*" style="display: none;" />
         <button type="button" class="btn-tool" id="chooseSubjectBtn">Choose File</button>
       </div>
-      <div class="dir-status" id="folderStatusLabel">ফোল্ডার সিলেক্ট করা হয়নি</div>
+      <div class="dir-status" id="folderStatusLabel" title="ক্লিক করে সংরক্ষিত ফোল্ডার কানেক্ট বা পরিবর্তন করুন">ফোল্ডার সিলেক্ট করা হয়নি</div>
     </div>
 
     <div class="box" id="bacfontBox">
@@ -720,6 +729,11 @@
     const FILTER_STORAGE_KEY = "canvas_default_filter_v1";
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
+
+    // IndexedDB কনফিগারেশন — সিলেক্ট করা ফোল্ডার হ্যান্ডেল স্থায়ীভাবে সেভ রাখার জন্য
+    const DIR_HANDLE_DB_NAME = "canvas_studio_fs_db_v1";
+    const DIR_HANDLE_STORE_NAME = "handles";
+    const DIR_HANDLE_KEY = "root_subject_directory";
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
@@ -868,13 +882,141 @@
 
     // ফোল্ডার অ্যাক্সেস ও সাব-ফোল্ডার ম্যাচিং স্টেট
     let rootDirectoryHandle = null;
+    let savedPendingDirHandle = null; // রিলোডের পর পারমিশন রিকানেক্টের জন্য
     let fallbackFolderFiles = [];
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
     let dismissedFolderNames = new Set();
     let pendingSubjectSavePayload = null;
-    let latestUnsavedSubjectSource = null; // আগে ছবি এনে পরে নাম লিখলে ব্যবহার হবে
+    let latestUnsavedSubjectSource = null;
     let subFolderCheckTimer = null;
+
+    // IndexedDB হেল্পার ফাংশনসমূহ (DirectoryHandle স্থায়ীভাবে সেভ ও রিস্টোর করার জন্য)
+    function openDirHandleDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("IndexedDB supported নয়"));
+          return;
+        }
+        const req = indexedDB.open(DIR_HANDLE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(DIR_HANDLE_STORE_NAME)) {
+            db.createObjectStore(DIR_HANDLE_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveRootDirectoryHandleToDb(dirHandle) {
+      try {
+        const db = await openDirHandleDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readwrite");
+          tx.objectStore(DIR_HANDLE_STORE_NAME).put(dirHandle, DIR_HANDLE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) {
+        console.warn("ফোল্ডার হ্যান্ডেল সেভ করা যায়নি:", e);
+      }
+    }
+
+    async function loadRootDirectoryHandleFromDb() {
+      try {
+        const db = await openDirHandleDatabase();
+        const handle = await new Promise((resolve, reject) => {
+          const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readonly");
+          const req = tx.objectStore(DIR_HANDLE_STORE_NAME).get(DIR_HANDLE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return handle;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyConnectedDirectoryUI(dirHandle) {
+      rootDirectoryHandle = dirHandle;
+      savedPendingDirHandle = null;
+      fallbackFolderFiles = [];
+      chooseFolderBtn.classList.remove("saved-pending");
+      chooseFolderBtn.classList.add("connected");
+      folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name}`;
+      folderStatusLabel.classList.remove("pending");
+      folderStatusLabel.classList.add("active");
+    }
+
+    function applyPendingDirectoryUI(dirHandle) {
+      savedPendingDirHandle = dirHandle;
+      chooseFolderBtn.classList.remove("connected");
+      chooseFolderBtn.classList.add("saved-pending");
+      folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name} (অ্যাক্সেস দিতে ক্লিক করুন)`;
+      folderStatusLabel.classList.remove("active");
+      folderStatusLabel.classList.add("pending");
+    }
+
+    async function ensureSavedDirectoryPermission(promptIfNeeded = true) {
+      if (rootDirectoryHandle) return rootDirectoryHandle;
+      if (!savedPendingDirHandle) return null;
+      try {
+        const opts = { mode: "readwrite" };
+        let perm = await savedPendingDirHandle.queryPermission(opts);
+        if (perm !== "granted" && promptIfNeeded) {
+          perm = await savedPendingDirHandle.requestPermission(opts);
+        }
+        if (perm === "granted") {
+          const restored = savedPendingDirHandle;
+          applyConnectedDirectoryUI(restored);
+          refreshSubjectSavePrompt();
+          await checkAndOpenMatchingSubfolder();
+          return restored;
+        }
+      } catch (err) {
+        console.warn("সংরক্ষিত ফোল্ডার পারমিশন নেওয়া যায়নি:", err);
+      }
+      return null;
+    }
+
+    async function restoreSavedFolderOnStartup() {
+      if (typeof window.showDirectoryPicker !== "function") return;
+      const storedHandle = await loadRootDirectoryHandleFromDb();
+      if (!storedHandle) return;
+      try {
+        const perm = await storedHandle.queryPermission({ mode: "readwrite" });
+        if (perm === "granted") {
+          applyConnectedDirectoryUI(storedHandle);
+          refreshSubjectSavePrompt();
+          await checkAndOpenMatchingSubfolder();
+        } else {
+          applyPendingDirectoryUI(storedHandle);
+        }
+      } catch (err) {
+        applyPendingDirectoryUI(storedHandle);
+      }
+    }
+
+    // প্রথম ইউজার ক্লিক বা কী-প্রেসেই সংরক্ষিত ফোল্ডারের পারমিশন স্বয়ংক্রিয়ভাবে রিকানেক্ট করার চেষ্টা করবে
+    async function handleFirstUserActivationForSavedFolder() {
+      if (!savedPendingDirHandle || rootDirectoryHandle) return;
+      await ensureSavedDirectoryPermission(true);
+    }
+
+    window.addEventListener("pointerdown", handleFirstUserActivationForSavedFolder, { passive: true });
+    window.addEventListener("keydown", handleFirstUserActivationForSavedFolder, { passive: true });
+
+    folderStatusLabel.addEventListener("click", async () => {
+      if (savedPendingDirHandle && !rootDirectoryHandle) {
+        await ensureSavedDirectoryPermission(true);
+      } else {
+        chooseFolderBtn.click();
+      }
+    });
 
     function getFirstSubTextLineName() {
       const firstLine = (subTextInput.value || "")
@@ -891,7 +1033,7 @@
 
     function refreshSubjectSavePrompt() {
       const targetName = getFirstSubTextLineName();
-      if (!targetName || !rootDirectoryHandle || !hasImage || !latestUnsavedSubjectSource) {
+      if (!targetName || (!rootDirectoryHandle && !savedPendingDirHandle) || !hasImage || !latestUnsavedSubjectSource) {
         hideSavePrompt();
         return;
       }
@@ -912,7 +1054,12 @@
     });
 
     confirmSaveToFolderBtn.addEventListener("click", async () => {
-      if (!pendingSubjectSavePayload || !rootDirectoryHandle) {
+      if (!pendingSubjectSavePayload) {
+        hideSavePrompt();
+        return;
+      }
+      const dirHandle = await ensureSavedDirectoryPermission(true);
+      if (!dirHandle) {
         hideSavePrompt();
         return;
       }
@@ -921,7 +1068,7 @@
       hideSavePrompt();
 
       try {
-        const subDirHandle = await rootDirectoryHandle.getDirectoryHandle(payload.folderName, { create: true });
+        const subDirHandle = await dirHandle.getDirectoryHandle(payload.folderName, { create: true });
 
         let blobToWrite = null;
         let ext = ".png";
@@ -1034,6 +1181,10 @@
         return;
       }
 
+      if (!rootDirectoryHandle && savedPendingDirHandle) {
+        await ensureSavedDirectoryPermission(true);
+      }
+
       if (rootDirectoryHandle) {
         try {
           let matchedDirHandle = null;
@@ -1092,12 +1243,9 @@
       if (typeof window.showDirectoryPicker === "function") {
         try {
           const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-          rootDirectoryHandle = dirHandle;
-          fallbackFolderFiles = [];
           dismissedFolderNames.clear();
-          chooseFolderBtn.classList.add("connected");
-          folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name}`;
-          folderStatusLabel.classList.add("active");
+          applyConnectedDirectoryUI(dirHandle);
+          await saveRootDirectoryHandleToDb(dirHandle);
           refreshSubjectSavePrompt();
           await checkAndOpenMatchingSubfolder();
         } catch (err) {
@@ -1115,11 +1263,14 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       rootDirectoryHandle = null;
+      savedPendingDirHandle = null;
       fallbackFolderFiles = files;
       dismissedFolderNames.clear();
       const firstRel = (files[0].webkitRelativePath || "").split("/")[0] || "সিলেক্টেড ফোল্ডার";
+      chooseFolderBtn.classList.remove("saved-pending");
       chooseFolderBtn.classList.add("connected");
       folderStatusLabel.textContent = `ফোল্ডার: ${firstRel} (${files.length} ফাইল)`;
+      folderStatusLabel.classList.remove("pending");
       folderStatusLabel.classList.add("active");
       await checkAndOpenMatchingSubfolder();
     });
@@ -1272,8 +1423,8 @@
     let hasBacfontImage = false;
     let bacfontPos = { x: 0, y: 0 };
     let bacfontScale = 1;
-    let bacfontRightMaskInset = 0; // ফ্লোট ভ্যালু রাখা হয়েছে যাতে মাস্কিং একদম স্মুথ হয়
-    let cachedBacfontRawBounds = null; // পিক্সেল বাউন্ড ক্যাশ (প্রতি ফ্রেমে ১ মিলিয়ন পিক্সেল স্ক্যান বন্ধ করতে)
+    let bacfontRightMaskInset = 0;
+    let cachedBacfontRawBounds = null;
     let currentBacfontRect = null;
     let bacfontSelected = false;
     let draggingBacfont = false;
@@ -2154,7 +2305,6 @@
       return bacfontCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
 
-    // একদম একবার পিক্সেল বাউন্ড বের করে ক্যাশ করে রাখে
     function scanBacfontRawPixelBounds() {
       const { data } = bacfontCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
@@ -2172,7 +2322,6 @@
       return { rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
     }
 
-    // ক্যাশড বাউন্ড থেকে তাৎক্ষণিক O(1) হিসাব — মাস্কিংয়ের সময় কোনো ল্যাগ বা আটকে যাওয়া থাকবে না
     function computeBacfontVisualBounds() {
       if (!cachedBacfontRawBounds) {
         cachedBacfontRawBounds = scanBacfontRawPixelBounds();
@@ -3322,7 +3471,6 @@
         applyStageTransform();
         return;
       }
-      // মাউস ক্যানভাসের বাইরে গেলেও ড্র্যাগ/মাস্কিং স্মুথভাবে চলতে থাকবে
       if (
         draggingQuote ||
         maskingBacfontRight ||
@@ -3426,6 +3574,7 @@
     loadSavedLogo();
     loadSavedFilter();
     loadSavedSubBgColorSettings();
+    restoreSavedFolderOnStartup();
     syncLabels();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
