@@ -228,6 +228,14 @@
     .btn-download:hover {
       background: #388e3c;
     }
+    .btn-manual-save {
+      background: #1565c0;
+      border: 1px solid #1e88e5;
+      color: #ffffff;
+    }
+    .btn-manual-save:hover {
+      background: #1976d2;
+    }
     .btn-tool {
       background: #2b2b40;
       border: 1px solid #444466;
@@ -455,7 +463,7 @@
       line-height: 1.25;
     }
 
-    /* সাব-ফোল্ডারে সেভ করার প্রম্পট বার */
+    /* ফোল্ডার মিললে কনফার্মেশন বার (শুধু ম্যানুয়াল সেভ বাটনে চাপলে যদি ৫০% মিল পাওয়া যায়) */
     .save-prompt-bar {
       position: fixed;
       bottom: 18px;
@@ -693,6 +701,7 @@
 
     <div class="box" id="publishBox">
       <div class="row">
+        <button type="button" class="btn-manual-save" id="manualSaveSubjectBtn" title="সাব-টেক্সটের ১ম লাইনের নামের ফোল্ডারে ছবিটি ম্যানুয়ালি সেভ করুন">Save</button>
         <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
       </div>
     </div>
@@ -709,11 +718,11 @@
     </div>
   </div>
 
-  <!-- নতুন Subject Image ওই নামে সেভ করার প্রম্পট -->
+  <!-- ৫০% মিল পেলে কনফার্মেশন প্রম্পট বার -->
   <div class="save-prompt-bar" id="savePromptBar">
     <span class="save-prompt-text" id="savePromptText"></span>
     <button type="button" class="btn-save-yes" id="confirmSaveToFolderBtn">সেম ফোল্ডারে সেভ</button>
-    <button type="button" class="btn-save-alt" id="confirmSaveSeparateFolderBtn" style="display: none;">আলাদা ফোল্ডারে সেভ</button>
+    <button type="button" class="btn-save-alt" id="confirmSaveSeparateFolderBtn">আলাদা ফোল্ডারে সেভ</button>
     <button type="button" class="btn-save-no" id="cancelSaveToFolderBtn">না</button>
   </div>
 
@@ -830,6 +839,7 @@
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
 
+    const manualSaveSubjectBtn = document.getElementById("manualSaveSubjectBtn");
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
 
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
@@ -902,13 +912,9 @@
     let currentOpenedFolderName = "";
     let dismissedFolderNames = new Set();
 
-    // সেভ প্রম্পট ও ইমেজ/সাবটেক্সট পরিবর্তনের স্টেট
-    let pendingSubjectSavePayload = null;
-    let latestUnsavedSubjectSource = null;
-    let subjectChangedSinceLastSubChange = false;
-    let subTextChangedSinceSubjectChange = false;
-    let lastUsedSubjectSignature = "";
-    let lastUsedSubTextAtSave = "";
+    // বর্তমান লোড হওয়া Subject Image সোর্স (শুধু ম্যানুয়াল Save বাটনে ক্লিক করলে ব্যবহৃত হবে)
+    let currentSubjectSource = null;
+    let pendingManualSaveConfirm = null;
     let subFolderCheckTimer = null;
 
     // সর্বজনীন আনডু হিস্ট্রি (Ctrl+Z)
@@ -944,10 +950,7 @@
         bacfontPos: { ...bacfontPos },
         bacfontScale,
         bacfontRightMaskInset,
-        bacfontCanvasData: hasBacfontImage ? bacfontCanvas.toDataURL("image/png") : null,
-        subjectChangedSinceLastSubChange,
-        subTextChangedSinceSubjectChange,
-        hasUnsavedSubject: Boolean(latestUnsavedSubjectSource)
+        bacfontCanvasData: hasBacfontImage ? bacfontCanvas.toDataURL("image/png") : null
       };
     }
 
@@ -1022,13 +1025,6 @@
       bacfontRightMaskInset = s.bacfontRightMaskInset;
       cachedBacfontRawBounds = null;
 
-      subjectChangedSinceLastSubChange = s.subjectChangedSinceLastSubChange;
-      subTextChangedSinceSubjectChange = s.subTextChangedSinceSubjectChange;
-      if (!s.hasUnsavedSubject) {
-        latestUnsavedSubjectSource = null;
-        hideSavePrompt();
-      }
-
       clearActiveCanvasSelection();
       hideHighlightPopover();
       invalidateMainLayoutCache();
@@ -1041,7 +1037,6 @@
         if (pendingLoads <= 0) {
           if (hasBacfontImage) cachedBacfontRawBounds = scanBacfontRawPixelBounds();
           isRestoringUndo = false;
-          refreshSubjectSavePrompt();
           render();
         }
       };
@@ -1131,7 +1126,6 @@
         if (perm === "granted") {
           const restored = savedPendingDirHandle;
           applyConnectedDirectoryUI(restored);
-          refreshSubjectSavePrompt();
           return restored;
         }
       } catch (err) {
@@ -1148,10 +1142,7 @@
         const perm = await storedHandle.queryPermission({ mode: "readwrite" });
         if (perm === "granted") {
           applyConnectedDirectoryUI(storedHandle);
-          refreshSubjectSavePrompt();
-          if (!latestUnsavedSubjectSource) {
-            await checkAndOpenMatchingSubfolder();
-          }
+          await checkAndOpenMatchingSubfolder();
         } else {
           applyPendingDirectoryUI(storedHandle);
         }
@@ -1163,7 +1154,7 @@
     async function handleFirstUserActivationForSavedFolder() {
       if (!savedPendingDirHandle || rootDirectoryHandle) return;
       const restored = await ensureSavedDirectoryPermission(true);
-      if (restored && !latestUnsavedSubjectSource) {
+      if (restored) {
         await checkAndOpenMatchingSubfolder();
       }
     }
@@ -1174,7 +1165,7 @@
     folderStatusLabel.addEventListener("click", async () => {
       if (savedPendingDirHandle && !rootDirectoryHandle) {
         const restored = await ensureSavedDirectoryPermission(true);
-        if (restored && !latestUnsavedSubjectSource) await checkAndOpenMatchingSubfolder();
+        if (restored) await checkAndOpenMatchingSubfolder();
       } else {
         chooseFolderBtn.click();
       }
@@ -1218,136 +1209,66 @@
       return (2 * lcs) / (m + n);
     }
 
-    async function findBestMatchingSubfolder(targetName) {
-      if (!targetName) return null;
-      let best = { folderName: targetName, score: 0, isExisting: false };
+    async function findBestMatchingSubfolder(dirHandle, targetName) {
+      if (!dirHandle || !targetName) return null;
+      let best = { folderName: targetName, score: 0, exactMatch: false };
 
-      if (rootDirectoryHandle) {
-        try {
-          for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
-            if (handle.kind === "directory") {
-              const score = computeNameSimilarity(targetName, entryName);
-              if (score > best.score) {
-                best = { folderName: entryName, score, isExisting: true };
-              }
+      try {
+        for await (const [entryName, handle] of dirHandle.entries()) {
+          if (handle.kind === "directory") {
+            if (entryName.trim().toLowerCase() === targetName.toLowerCase()) {
+              return { folderName: entryName, score: 1, exactMatch: true };
             }
-          }
-        } catch (e) {}
-      } else if (fallbackFolderFiles.length > 0) {
-        const seenDirs = new Set();
-        for (const f of fallbackFolderFiles) {
-          const rel = (f.webkitRelativePath || "").replace(/\\/g, "/");
-          const parts = rel.split("/").filter(Boolean);
-          if (parts.length >= 3) {
-            const dirName = parts[1].trim();
-            if (dirName && !seenDirs.has(dirName.toLowerCase())) {
-              seenDirs.add(dirName.toLowerCase());
-              const score = computeNameSimilarity(targetName, dirName);
-              if (score > best.score) {
-                best = { folderName: dirName, score, isExisting: true };
-              }
+            const score = computeNameSimilarity(targetName, entryName);
+            if (score > best.score) {
+              best = { folderName: entryName, score, exactMatch: false };
             }
           }
         }
-      }
+      } catch (e) {}
 
-      return best.score >= 0.5 && best.isExisting ? best : null;
+      return best.score >= 0.5 ? best : null;
     }
 
     function hideSavePrompt() {
-      pendingSubjectSavePayload = null;
-      confirmSaveSeparateFolderBtn.style.display = "none";
+      pendingManualSaveConfirm = null;
       savePromptBar.classList.remove("visible");
     }
 
-    async function refreshSubjectSavePrompt() {
-      const targetName = getFirstSubTextLineName();
-      const currentSubFull = (subTextInput.value || "").trim();
-
-      // ইমেজ চেঞ্জ না করলে বা ইমেজ চেঞ্জ করার পর সাবটেক্সট চেঞ্জ না করলে সেভ অপশন আসবে না
-      if (!targetName || (!rootDirectoryHandle && !savedPendingDirHandle) || !hasImage || !latestUnsavedSubjectSource) {
-        hideSavePrompt();
-        return;
-      }
-      if (!subjectChangedSinceLastSubChange || !subTextChangedSinceSubjectChange) {
-        hideSavePrompt();
-        return;
-      }
-
-      const currentSig = `${latestUnsavedSubjectSource.signature}|||${currentSubFull}`;
-      if (currentSig === `${lastUsedSubjectSignature}|||${lastUsedSubTextAtSave}`) {
-        hideSavePrompt();
-        return;
-      }
-
-      const matchedFolder = await findBestMatchingSubfolder(targetName);
-
-      pendingSubjectSavePayload = {
-        newFolderName: targetName,
-        matchedFolderName: matchedFolder ? matchedFolder.folderName : targetName,
-        hasSimilarMatch: Boolean(matchedFolder),
-        file: latestUnsavedSubjectSource.file || null,
-        dataUrl: latestUnsavedSubjectSource.dataUrl || null,
-        canvasEl: latestUnsavedSubjectSource.canvasEl || subjectCanvas,
-        signature: latestUnsavedSubjectSource.signature,
-        subTextAtSave: currentSubFull
-      };
-
-      if (matchedFolder && matchedFolder.folderName.toLowerCase() !== targetName.toLowerCase()) {
-        const pct = Math.round(matchedFolder.score * 100);
-        savePromptText.textContent = `"${matchedFolder.folderName}" ফোল্ডারের সাথে ${pct}% মিল আছে—এইটা কি সেম ফোল্ডারে সেভ করব?`;
-        confirmSaveToFolderBtn.textContent = `সেম ফোল্ডার (${matchedFolder.folderName})`;
-        confirmSaveSeparateFolderBtn.textContent = `আলাদা ফোল্ডার (${targetName})`;
-        confirmSaveSeparateFolderBtn.style.display = "inline-block";
-      } else {
-        savePromptText.textContent = `"${targetName}" ফোল্ডারে এই ছবিটি সেভ করতে চান?`;
-        confirmSaveToFolderBtn.textContent = "সেভ করুন";
-        confirmSaveSeparateFolderBtn.style.display = "none";
-      }
-
-      savePromptBar.classList.add("visible");
-    }
-
-    async function executeSaveToSpecificFolder(payload, chosenFolderName) {
-      const dirHandle = await ensureSavedDirectoryPermission(true);
-      if (!dirHandle) {
-        hideSavePrompt();
-        return;
-      }
-
-      lastUsedSubjectSignature = payload.signature;
-      lastUsedSubTextAtSave = payload.subTextAtSave;
-      latestUnsavedSubjectSource = null;
-      subjectChangedSinceLastSubChange = false;
-      subTextChangedSinceSubjectChange = false;
+    async function executeSaveToSpecificFolder(dirHandle, chosenFolderName) {
       hideSavePrompt();
+      if (!dirHandle || !hasImage) return;
 
       try {
         const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
+        if (!safeFolderName) return;
+
+        // ফোল্ডার থাকলে তাতে ঢুকবে, না থাকলে সাবটেক্সের প্রথম লাইনের নামে নতুন ফোল্ডার তৈরি হবে
         const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
 
         let blobToWrite = null;
         let ext = ".png";
+        const src = currentSubjectSource;
 
-        if (payload.file) {
-          blobToWrite = payload.file;
-          if (payload.file.name) {
-            const dotIdx = payload.file.name.lastIndexOf(".");
-            if (dotIdx > -1) ext = payload.file.name.slice(dotIdx).toLowerCase();
-          } else if (payload.file.type === "image/jpeg") {
+        if (src && src.file) {
+          blobToWrite = src.file;
+          if (src.file.name) {
+            const dotIdx = src.file.name.lastIndexOf(".");
+            if (dotIdx > -1) ext = src.file.name.slice(dotIdx).toLowerCase();
+          } else if (src.file.type === "image/jpeg") {
             ext = ".jpg";
-          } else if (payload.file.type === "image/webp") {
+          } else if (src.file.type === "image/webp") {
             ext = ".webp";
           }
-        } else if (payload.canvasEl) {
-          blobToWrite = await new Promise((resolve) => payload.canvasEl.toBlob(resolve, "image/png"));
-          ext = ".png";
-        } else if (payload.dataUrl) {
-          const resp = await fetch(payload.dataUrl);
+        } else if (src && src.dataUrl) {
+          const resp = await fetch(src.dataUrl);
           blobToWrite = await resp.blob();
           if (blobToWrite.type === "image/jpeg") ext = ".jpg";
           else if (blobToWrite.type === "image/webp") ext = ".webp";
           else ext = ".png";
+        } else {
+          blobToWrite = await new Promise((resolve) => subjectCanvas.toBlob(resolve, "image/png"));
+          ext = ".png";
         }
 
         if (!blobToWrite) return;
@@ -1366,27 +1287,84 @@
       }
     }
 
-    cancelSaveToFolderBtn.addEventListener("click", () => {
-      latestUnsavedSubjectSource = null;
-      subjectChangedSinceLastSubChange = false;
-      subTextChangedSinceSubjectChange = false;
-      hideSavePrompt();
+    // ম্যানুয়াল Save বাটনে ক্লিক করলে এই ফাংশন চলবে
+    manualSaveSubjectBtn.addEventListener("click", async () => {
+      if (!hasImage) {
+        alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।");
+        return;
+      }
+
+      const targetName = getFirstSubTextLineName();
+      if (!targetName) {
+        alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।");
+        subTextInput.focus();
+        return;
+      }
+
+      let dirHandle = await ensureSavedDirectoryPermission(true);
+      if (!dirHandle) {
+        if (typeof window.showDirectoryPicker === "function") {
+          try {
+            dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+            dismissedFolderNames.clear();
+            applyConnectedDirectoryUI(dirHandle);
+            await saveRootDirectoryHandleToDb(dirHandle);
+          } catch (err) {
+            return;
+          }
+        } else {
+          alert("আগে উপরের File বাটন থেকে মেইন ফোল্ডার সিলেক্ট করুন।");
+          return;
+        }
+      }
+
+      const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName);
+
+      // হুবহু একই নামের ফোল্ডার থাকলে সরাসরি অটোমেটিক সেম ফোল্ডারে সেভ হয়ে যাবে
+      if (matchedFolder && matchedFolder.exactMatch) {
+        await executeSaveToSpecificFolder(dirHandle, matchedFolder.folderName);
+        return;
+      }
+
+      // অন্য কোনো ফোল্ডারের নামের সাথে ৫০% বা তার বেশি মিললে কনফার্মেশন জিজ্ঞেস করবে
+      if (matchedFolder && matchedFolder.score >= 0.5) {
+        const pct = Math.round(matchedFolder.score * 100);
+        pendingManualSaveConfirm = {
+          dirHandle,
+          matchedFolderName: matchedFolder.folderName,
+          newFolderName: targetName
+        };
+        savePromptText.textContent = `"${matchedFolder.folderName}" ফোল্ডারের সাথে ${pct}% মিল আছে—এইটা কি সেম ফোল্ডারে সেভ করব? নাকি আলাদা স্বতন্ত্র ফোল্ডার হবে?`;
+        confirmSaveToFolderBtn.textContent = `সেম ফোল্ডার (${matchedFolder.folderName})`;
+        confirmSaveSeparateFolderBtn.textContent = `আলাদা ফোল্ডার (${targetName})`;
+        savePromptBar.classList.add("visible");
+        return;
+      }
+
+      // না মিললে স্বাভাবিক ভাবেই সাবটেক্সের প্রথম লাইনের নামে আলাদা ফোল্ডার তৈরি হয়ে সেভ হবে
+      await executeSaveToSpecificFolder(dirHandle, targetName);
     });
 
     confirmSaveToFolderBtn.addEventListener("click", async () => {
-      if (!pendingSubjectSavePayload) {
+      if (!pendingManualSaveConfirm) {
         hideSavePrompt();
         return;
       }
-      await executeSaveToSpecificFolder(pendingSubjectSavePayload, pendingSubjectSavePayload.matchedFolderName);
+      const { dirHandle, matchedFolderName } = pendingManualSaveConfirm;
+      await executeSaveToSpecificFolder(dirHandle, matchedFolderName);
     });
 
     confirmSaveSeparateFolderBtn.addEventListener("click", async () => {
-      if (!pendingSubjectSavePayload) {
+      if (!pendingManualSaveConfirm) {
         hideSavePrompt();
         return;
       }
-      await executeSaveToSpecificFolder(pendingSubjectSavePayload, pendingSubjectSavePayload.newFolderName);
+      const { dirHandle, newFolderName } = pendingManualSaveConfirm;
+      await executeSaveToSpecificFolder(dirHandle, newFolderName);
+    });
+
+    cancelSaveToFolderBtn.addEventListener("click", () => {
+      hideSavePrompt();
     });
 
     function clearModalThumbUrls() {
@@ -1546,10 +1524,7 @@
           dismissedFolderNames.clear();
           applyConnectedDirectoryUI(dirHandle);
           await saveRootDirectoryHandleToDb(dirHandle);
-          await refreshSubjectSavePrompt();
-          if (!latestUnsavedSubjectSource) {
-            await checkAndOpenMatchingSubfolder();
-          }
+          await checkAndOpenMatchingSubfolder();
         } catch (err) {
           if (err && err.name !== "AbortError") {
             console.error(err);
@@ -1574,9 +1549,7 @@
       folderStatusLabel.textContent = `ফোল্ডার: ${firstRel} (${files.length} ফাইল)`;
       folderStatusLabel.classList.remove("pending");
       folderStatusLabel.classList.add("active");
-      if (!latestUnsavedSubjectSource) {
-        await checkAndOpenMatchingSubfolder();
-      }
+      await checkAndOpenMatchingSubfolder();
     });
 
     function saveSubBgColorSettings() {
@@ -1870,7 +1843,7 @@
         .replace(/\r\n|\r/g, "\n");
     }
 
-    function attachCleanPasteHandler(el, sanitizer, onCleanChange, options = {}) {
+    function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
       el.addEventListener("paste", (e) => {
         const clipboardData = e.clipboardData || window.clipboardData;
         if (!clipboardData) return;
@@ -3117,7 +3090,7 @@
       const img = new Image();
       img.crossOrigin = "anonymous";
 
-      img.onload = async () => {
+      img.onload = () => {
         const fitted = getFittedRect(img.width, img.height);
         const { dx, dy, drawW, drawH } = fitted;
 
@@ -3127,21 +3100,10 @@
         hasImage = true;
         placeSubjectBottomLeftInitial();
 
-        const sig = sourceFile
-          ? `${sourceFile.name}::${sourceFile.size}::${sourceFile.lastModified}`
-          : `${img.width}x${img.height}::${imgUrl.slice(0, 64)}`;
-
-        latestUnsavedSubjectSource = {
+        currentSubjectSource = {
           file: sourceFile || null,
-          dataUrl: !sourceFile && !revokeAfter ? imgUrl : null,
-          canvasEl: subjectCanvas,
-          signature: sig
+          dataUrl: !sourceFile && !revokeAfter ? imgUrl : null
         };
-
-        // নতুন ইমেজ লোড/চেঞ্জ হয়েছে; সাবটেক্সট পরিবর্তন না হওয়া পর্যন্ত সেভ অপশন আসবে না
-        subjectChangedSinceLastSubChange = true;
-        subTextChangedSinceSubjectChange = false;
-        hideSavePrompt();
 
         render();
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
@@ -3517,7 +3479,7 @@
           lastTextSnapshot = textInput.value;
         }
       }
-      // নতুন লেখা পেস্ট বা ইনপুট করলে হাইলাইট রিসেট হয়ে যাবে অটোমেটিক
+      // নতুন লেখা পেস্ট করলে মেইন টেক্সে হাইলাইট রিসেট হয়ে যাবে অটোমেটিক
       if (evtInfo && evtInfo.isPaste) {
         highlightRanges = [];
       } else {
@@ -3540,26 +3502,19 @@
     });
 
     const handleSubTextChange = () => {
-      const changed = subTextInput.value !== lastSubTextSnapshot;
-      if (!isRestoringUndo && changed) {
+      if (!isRestoringUndo && subTextInput.value !== lastSubTextSnapshot) {
         undoStack.push({
           snap: { ...captureSnapshot(), subText: lastSubTextSnapshot },
           serialized: ""
         });
         if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
         lastSubTextSnapshot = subTextInput.value;
-        if (subjectChangedSinceLastSubChange) {
-          subTextChangedSinceSubjectChange = true;
-        }
       }
 
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(async () => {
-        await refreshSubjectSavePrompt();
-        if (!latestUnsavedSubjectSource || !subjectChangedSinceLastSubChange) {
-          await checkAndOpenMatchingSubfolder();
-        }
+        await checkAndOpenMatchingSubfolder();
       }, 220);
     };
 
@@ -3964,9 +3919,7 @@
         hasImage = false;
         subjectSelected = false;
         currentSubjectRect = null;
-        latestUnsavedSubjectSource = null;
-        subjectChangedSinceLastSubChange = false;
-        subTextChangedSinceSubjectChange = false;
+        currentSubjectSource = null;
         hideSavePrompt();
         didDelete = true;
       } else if (bacfontSelected && hasBacfontImage) {
