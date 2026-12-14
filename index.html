@@ -220,22 +220,6 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-export {
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #ffffff;
-    }
-    .btn-export:hover {
-      background: #1976d2;
-    }
-    .btn-import {
-      background: #00695c;
-      border: 1px solid #00897b;
-      color: #ffffff;
-    }
-    .btn-import:hover {
-      background: #00796b;
-    }
     .btn-download {
       background: #2e7d32;
       border: 1px solid #43a047;
@@ -244,21 +228,38 @@
     .btn-download:hover {
       background: #388e3c;
     }
-    .backup-status {
-      font-size: 11px;
-      color: #81c784;
-      display: none;
-      text-align: center;
-    }
-    .backup-status.visible {
-      display: block;
-    }
     .btn-tool {
       background: #2b2b40;
       border: 1px solid #444466;
     }
     .btn-tool:hover:not(:disabled) {
       background: #363650;
+    }
+    .btn-dir {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      font-size: 11px;
+      background: #1e4b7a;
+      border: 1px solid #2f6fb0;
+      color: #e3f2fd;
+    }
+    .btn-dir:hover:not(:disabled) {
+      background: #265c94;
+    }
+    .btn-dir.connected {
+      background: #1b5e20;
+      border-color: #2e7d32;
+      color: #c8e6c9;
+    }
+    .dir-status {
+      font-size: 10px;
+      color: #9aa0c2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dir-status.active {
+      color: #81c784;
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -350,29 +351,145 @@
       color: #e4e4f4;
       border-radius: 5px;
     }
+
+    /* ফোল্ডার ইমেজ উইন্ডো (Modal) */
+    .folder-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 12, 0.78);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .folder-modal-backdrop.open {
+      display: flex;
+    }
+    .folder-modal {
+      width: min(740px, 95vw);
+      max-height: 82vh;
+      background: #1c1c2c;
+      border: 1px solid #3c3c5c;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    }
+    .folder-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #151522;
+      border-bottom: 1px solid #2e2e46;
+    }
+    .folder-modal-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+    .folder-modal-close {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      font-size: 13px;
+      background: #2d2d44;
+      border: 1px solid #454566;
+      color: #fff;
+      border-radius: 6px;
+    }
+    .folder-modal-close:hover {
+      background: #c62828;
+    }
+    .folder-modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 12px;
+    }
+    .folder-img-card {
+      background: #141420;
+      border: 1px solid #2d2d44;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .folder-img-card:hover {
+      transform: translateY(-2px);
+      border-color: #00e5ff;
+    }
+    .folder-img-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #0d0d14;
+    }
+    .folder-img-name {
+      font-size: 11px;
+      color: #d6d6e8;
+      text-align: center;
+      word-break: break-all;
+      line-height: 1.25;
+    }
+
+    /* সাব-ফোল্ডারে সেভ করার প্রম্পট বার */
+    .save-prompt-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10001;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #1d1d2e;
+      border: 1px solid #00e5ff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      max-width: 92vw;
+    }
+    .save-prompt-bar.visible {
+      display: flex;
+    }
+    .save-prompt-text {
+      font-size: 12px;
+      color: #f0f0ff;
+      line-height: 1.35;
+    }
+    .btn-save-yes {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      font-size: 11px;
+      background: #2e7d32;
+      border: 1px solid #43a047;
+      color: #fff;
+      border-radius: 6px;
+    }
+    .btn-save-no {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      font-size: 11px;
+      background: #2c2c42;
+      border: 1px solid #464666;
+      color: #ddd;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
 
   <!-- বাম প্যানেল -->
   <div class="panel left">
-    <div class="box collapsed" id="backupBox">
-      <div class="box-title">
-        <span class="box-toggle" id="backupToggleBtn">
-          <span>JSON</span>
-          <span id="backupArrow">▸</span>
-        </span>
-      </div>
-      <div class="box-body">
-        <div class="row">
-          <button type="button" class="btn-export" id="exportJsonBtn">Export</button>
-          <button type="button" class="btn-import" id="importJsonBtn">Import</button>
-          <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" />
-        </div>
-        <div class="backup-status" id="backupStatusMsg"></div>
-      </div>
-    </div>
-
     <div class="box collapsed" id="quoteBox">
       <div class="box-header">
         <div class="box-toggle" id="quoteToggleBtn">
@@ -413,7 +530,7 @@
     <div class="box">
       <div class="box-title">Sub Text</div>
       <div class="group">
-        <textarea id="subTextInput" class="sub-txt" placeholder="সাব টেক্সট..."></textarea>
+        <textarea id="subTextInput" class="sub-txt" placeholder="সাব টেক্সট (১ম লাইনে নাম দিলে ফোল্ডার খুঁজবে)..."></textarea>
       </div>
       <div class="row">
         <div class="col-half">
@@ -494,7 +611,6 @@
       </div>
     </div>
 
-    <!-- Filter ইমেজ সেকশন: Logo-এর ঠিক নিচে, ডিফল্টভাবে হাইড (collapsed) ও অটো-সেভ -->
     <div class="box collapsed" id="filterImageBox">
       <div class="box-header">
         <div class="box-toggle" id="filterToggleBtn">
@@ -513,11 +629,14 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
+        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন">File</button>
       </div>
       <div class="group" id="subjectDropGroup">
         <input type="file" id="imgInput" accept="image/*" style="display: none;" />
+        <input type="file" id="fallbackFolderInput" webkitdirectory directory multiple accept="image/*" style="display: none;" />
         <button type="button" class="btn-tool" id="chooseSubjectBtn">Choose File</button>
       </div>
+      <div class="dir-status" id="folderStatusLabel">ফোল্ডার সিলেক্ট করা হয়নি</div>
     </div>
 
     <div class="box" id="bacfontBox">
@@ -535,7 +654,6 @@
       </div>
     </div>
 
-    <!-- subject bg-এর কালার মাল্টিপ্লাই প্যানেল -->
     <div class="box" id="subjectBgColorBox">
       <div class="box-title">
         <span>subject bg Color</span>
@@ -550,12 +668,29 @@
       </div>
     </div>
 
-    <!-- মার্জিন ছাড়া Download অপশন -->
     <div class="box" id="publishBox">
       <div class="row">
         <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
       </div>
     </div>
+  </div>
+
+  <!-- সাব-ফোল্ডারের ছবি দেখার উইন্ডো -->
+  <div class="folder-modal-backdrop" id="folderModalBackdrop">
+    <div class="folder-modal" id="folderModal">
+      <div class="folder-modal-header">
+        <span class="folder-modal-title" id="folderModalTitle">ইমেজ নির্বাচন করুন</span>
+        <button type="button" class="folder-modal-close" id="closeFolderModalBtn" title="বন্ধ করুন">✕</button>
+      </div>
+      <div class="folder-modal-body" id="folderModalBody"></div>
+    </div>
+  </div>
+
+  <!-- নতুন Subject Image ওই নামে সেভ করার প্রম্পট -->
+  <div class="save-prompt-bar" id="savePromptBar">
+    <span class="save-prompt-text" id="savePromptText"></span>
+    <button type="button" class="btn-save-yes" id="confirmSaveToFolderBtn">Save</button>
+    <button type="button" class="btn-save-no" id="cancelSaveToFolderBtn">না</button>
   </div>
 
   <script>
@@ -569,7 +704,6 @@
     const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
     const HIGHLIGHT_COLOR = "#f6ff00";
 
-    // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
     const QUOTE_FONT = '"Shorif Jonota Unicode"';
     const SUB_UP_FONT = '"Shorif Jonota Unicode"';
@@ -586,17 +720,6 @@
     const FILTER_STORAGE_KEY = "canvas_default_filter_v1";
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
-
-    const ALL_BACKUP_KEYS = [
-      MARGIN_STORAGE_KEY,
-      QUOTE_OFFSET_STORAGE_KEY,
-      BG_STORAGE_KEY,
-      BORDER_STORAGE_KEY,
-      LOGO_STORAGE_KEY,
-      FILTER_STORAGE_KEY,
-      SUB_BG_COLOR_STORAGE_KEY,
-      SUB_BG_COLOR_ENABLED_STORAGE_KEY
-    ];
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
@@ -642,14 +765,6 @@
     const bacfontDropGroup = document.getElementById("bacfontDropGroup");
     const filterDropGroup = document.getElementById("filterDropGroup");
 
-    const backupBox = document.getElementById("backupBox");
-    const backupToggleBtn = document.getElementById("backupToggleBtn");
-    const backupArrow = document.getElementById("backupArrow");
-    const exportJsonBtn = document.getElementById("exportJsonBtn");
-    const importJsonBtn = document.getElementById("importJsonBtn");
-    const importJsonFileInput = document.getElementById("importJsonFileInput");
-    const backupStatusMsg = document.getElementById("backupStatusMsg");
-
     const lockMarginsChk = document.getElementById("lockMarginsChk");
     const showMarginsChk = document.getElementById("showMarginsChk");
 
@@ -690,7 +805,20 @@
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
 
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
+    const chooseFolderBtn = document.getElementById("chooseFolderBtn");
+    const folderStatusLabel = document.getElementById("folderStatusLabel");
+    const fallbackFolderInput = document.getElementById("fallbackFolderInput");
     const imgInput = document.getElementById("imgInput");
+
+    const folderModalBackdrop = document.getElementById("folderModalBackdrop");
+    const folderModalTitle = document.getElementById("folderModalTitle");
+    const folderModalBody = document.getElementById("folderModalBody");
+    const closeFolderModalBtn = document.getElementById("closeFolderModalBtn");
+
+    const savePromptBar = document.getElementById("savePromptBar");
+    const savePromptText = document.getElementById("savePromptText");
+    const confirmSaveToFolderBtn = document.getElementById("confirmSaveToFolderBtn");
+    const cancelSaveToFolderBtn = document.getElementById("cancelSaveToFolderBtn");
 
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
@@ -729,6 +857,251 @@
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
 
+    // ফোল্ডার অ্যাক্সেস ও সাব-ফোল্ডার ম্যাচিং স্টেট
+    let rootDirectoryHandle = null;
+    let fallbackFolderFiles = [];
+    let currentModalThumbUrls = [];
+    let currentOpenedFolderName = "";
+    let dismissedFolderNames = new Set();
+    let pendingSubjectSavePayload = null;
+    let subFolderCheckTimer = null;
+
+    function getFirstSubTextLineName() {
+      const firstLine = (subTextInput.value || "")
+        .replace(/\r\n/g, "\n")
+        .split("\n")[0]
+        .trim();
+      return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
+    }
+
+    function hideSavePrompt() {
+      pendingSubjectSavePayload = null;
+      savePromptBar.classList.remove("visible");
+    }
+
+    function queueSubjectSavePromptIfNeeded(fileObj, dataUrlOrCanvas) {
+      const targetName = getFirstSubTextLineName();
+      if (!targetName) return;
+      if (!rootDirectoryHandle) return;
+
+      pendingSubjectSavePayload = {
+        folderName: targetName,
+        file: fileObj || null,
+        dataUrl: typeof dataUrlOrCanvas === "string" ? dataUrlOrCanvas : null,
+        canvasEl: dataUrlOrCanvas && typeof dataUrlOrCanvas.toDataURL === "function" ? dataUrlOrCanvas : null
+      };
+      savePromptText.textContent = `"${targetName}" ফোল্ডারে এই ছবিটি সেভ করতে চান?`;
+      savePromptBar.classList.add("visible");
+    }
+
+    cancelSaveToFolderBtn.addEventListener("click", () => {
+      hideSavePrompt();
+    });
+
+    confirmSaveToFolderBtn.addEventListener("click", async () => {
+      if (!pendingSubjectSavePayload || !rootDirectoryHandle) {
+        hideSavePrompt();
+        return;
+      }
+      const payload = pendingSubjectSavePayload;
+      hideSavePrompt();
+
+      try {
+        const subDirHandle = await rootDirectoryHandle.getDirectoryHandle(payload.folderName, { create: true });
+
+        let blobToWrite = null;
+        let ext = ".png";
+
+        if (payload.file) {
+          blobToWrite = payload.file;
+          const dotIdx = payload.file.name.lastIndexOf(".");
+          if (dotIdx > -1) ext = payload.file.name.slice(dotIdx).toLowerCase();
+        } else if (payload.canvasEl) {
+          blobToWrite = await new Promise((resolve) => payload.canvasEl.toBlob(resolve, "image/png"));
+          ext = ".png";
+        } else if (payload.dataUrl) {
+          const resp = await fetch(payload.dataUrl);
+          blobToWrite = await resp.blob();
+          if (blobToWrite.type === "image/jpeg") ext = ".jpg";
+          else if (blobToWrite.type === "image/webp") ext = ".webp";
+          else ext = ".png";
+        }
+
+        if (!blobToWrite) return;
+
+        const baseName = `${payload.folderName}_${Date.now()}`;
+        const fileHandle = await subDirHandle.getFileHandle(`${baseName}${ext}`, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blobToWrite);
+        await writable.close();
+
+        folderStatusLabel.textContent = `সেভ হয়েছে: ${payload.folderName}/${baseName}${ext}`;
+        folderStatusLabel.classList.add("active");
+      } catch (err) {
+        console.error("সাব-ফোল্ডারে সেভ করা যায়নি:", err);
+        alert("ফোল্ডারে ছবি সেভ করতে সমস্যা হয়েছে। ফোল্ডার পারমিশন চেক করুন।");
+      }
+    });
+
+    function clearModalThumbUrls() {
+      currentModalThumbUrls.forEach((u) => URL.revokeObjectURL(u));
+      currentModalThumbUrls = [];
+    }
+
+    function closeFolderModal(markCurrentDismissed = false) {
+      if (markCurrentDismissed && currentOpenedFolderName) {
+        dismissedFolderNames.add(currentOpenedFolderName.toLowerCase());
+      }
+      folderModalBackdrop.classList.remove("open");
+      folderModalBody.innerHTML = "";
+      currentOpenedFolderName = "";
+      clearModalThumbUrls();
+    }
+
+    closeFolderModalBtn.addEventListener("click", () => closeFolderModal(true));
+    folderModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === folderModalBackdrop) closeFolderModal(true);
+    });
+
+    function openFolderImagesModal(folderDisplayName, items) {
+      closeFolderModal(false);
+      currentOpenedFolderName = folderDisplayName;
+      folderModalTitle.textContent = `"${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`;
+      folderModalBody.innerHTML = "";
+
+      items.forEach((entry) => {
+        const card = document.createElement("div");
+        card.className = "folder-img-card";
+
+        const img = document.createElement("img");
+        img.src = entry.url;
+        img.alt = entry.name;
+        img.loading = "lazy";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "folder-img-name";
+        nameEl.textContent = entry.name;
+
+        card.appendChild(img);
+        card.appendChild(nameEl);
+
+        card.addEventListener("click", async () => {
+          const chosenFile = entry.file;
+          closeFolderModal(false);
+          hideSavePrompt();
+          subjectFileHandle = entry.handle || null;
+          if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
+          const freshUrl = chosenFile ? URL.createObjectURL(chosenFile) : entry.url;
+          await loadSubjectImageFromUrl(freshUrl, Boolean(chosenFile), { skipSavePrompt: true });
+        });
+
+        folderModalBody.appendChild(card);
+      });
+
+      folderModalBackdrop.classList.add("open");
+    }
+
+    function isImageFileName(name) {
+      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || "");
+    }
+
+    async function checkAndOpenMatchingSubfolder() {
+      const queryName = getFirstSubTextLineName();
+      if (!queryName) return;
+      if (dismissedFolderNames.has(queryName.toLowerCase())) return;
+      if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === queryName.toLowerCase()) {
+        return;
+      }
+
+      if (rootDirectoryHandle) {
+        try {
+          let matchedDirHandle = null;
+          let matchedDirName = "";
+          for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
+            if (handle.kind === "directory" && entryName.trim().toLowerCase() === queryName.toLowerCase()) {
+              matchedDirHandle = handle;
+              matchedDirName = entryName;
+              break;
+            }
+          }
+          if (!matchedDirHandle) return;
+
+          const items = [];
+          for await (const [fName, fHandle] of matchedDirHandle.entries()) {
+            if (fHandle.kind === "file" && isImageFileName(fName)) {
+              const file = await fHandle.getFile();
+              const url = URL.createObjectURL(file);
+              currentModalThumbUrls.push(url);
+              items.push({ name: fName, file, handle: fHandle, url });
+            }
+          }
+          if (items.length > 0) {
+            openFolderImagesModal(matchedDirName, items);
+          }
+        } catch (err) {
+          console.warn("সাব-ফোল্ডার চেক করতে সমস্যা:", err);
+        }
+        return;
+      }
+
+      if (fallbackFolderFiles.length > 0) {
+        const lowerQ = queryName.toLowerCase();
+        const matchedFiles = fallbackFolderFiles.filter((f) => {
+          if (!f.type.startsWith("image/") && !isImageFileName(f.name)) return false;
+          const rel = (f.webkitRelativePath || "").replace(/\\/g, "/");
+          const parts = rel.split("/").filter(Boolean);
+          if (parts.length >= 3) {
+            return parts.slice(1, -1).some((seg) => seg.trim().toLowerCase() === lowerQ);
+          }
+          return false;
+        });
+
+        if (matchedFiles.length > 0) {
+          const items = matchedFiles.map((file) => {
+            const url = URL.createObjectURL(file);
+            currentModalThumbUrls.push(url);
+            return { name: file.name, file, handle: null, url };
+          });
+          openFolderImagesModal(queryName, items);
+        }
+      }
+    }
+
+    chooseFolderBtn.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          rootDirectoryHandle = dirHandle;
+          fallbackFolderFiles = [];
+          dismissedFolderNames.clear();
+          chooseFolderBtn.classList.add("connected");
+          folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name}`;
+          folderStatusLabel.classList.add("active");
+          await checkAndOpenMatchingSubfolder();
+        } catch (err) {
+          if (err && err.name !== "AbortError") {
+            console.error(err);
+          }
+        }
+      } else {
+        fallbackFolderInput.value = "";
+        fallbackFolderInput.click();
+      }
+    });
+
+    fallbackFolderInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      rootDirectoryHandle = null;
+      fallbackFolderFiles = files;
+      dismissedFolderNames.clear();
+      const firstRel = (files[0].webkitRelativePath || "").split("/")[0] || "সিলেক্টেড ফোল্ডার";
+      chooseFolderBtn.classList.add("connected");
+      folderStatusLabel.textContent = `ফোল্ডার: ${firstRel} (${files.length} ফাইল)`;
+      folderStatusLabel.classList.add("active");
+      await checkAndOpenMatchingSubfolder();
+    });
+
     function saveSubBgColorSettings() {
       try {
         localStorage.setItem(SUB_BG_COLOR_STORAGE_KEY, bacfontMultiplyColorInput.value || "#ffaa00");
@@ -748,11 +1121,6 @@
         }
       } catch (e) {}
     }
-
-    backupToggleBtn.addEventListener("click", () => {
-      const isCollapsed = backupBox.classList.toggle("collapsed");
-      backupArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
 
     filterToggleBtn.addEventListener("click", () => {
       const isCollapsed = filterImageBox.classList.toggle("collapsed");
@@ -777,95 +1145,6 @@
     bacfontColorEnableChk.addEventListener("change", () => {
       saveSubBgColorSettings();
       render();
-    });
-
-    let backupStatusTimer = null;
-    function showBackupStatus(msg, isError = false) {
-      backupStatusMsg.textContent = msg;
-      backupStatusMsg.style.color = isError ? "#ef5350" : "#81c784";
-      backupStatusMsg.classList.add("visible");
-      if (backupStatusTimer) clearTimeout(backupStatusTimer);
-      backupStatusTimer = setTimeout(() => {
-        backupStatusMsg.classList.remove("visible");
-      }, 2400);
-    }
-
-    exportJsonBtn.addEventListener("click", () => {
-      try {
-        const storageData = {};
-        ALL_BACKUP_KEYS.forEach((key) => {
-          const val = localStorage.getItem(key);
-          if (val !== null) storageData[key] = val;
-        });
-
-        const blob = new Blob([JSON.stringify({
-          app: "1000x1080-canvas-studio",
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          storage: storageData
-        }, null, 2)], { type: "application/json" });
-
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `canvas-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showBackupStatus("JSON ডাউনলোড হয়েছে!");
-      } catch (err) {
-        showBackupStatus("Export ব্যর্থ!", true);
-      }
-    });
-
-    importJsonBtn.addEventListener("click", () => {
-      importJsonFileInput.value = "";
-      importJsonFileInput.click();
-    });
-
-    importJsonFileInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || "{}"));
-          const sourceObj = parsed && typeof parsed.storage === "object" && parsed.storage !== null
-            ? parsed.storage
-            : parsed;
-          if (!sourceObj || typeof sourceObj !== "object") throw new Error("Invalid format");
-
-          let restored = 0;
-          ALL_BACKUP_KEYS.forEach((key) => {
-            if (Object.prototype.hasOwnProperty.call(sourceObj, key) && sourceObj[key] != null) {
-              const rawVal = typeof sourceObj[key] === "string" ? sourceObj[key] : JSON.stringify(sourceObj[key]);
-              localStorage.setItem(key, rawVal);
-              restored++;
-            }
-          });
-
-          if (!restored) {
-            showBackupStatus("সেটিংস পাওয়া যায়নি!", true);
-            return;
-          }
-
-          loadSavedMargins();
-          loadSavedQuoteOffsets();
-          loadSavedBg();
-          loadSavedBorderPng();
-          loadSavedLogo();
-          loadSavedFilter();
-          loadSavedSubBgColorSettings();
-          syncLabels();
-          invalidateMainLayoutCache();
-          render();
-          showBackupStatus(`${restored}টি সেটিংস লোড হয়েছে!`);
-        } catch (err) {
-          showBackupStatus("সঠিক JSON নয়!", true);
-        }
-      };
-      reader.readAsText(file);
     });
 
     function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
@@ -971,7 +1250,6 @@
     let hasBacfontImage = false;
     let bacfontPos = { x: 0, y: 0 };
     let bacfontScale = 1;
-    // ইমেজের বর্তমান ডান প্রান্তের সাপেক্ষে মাস্ক অফসেট (0 হলে কোনো ডানদিকের মাস্ক নেই; > 0 হলে ডান দিক থেকে তত পিক্সেল ভেতরে মাস্ক)
     let bacfontRightMaskInset = 0;
     let currentBacfontRect = null;
     let bacfontSelected = false;
@@ -980,12 +1258,6 @@
     let resizingBacfontTop = false;
     let bacfontTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
     let maskingBacfontRight = false;
-
-    function getEffectiveBacfontRightMaskX() {
-      if (!currentBacfontRect || bacfontRightMaskInset <= 0) return null;
-      const unmaskedRight = bacfontPos.x + (currentBacfontRect.rawMaxX + 1) * bacfontScale;
-      return Math.max(currentBacfontRect.x + 8, unmaskedRight - bacfontRightMaskInset);
-    }
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
@@ -2058,7 +2330,6 @@
           ctx.restore();
         }
 
-        // Filter ইমেজ: subject bg-এর উপর multiply হয়ে যেখানে subject bg নেই সেখানে মাস্ক হবে
         if (hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
           const fFit = getFittedRect(filterImg.naturalWidth, filterImg.naturalHeight);
           filterOverlayCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -2352,7 +2623,8 @@
       subLine2Val.textContent = subLine2Slider.value;
     }
 
-    async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
+    async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, options = {}) {
+      const { sourceFile = null, skipSavePrompt = false } = options;
       clearAllSelections();
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
@@ -2370,6 +2642,11 @@
         hasImage = true;
         placeSubjectBottomLeftInitial();
         render();
+
+        if (!skipSavePrompt) {
+          queueSubjectSavePromptIfNeeded(sourceFile, !sourceFile && !revokeAfter ? imgUrl : subjectCanvas);
+        }
+
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
@@ -2437,7 +2714,7 @@
         if (forceReload || file.lastModified !== lastSubjectFileModified) {
           lastSubjectFileModified = file.lastModified;
           const url = URL.createObjectURL(file);
-          await loadSubjectImageFromUrl(url, true);
+          await loadSubjectImageFromUrl(url, true, { sourceFile: file });
         }
       } catch (err) {
         console.warn("Subject ফাইল সিঙ্ক করা যায়নি:", err);
@@ -2479,7 +2756,7 @@
         lastSubjectFileModified = file.lastModified;
 
         const url = URL.createObjectURL(file);
-        await loadSubjectImageFromUrl(url, true);
+        await loadSubjectImageFromUrl(url, true, { sourceFile: file });
       } catch (err) {
         if (err && err.name !== "AbortError") {
           console.error(err);
@@ -2538,7 +2815,7 @@
       if (dataTransfer.files && dataTransfer.files.length > 0) {
         const file = Array.from(dataTransfer.files).find((f) => f.type.startsWith("image/"));
         if (file) {
-          return { url: URL.createObjectURL(file), revokeAfter: true };
+          return { url: URL.createObjectURL(file), revokeAfter: true, file };
         }
       }
 
@@ -2556,7 +2833,7 @@
       if (!candidateUrl) return null;
 
       if (candidateUrl.startsWith("data:image/")) {
-        return { url: candidateUrl, revokeAfter: false };
+        return { url: candidateUrl, revokeAfter: false, file: null };
       }
 
       try {
@@ -2564,12 +2841,12 @@
         if (resp.ok) {
           const blob = await resp.blob();
           if (blob.type.startsWith("image/")) {
-            return { url: URL.createObjectURL(blob), revokeAfter: true };
+            return { url: URL.createObjectURL(blob), revokeAfter: true, file: blob };
           }
         }
       } catch (e) {}
 
-      return { url: candidateUrl, revokeAfter: false };
+      return { url: candidateUrl, revokeAfter: false, file: null };
     }
 
     async function handleDroppedImageData(dataTransfer, target = "subject") {
@@ -2582,7 +2859,7 @@
         await loadFilterImageFromUrl(extracted.url, extracted.revokeAfter);
       } else {
         subjectFileHandle = null;
-        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter);
+        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file });
       }
     }
 
@@ -2713,7 +2990,7 @@
       if (!file) return;
       subjectFileHandle = null;
       const imgUrl = URL.createObjectURL(file);
-      await loadSubjectImageFromUrl(imgUrl, true);
+      await loadSubjectImageFromUrl(imgUrl, true, { sourceFile: file });
     });
 
     showMarginsChk.addEventListener("change", render);
@@ -2733,8 +3010,17 @@
     textInput.addEventListener("input", handleMainTextChange);
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, handleMainTextChange);
 
-    subTextInput.addEventListener("input", render);
-    attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, () => render());
+    const handleSubTextChange = () => {
+      hideSavePrompt();
+      render();
+      if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
+      subFolderCheckTimer = setTimeout(() => {
+        checkAndOpenMatchingSubfolder();
+      }, 220);
+    };
+
+    subTextInput.addEventListener("input", handleSubTextChange);
+    attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, handleSubTextChange);
 
     bottomTextInput.addEventListener("input", render);
     attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, () => render());
@@ -3059,6 +3345,10 @@
       }
       if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
       if (e.key === "Escape") {
+        if (folderModalBackdrop.classList.contains("open")) {
+          closeFolderModal(true);
+          return;
+        }
         clearAllSelections();
         render();
       }
