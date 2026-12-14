@@ -107,34 +107,6 @@
     .box-toggle:hover {
       color: #ffffff;
     }
-    .sync-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: bold;
-      color: #9aa0c2;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    .sync-pill {
-      font-size: 10px;
-      font-weight: bold;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #243447;
-      color: #81c784;
-      text-transform: none;
-      letter-spacing: 0;
-    }
-    .sync-pill.saving {
-      background: #3b3319;
-      color: #ffd54f;
-    }
-    .sync-pill.error {
-      background: #472126;
-      color: #ef9a9a;
-    }
     .box-body {
       display: flex;
       flex-direction: column;
@@ -248,6 +220,22 @@
       opacity: 0.45;
       cursor: not-allowed;
     }
+    .btn-export {
+      background: #1565c0;
+      border: 1px solid #1e88e5;
+      color: #ffffff;
+    }
+    .btn-export:hover {
+      background: #1976d2;
+    }
+    .btn-import {
+      background: #00695c;
+      border: 1px solid #00897b;
+      color: #ffffff;
+    }
+    .btn-import:hover {
+      background: #00796b;
+    }
     .btn-download {
       background: #2e7d32;
       border: 1px solid #43a047;
@@ -255,6 +243,15 @@
     }
     .btn-download:hover {
       background: #388e3c;
+    }
+    .backup-status {
+      font-size: 11px;
+      color: #81c784;
+      display: none;
+      text-align: center;
+    }
+    .backup-status.visible {
+      display: block;
     }
     .btn-tool {
       background: #2b2b40;
@@ -359,10 +356,20 @@
 
   <!-- বাম প্যানেল -->
   <div class="panel left">
-    <div class="box">
-      <div class="sync-bar">
-        <span>Firebase Cloud</span>
-        <span class="sync-pill" id="cloudSyncStatus">Connecting...</span>
+    <div class="box collapsed" id="backupBox">
+      <div class="box-title">
+        <span class="box-toggle" id="backupToggleBtn">
+          <span>JSON</span>
+          <span id="backupArrow">▸</span>
+        </span>
+      </div>
+      <div class="box-body">
+        <div class="row">
+          <button type="button" class="btn-export" id="exportJsonBtn">Export</button>
+          <button type="button" class="btn-import" id="importJsonBtn">Import</button>
+          <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display: none;" />
+        </div>
+        <div class="backup-status" id="backupStatusMsg"></div>
       </div>
     </div>
 
@@ -487,7 +494,7 @@
       </div>
     </div>
 
-    <!-- Filter ইমেজ সেকশন -->
+    <!-- Filter ইমেজ সেকশন: Logo-এর ঠিক নিচে, ডিফল্টভাবে হাইড (collapsed) ও অটো-সেভ -->
     <div class="box collapsed" id="filterImageBox">
       <div class="box-header">
         <div class="box-toggle" id="filterToggleBtn">
@@ -551,31 +558,7 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAfEt0nfYnqwylIidbYa8rVYrf_B0QHjzA",
-      authDomain: "bg-remove-20eaf.firebaseapp.com",
-      databaseURL: "https://bg-remove-20eaf-default-rtdb.firebaseio.com",
-      projectId: "bg-remove-20eaf",
-      storageBucket: "bg-remove-20eaf.firebasestorage.app",
-      messagingSenderId: "306473484903",
-      appId: "1:306473484903:web:0eb53aede227231e898ac2",
-      measurementId: "G-5S6LYYCN7W"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    try { getAnalytics(app); } catch (e) {}
-    const db = getDatabase(app);
-    const storage = getStorage(app);
-
-    const FIREBASE_PROJECT_PATH = "canvasProjects/defaultWorkspace";
-    const dbProjectRef = ref(db, FIREBASE_PROJECT_PATH);
-
+  <script>
     const CANVAS_W = 1000;
     const CANVAS_H = 1080;
     const LINE_GAP_RATIO = 1.15;
@@ -586,6 +569,7 @@
     const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
     const HIGHLIGHT_COLOR = "#f6ff00";
 
+    // স্থির ফন্ট ও সাইজসমূহ
     const MAIN_FONT = '"Kalpurush"';
     const QUOTE_FONT = '"Shorif Jonota Unicode"';
     const SUB_UP_FONT = '"Shorif Jonota Unicode"';
@@ -602,6 +586,17 @@
     const FILTER_STORAGE_KEY = "canvas_default_filter_v1";
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
+
+    const ALL_BACKUP_KEYS = [
+      MARGIN_STORAGE_KEY,
+      QUOTE_OFFSET_STORAGE_KEY,
+      BG_STORAGE_KEY,
+      BORDER_STORAGE_KEY,
+      LOGO_STORAGE_KEY,
+      FILTER_STORAGE_KEY,
+      SUB_BG_COLOR_STORAGE_KEY,
+      SUB_BG_COLOR_ENABLED_STORAGE_KEY
+    ];
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
@@ -641,12 +636,19 @@
       return img;
     }
 
-    const cloudSyncStatus = document.getElementById("cloudSyncStatus");
     const previewArea = document.getElementById("previewArea");
     const canvasStage = document.getElementById("canvasStage");
     const subjectDropGroup = document.getElementById("subjectDropGroup");
     const bacfontDropGroup = document.getElementById("bacfontDropGroup");
     const filterDropGroup = document.getElementById("filterDropGroup");
+
+    const backupBox = document.getElementById("backupBox");
+    const backupToggleBtn = document.getElementById("backupToggleBtn");
+    const backupArrow = document.getElementById("backupArrow");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const importJsonBtn = document.getElementById("importJsonBtn");
+    const importJsonFileInput = document.getElementById("importJsonFileInput");
+    const backupStatusMsg = document.getElementById("backupStatusMsg");
 
     const lockMarginsChk = document.getElementById("lockMarginsChk");
     const showMarginsChk = document.getElementById("showMarginsChk");
@@ -727,322 +729,6 @@
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
 
-    let cloudUrls = {
-      bgUrl: "",
-      borderUrl: "",
-      logoUrl: "",
-      filterUrl: "",
-      subjectUrl: "",
-      bacfontUrl: ""
-    };
-
-    let isApplyingRemoteState = false;
-    let dbSaveTimer = null;
-    let lastWrittenSignature = "";
-    let initialMigrationDone = false;
-
-    function setSyncPill(text, mode = "ok") {
-      if (!cloudSyncStatus) return;
-      cloudSyncStatus.textContent = text;
-      cloudSyncStatus.classList.remove("saving", "error");
-      if (mode === "saving") cloudSyncStatus.classList.add("saving");
-      if (mode === "error") cloudSyncStatus.classList.add("error");
-    }
-
-    function canvasToDataUrl(sourceCanvas, mimeType = "image/png", quality = 0.9) {
-      try {
-        return sourceCanvas.toDataURL(mimeType, quality);
-      } catch (e) {
-        return "";
-      }
-    }
-
-    async function uploadDataUrlToStorage(dataUrl, storagePath) {
-      if (!dataUrl || !dataUrl.startsWith("data:")) return "";
-      const sRef = storageRef(storage, `${FIREBASE_PROJECT_PATH}/${storagePath}`);
-      await uploadString(sRef, dataUrl, "data_url");
-      return await getDownloadURL(sRef);
-    }
-
-    function buildProjectPayload() {
-      return {
-        updatedAt: Date.now(),
-        text: textInput.value || "",
-        subText: subTextInput.value || "",
-        bottomText: bottomTextInput.value || "",
-        quoteSize: parseInt(quoteSlider.value, 10) || 280,
-        subSize1: parseInt(subSizeSlider.value, 10) || 28,
-        subSize2: parseInt(subLine2Slider.value, 10) || 24,
-        doubleLayer: Boolean(doubleLayerChk.checked),
-        showMargins: Boolean(showMarginsChk.checked),
-        lockMargins: Boolean(lockMarginsChk.checked),
-        margins: { ...marginsState },
-        quoteOffsets: { ...quoteOffsetsState },
-        highlights: highlightRanges.map((r) => ({ start: r.start, end: r.end })),
-        subBgColor: bacfontMultiplyColorInput.value || "#ffaa00",
-        subBgColorEnabled: Boolean(bacfontColorEnableChk.checked),
-        hasSubject: Boolean(hasImage),
-        subjectPos: { ...subjectPos },
-        subjectScale,
-        hasBacfont: Boolean(hasBacfontImage),
-        bacfontPos: { ...bacfontPos },
-        bacfontScale,
-        bacfontRightMaskInset,
-        hasFilter: Boolean(hasFilterImage),
-        urls: { ...cloudUrls }
-      };
-    }
-
-    function scheduleFirebaseSync(immediate = false) {
-      if (isApplyingRemoteState) return;
-      setSyncPill("Saving...", "saving");
-      if (dbSaveTimer) clearTimeout(dbSaveTimer);
-
-      const runSave = async () => {
-        try {
-          const payload = buildProjectPayload();
-          const sig = JSON.stringify({ ...payload, updatedAt: 0 });
-          if (sig === lastWrittenSignature) {
-            setSyncPill("Synced", "ok");
-            return;
-          }
-          await set(dbProjectRef, payload);
-          lastWrittenSignature = sig;
-          setSyncPill("Synced", "ok");
-        } catch (err) {
-          console.warn("Firebase Realtime Database sync error:", err);
-          setSyncPill("Sync Error", "error");
-        }
-      };
-
-      if (immediate) {
-        runSave();
-      } else {
-        dbSaveTimer = setTimeout(runSave, 250);
-      }
-    }
-
-    async function syncImageLayerToCloud(layerKey, dataUrl, storageFileName) {
-      if (!dataUrl) return;
-      try {
-        setSyncPill("Uploading...", "saving");
-        const downloadUrl = await uploadDataUrlToStorage(dataUrl, storageFileName);
-        if (downloadUrl) {
-          cloudUrls[layerKey] = downloadUrl;
-          scheduleFirebaseSync(true);
-        }
-      } catch (err) {
-        console.warn(`Storage upload failed (${layerKey}):`, err);
-        setSyncPill("Storage Rule?", "error");
-      }
-    }
-
-    // প্রথমবার ব্রাউজারের পুরোনো সেটিংস ও ছবি Firebase-এ অটো-মাইগ্রেট করা
-    async function migrateLocalStorageToFirebaseIfNeeded() {
-      if (initialMigrationDone) return;
-      initialMigrationDone = true;
-      try {
-        setSyncPill("Syncing Local...", "saving");
-        const savedBg = localStorage.getItem(BG_STORAGE_KEY);
-        const savedBorder = localStorage.getItem(BORDER_STORAGE_KEY);
-        const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-        const savedFilter = localStorage.getItem(FILTER_STORAGE_KEY);
-
-        if (savedBg && savedBg.startsWith("data:")) {
-          const url = await uploadDataUrlToStorage(savedBg, "background.jpg");
-          if (url) cloudUrls.bgUrl = url;
-        }
-        if (savedBorder && savedBorder.startsWith("data:")) {
-          const url = await uploadDataUrlToStorage(savedBorder, "border.png");
-          if (url) cloudUrls.borderUrl = url;
-        }
-        if (savedLogo && savedLogo.startsWith("data:")) {
-          const url = await uploadDataUrlToStorage(savedLogo, "logo.png");
-          if (url) cloudUrls.logoUrl = url;
-        }
-        if (savedFilter && savedFilter.startsWith("data:")) {
-          const url = await uploadDataUrlToStorage(savedFilter, "filter.png");
-          if (url) cloudUrls.filterUrl = url;
-        }
-        scheduleFirebaseSync(true);
-      } catch (err) {
-        console.warn("Initial local-to-cloud migration warning:", err);
-        scheduleFirebaseSync(true);
-      }
-    }
-
-    function loadImageFromUrlIntoCanvas(url, targetCanvas, onReady) {
-      if (!url) return;
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        targetCanvas.width = CANVAS_W;
-        targetCanvas.height = CANVAS_H;
-        const g = targetCanvas.getContext("2d");
-        g.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        if (w === CANVAS_W && h === CANVAS_H) {
-          g.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-        } else {
-          const fitted = getFittedRect(w, h);
-          g.drawImage(img, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        }
-        if (typeof onReady === "function") onReady(img);
-      };
-      img.src = url;
-    }
-
-    function applyRemoteFirebasePayload(data) {
-      if (!data || typeof data !== "object") return;
-      const sig = JSON.stringify({ ...data, updatedAt: 0 });
-      if (sig === lastWrittenSignature) return;
-
-      isApplyingRemoteState = true;
-      try {
-        if (typeof data.text === "string" && textInput.value !== data.text) {
-          textInput.value = data.text;
-        }
-        if (typeof data.subText === "string" && subTextInput.value !== data.subText) {
-          subTextInput.value = data.subText;
-        }
-        if (typeof data.bottomText === "string" && bottomTextInput.value !== data.bottomText) {
-          bottomTextInput.value = data.bottomText;
-        }
-        if (Number.isFinite(data.quoteSize)) {
-          quoteSlider.value = String(data.quoteSize);
-        }
-        if (Number.isFinite(data.subSize1)) {
-          subSizeSlider.value = String(data.subSize1);
-        }
-        if (Number.isFinite(data.subSize2)) {
-          subLine2Slider.value = String(data.subSize2);
-        }
-        if (typeof data.doubleLayer === "boolean") {
-          doubleLayerChk.checked = data.doubleLayer;
-        }
-        if (typeof data.showMargins === "boolean") {
-          showMarginsChk.checked = data.showMargins;
-        }
-        if (typeof data.lockMargins === "boolean") {
-          lockMarginsChk.checked = data.lockMargins;
-        }
-        if (data.margins && typeof data.margins === "object") {
-          marginsState = {
-            top: Number.isFinite(data.margins.top) ? data.margins.top : marginsState.top,
-            bottom: Number.isFinite(data.margins.bottom) ? data.margins.bottom : marginsState.bottom,
-            left: Number.isFinite(data.margins.left) ? data.margins.left : marginsState.left,
-            right: Number.isFinite(data.margins.right) ? data.margins.right : marginsState.right,
-            mid: Number.isFinite(data.margins.mid) ? data.margins.mid : marginsState.mid
-          };
-          saveMarginsAsDefault();
-        }
-        if (data.quoteOffsets && Number.isFinite(data.quoteOffsets.x) && Number.isFinite(data.quoteOffsets.y)) {
-          quoteOffsetsState = { x: data.quoteOffsets.x, y: data.quoteOffsets.y };
-          saveQuoteOffsets();
-        }
-        if (Array.isArray(data.highlights)) {
-          highlightRanges = data.highlights
-            .filter((h) => Number.isFinite(h.start) && Number.isFinite(h.end) && h.end > h.start)
-            .map((h) => ({ id: nextHighlightId++, start: h.start, end: h.end }));
-        }
-        if (typeof data.subBgColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.subBgColor)) {
-          bacfontMultiplyColorInput.value = data.subBgColor;
-        }
-        if (typeof data.subBgColorEnabled === "boolean") {
-          bacfontColorEnableChk.checked = data.subBgColorEnabled;
-        }
-        saveSubBgColorSettings();
-
-        if (data.subjectPos && Number.isFinite(data.subjectPos.x) && Number.isFinite(data.subjectPos.y)) {
-          subjectPos = { x: data.subjectPos.x, y: data.subjectPos.y };
-        }
-        if (Number.isFinite(data.subjectScale)) {
-          subjectScale = data.subjectScale;
-        }
-        if (typeof data.hasSubject === "boolean") {
-          hasImage = data.hasSubject;
-        }
-
-        if (data.bacfontPos && Number.isFinite(data.bacfontPos.x) && Number.isFinite(data.bacfontPos.y)) {
-          bacfontPos = { x: data.bacfontPos.x, y: data.bacfontPos.y };
-        }
-        if (Number.isFinite(data.bacfontScale)) {
-          bacfontScale = data.bacfontScale;
-        }
-        if (Number.isFinite(data.bacfontRightMaskInset)) {
-          bacfontRightMaskInset = data.bacfontRightMaskInset;
-        }
-        if (typeof data.hasBacfont === "boolean") {
-          hasBacfontImage = data.hasBacfont;
-        }
-        if (typeof data.hasFilter === "boolean") {
-          hasFilterImage = data.hasFilter;
-        }
-
-        if (data.urls && typeof data.urls === "object") {
-          cloudUrls = { ...cloudUrls, ...data.urls };
-
-          if (cloudUrls.bgUrl) {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => { bgImg = img; render(); };
-            img.src = cloudUrls.bgUrl;
-          }
-          if (cloudUrls.borderUrl) {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => { borderPngImg = img; render(); };
-            img.src = cloudUrls.borderUrl;
-          }
-          if (cloudUrls.logoUrl) {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => { logo2Img = img; render(); };
-            img.src = cloudUrls.logoUrl;
-          }
-          if (cloudUrls.filterUrl) {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => { filterImg = img; hasFilterImage = true; render(); };
-            img.src = cloudUrls.filterUrl;
-          }
-          if (cloudUrls.subjectUrl) {
-            loadImageFromUrlIntoCanvas(cloudUrls.subjectUrl, subjectCanvas, () => {
-              hasImage = true;
-              render();
-            });
-          }
-          if (cloudUrls.bacfontUrl) {
-            loadImageFromUrlIntoCanvas(cloudUrls.bacfontUrl, bacfontCanvas, () => {
-              hasBacfontImage = true;
-              render();
-            });
-          }
-        }
-
-        lastWrittenSignature = sig;
-        syncLabels();
-        invalidateMainLayoutCache();
-        render();
-        setSyncPill("Synced", "ok");
-      } finally {
-        isApplyingRemoteState = false;
-      }
-    }
-
-    onValue(dbProjectRef, (snapshot) => {
-      if (snapshot.exists()) {
-        initialMigrationDone = true;
-        applyRemoteFirebasePayload(snapshot.val());
-      } else {
-        migrateLocalStorageToFirebaseIfNeeded();
-      }
-    }, (err) => {
-      console.warn("Realtime Database listener error:", err);
-      setSyncPill("Offline/Rule", "error");
-    });
-
     function saveSubBgColorSettings() {
       try {
         localStorage.setItem(SUB_BG_COLOR_STORAGE_KEY, bacfontMultiplyColorInput.value || "#ffaa00");
@@ -1063,6 +749,11 @@
       } catch (e) {}
     }
 
+    backupToggleBtn.addEventListener("click", () => {
+      const isCollapsed = backupBox.classList.toggle("collapsed");
+      backupArrow.textContent = isCollapsed ? "▸" : "▾";
+    });
+
     filterToggleBtn.addEventListener("click", () => {
       const isCollapsed = filterImageBox.classList.toggle("collapsed");
       filterArrow.textContent = isCollapsed ? "▸" : "▾";
@@ -1076,19 +767,105 @@
     bacfontMultiplyColorInput.addEventListener("input", () => {
       saveSubBgColorSettings();
       render();
-      scheduleFirebaseSync(false);
     });
 
     bacfontMultiplyColorInput.addEventListener("change", () => {
       saveSubBgColorSettings();
       render();
-      scheduleFirebaseSync(true);
     });
 
     bacfontColorEnableChk.addEventListener("change", () => {
       saveSubBgColorSettings();
       render();
-      scheduleFirebaseSync(true);
+    });
+
+    let backupStatusTimer = null;
+    function showBackupStatus(msg, isError = false) {
+      backupStatusMsg.textContent = msg;
+      backupStatusMsg.style.color = isError ? "#ef5350" : "#81c784";
+      backupStatusMsg.classList.add("visible");
+      if (backupStatusTimer) clearTimeout(backupStatusTimer);
+      backupStatusTimer = setTimeout(() => {
+        backupStatusMsg.classList.remove("visible");
+      }, 2400);
+    }
+
+    exportJsonBtn.addEventListener("click", () => {
+      try {
+        const storageData = {};
+        ALL_BACKUP_KEYS.forEach((key) => {
+          const val = localStorage.getItem(key);
+          if (val !== null) storageData[key] = val;
+        });
+
+        const blob = new Blob([JSON.stringify({
+          app: "1000x1080-canvas-studio",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          storage: storageData
+        }, null, 2)], { type: "application/json" });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `canvas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showBackupStatus("JSON ডাউনলোড হয়েছে!");
+      } catch (err) {
+        showBackupStatus("Export ব্যর্থ!", true);
+      }
+    });
+
+    importJsonBtn.addEventListener("click", () => {
+      importJsonFileInput.value = "";
+      importJsonFileInput.click();
+    });
+
+    importJsonFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const sourceObj = parsed && typeof parsed.storage === "object" && parsed.storage !== null
+            ? parsed.storage
+            : parsed;
+          if (!sourceObj || typeof sourceObj !== "object") throw new Error("Invalid format");
+
+          let restored = 0;
+          ALL_BACKUP_KEYS.forEach((key) => {
+            if (Object.prototype.hasOwnProperty.call(sourceObj, key) && sourceObj[key] != null) {
+              const rawVal = typeof sourceObj[key] === "string" ? sourceObj[key] : JSON.stringify(sourceObj[key]);
+              localStorage.setItem(key, rawVal);
+              restored++;
+            }
+          });
+
+          if (!restored) {
+            showBackupStatus("সেটিংস পাওয়া যায়নি!", true);
+            return;
+          }
+
+          loadSavedMargins();
+          loadSavedQuoteOffsets();
+          loadSavedBg();
+          loadSavedBorderPng();
+          loadSavedLogo();
+          loadSavedFilter();
+          loadSavedSubBgColorSettings();
+          syncLabels();
+          invalidateMainLayoutCache();
+          render();
+          showBackupStatus(`${restored}টি সেটিংস লোড হয়েছে!`);
+        } catch (err) {
+          showBackupStatus("সঠিক JSON নয়!", true);
+        }
+      };
+      reader.readAsText(file);
     });
 
     function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
@@ -1194,6 +971,7 @@
     let hasBacfontImage = false;
     let bacfontPos = { x: 0, y: 0 };
     let bacfontScale = 1;
+    // ইমেজের বর্তমান ডান প্রান্তের সাপেক্ষে মাস্ক অফসেট (0 হলে কোনো ডানদিকের মাস্ক নেই; > 0 হলে ডান দিক থেকে তত পিক্সেল ভেতরে মাস্ক)
     let bacfontRightMaskInset = 0;
     let currentBacfontRect = null;
     let bacfontSelected = false;
@@ -1202,6 +980,12 @@
     let resizingBacfontTop = false;
     let bacfontTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
     let maskingBacfontRight = false;
+
+    function getEffectiveBacfontRightMaskX() {
+      if (!currentBacfontRect || bacfontRightMaskInset <= 0) return null;
+      const unmaskedRight = bacfontPos.x + (currentBacfontRect.rawMaxX + 1) * bacfontScale;
+      return Math.max(currentBacfontRect.x + 8, unmaskedRight - bacfontRightMaskInset);
+    }
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
@@ -1362,9 +1146,7 @@
         const g = c.getContext("2d");
         g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        const dataUrl = c.toDataURL("image/png");
-        localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
-        syncImageLayerToCloud("logoUrl", dataUrl, "logo.png");
+        localStorage.setItem(LOGO_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
     }
 
@@ -1391,9 +1173,7 @@
         const g = c.getContext("2d");
         g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        const dataUrl = c.toDataURL("image/png");
-        localStorage.setItem(FILTER_STORAGE_KEY, dataUrl);
-        syncImageLayerToCloud("filterUrl", dataUrl, "filter.png");
+        localStorage.setItem(FILTER_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
     }
 
@@ -1452,9 +1232,7 @@
         const drawW = sourceImg.width * scale;
         const drawH = sourceImg.height * scale;
         g.drawImage(sourceImg, (CANVAS_W - drawW) / 2, (CANVAS_H - drawH) / 2, drawW, drawH);
-        const jpgUrl = c.toDataURL("image/jpeg", 0.88);
-        localStorage.setItem(BG_STORAGE_KEY, jpgUrl);
-        syncImageLayerToCloud("bgUrl", jpgUrl, "background.jpg");
+        localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88));
       } catch (e) {}
     }
 
@@ -1466,9 +1244,7 @@
         const g = c.getContext("2d");
         g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
-        const dataUrl = c.toDataURL("image/png");
-        localStorage.setItem(BORDER_STORAGE_KEY, dataUrl);
-        syncImageLayerToCloud("borderUrl", dataUrl, "border.png");
+        localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
     }
 
@@ -1531,7 +1307,6 @@
       if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") {
         draggingGuide = null;
       }
-      scheduleFirebaseSync(true);
     });
 
     function getMargins() {
@@ -1848,7 +1623,6 @@
       clearActiveCanvasSelection();
       invalidateMainLayoutCache();
       render();
-      scheduleFirebaseSync(true);
     }
 
     clearAllHighlightsBtn.addEventListener("click", () => {
@@ -1857,7 +1631,6 @@
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
-      scheduleFirebaseSync(true);
     });
 
     confirmHighlightBtn.addEventListener("click", () => {
@@ -1870,7 +1643,6 @@
         highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
         invalidateMainLayoutCache();
         render();
-        scheduleFirebaseSync(true);
       }
       hideHighlightPopover();
     });
@@ -2286,6 +2058,7 @@
           ctx.restore();
         }
 
+        // Filter ইমেজ: subject bg-এর উপর multiply হয়ে যেখানে subject bg নেই সেখানে মাস্ক হবে
         if (hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
           const fFit = getFittedRect(filterImg.naturalWidth, filterImg.naturalHeight);
           filterOverlayCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -2579,7 +2352,7 @@
       subLine2Val.textContent = subLine2Slider.value;
     }
 
-    async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, syncToCloud = true) {
+    async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false) {
       clearAllSelections();
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
@@ -2597,9 +2370,6 @@
         hasImage = true;
         placeSubjectBottomLeftInitial();
         render();
-        if (syncToCloud) {
-          syncImageLayerToCloud("subjectUrl", canvasToDataUrl(subjectCanvas, "image/png"), "subject.png");
-        }
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
@@ -2610,7 +2380,7 @@
       img.src = imgUrl;
     }
 
-    async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false, syncToCloud = true) {
+    async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false) {
       clearAllSelections();
       bacfontScale = 1;
       bacfontPos = { x: 0, y: 0 };
@@ -2629,9 +2399,6 @@
         hasBacfontImage = true;
         placeBacfontBottomLeftInitial();
         render();
-        if (syncToCloud) {
-          syncImageLayerToCloud("bacfontUrl", canvasToDataUrl(bacfontCanvas, "image/png"), "bacfont.png");
-        }
         if (revokeAfter) URL.revokeObjectURL(imgUrl);
       };
 
@@ -2670,7 +2437,7 @@
         if (forceReload || file.lastModified !== lastSubjectFileModified) {
           lastSubjectFileModified = file.lastModified;
           const url = URL.createObjectURL(file);
-          await loadSubjectImageFromUrl(url, true, true);
+          await loadSubjectImageFromUrl(url, true);
         }
       } catch (err) {
         console.warn("Subject ফাইল সিঙ্ক করা যায়নি:", err);
@@ -2684,7 +2451,7 @@
         if (forceReload || file.lastModified !== lastBacfontFileModified) {
           lastBacfontFileModified = file.lastModified;
           const url = URL.createObjectURL(file);
-          await loadBacfontImageFromUrl(url, true, true);
+          await loadBacfontImageFromUrl(url, true);
         }
       } catch (err) {
         console.warn("subject bg ফাইল সিঙ্ক করা যায়নি:", err);
@@ -2712,7 +2479,7 @@
         lastSubjectFileModified = file.lastModified;
 
         const url = URL.createObjectURL(file);
-        await loadSubjectImageFromUrl(url, true, true);
+        await loadSubjectImageFromUrl(url, true);
       } catch (err) {
         if (err && err.name !== "AbortError") {
           console.error(err);
@@ -2741,7 +2508,7 @@
         lastBacfontFileModified = file.lastModified;
 
         const url = URL.createObjectURL(file);
-        await loadBacfontImageFromUrl(url, true, true);
+        await loadBacfontImageFromUrl(url, true);
       } catch (err) {
         if (err && err.name !== "AbortError") {
           console.error(err);
@@ -2810,12 +2577,12 @@
       if (!extracted) return;
       if (target === "bacfont") {
         bacfontFileHandle = null;
-        await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter, true);
+        await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter);
       } else if (target === "filter") {
         await loadFilterImageFromUrl(extracted.url, extracted.revokeAfter);
       } else {
         subjectFileHandle = null;
-        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, true);
+        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter);
       }
     }
 
@@ -2931,7 +2698,7 @@
       if (!file) return;
       bacfontFileHandle = null;
       const imgUrl = URL.createObjectURL(file);
-      await loadBacfontImageFromUrl(imgUrl, true, true);
+      await loadBacfontImageFromUrl(imgUrl, true);
     });
 
     filterInput.addEventListener("change", async (e) => {
@@ -2946,18 +2713,11 @@
       if (!file) return;
       subjectFileHandle = null;
       const imgUrl = URL.createObjectURL(file);
-      await loadSubjectImageFromUrl(imgUrl, true, true);
+      await loadSubjectImageFromUrl(imgUrl, true);
     });
 
-    showMarginsChk.addEventListener("change", () => {
-      render();
-      scheduleFirebaseSync(true);
-    });
-
-    doubleLayerChk.addEventListener("change", () => {
-      render();
-      scheduleFirebaseSync(true);
-    });
+    showMarginsChk.addEventListener("change", render);
+    doubleLayerChk.addEventListener("change", render);
 
     const handleMainTextChange = () => {
       const len = textInput.value.length;
@@ -2968,33 +2728,20 @@
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
-      scheduleFirebaseSync(false);
     };
 
     textInput.addEventListener("input", handleMainTextChange);
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, handleMainTextChange);
 
-    subTextInput.addEventListener("input", () => {
-      render();
-      scheduleFirebaseSync(false);
-    });
-    attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, () => {
-      render();
-      scheduleFirebaseSync(false);
-    });
+    subTextInput.addEventListener("input", render);
+    attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, () => render());
 
-    bottomTextInput.addEventListener("input", () => {
-      render();
-      scheduleFirebaseSync(false);
-    });
-    attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, () => {
-      render();
-      scheduleFirebaseSync(false);
-    });
+    bottomTextInput.addEventListener("input", render);
+    attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, () => render());
 
-    subSizeSlider.addEventListener("input", () => { syncLabels(); render(); scheduleFirebaseSync(false); });
-    subLine2Slider.addEventListener("input", () => { syncLabels(); render(); scheduleFirebaseSync(false); });
-    quoteSlider.addEventListener("input", () => { syncLabels(); render(); scheduleFirebaseSync(false); });
+    subSizeSlider.addEventListener("input", () => { syncLabels(); render(); });
+    subLine2Slider.addEventListener("input", () => { syncLabels(); render(); });
+    quoteSlider.addEventListener("input", () => { syncLabels(); render(); });
 
     previewArea.addEventListener("wheel", (e) => {
       if (!e.altKey) return;
@@ -3255,21 +3002,16 @@
     });
 
     window.addEventListener("mouseup", (e) => {
-      let shouldSync = false;
       if (canvasPanning) canvasPanning = false;
-      if (resizingSubjectTop) { resizingSubjectTop = false; shouldSync = true; }
-      if (resizingBacfontTop) { resizingBacfontTop = false; shouldSync = true; }
-      if (maskingBacfontRight) { maskingBacfontRight = false; shouldSync = true; }
-      if (draggingSubject) { draggingSubject = false; shouldSync = true; }
-      if (draggingBacfont) { draggingBacfont = false; shouldSync = true; }
+      if (resizingSubjectTop) resizingSubjectTop = false;
+      if (resizingBacfontTop) resizingBacfontTop = false;
+      if (maskingBacfontRight) maskingBacfontRight = false;
+      if (draggingSubject) draggingSubject = false;
+      if (draggingBacfont) draggingBacfont = false;
 
       if (draggingQuote) {
         draggingQuote = false;
         saveQuoteOffsets();
-        shouldSync = true;
-      }
-      if (draggingGuide) {
-        shouldSync = true;
       }
 
       const rect = canvas.getBoundingClientRect();
@@ -3281,10 +3023,6 @@
       }
 
       draggingGuide = null;
-
-      if (shouldSync) {
-        scheduleFirebaseSync(true);
-      }
 
       if (canvasTextSelecting) {
         canvasTextSelecting = false;
