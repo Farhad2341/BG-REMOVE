@@ -376,7 +376,7 @@
       display: flex;
     }
     .folder-modal {
-      width: min(740px, 95vw);
+      width: min(760px, 95vw);
       max-height: 82vh;
       background: #1c1c2c;
       border: 1px solid #3c3c5c;
@@ -394,6 +394,7 @@
       padding: 12px 16px;
       background: #151522;
       border-bottom: 1px solid #2e2e46;
+      flex-shrink: 0;
     }
     .folder-modal-title {
       font-size: 14px;
@@ -416,8 +417,10 @@
       padding: 14px 16px;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: 12px;
+      flex: 1;
+      min-height: 180px;
     }
     .folder-img-card {
       background: #141420;
@@ -436,8 +439,10 @@
       border-color: #00e5ff;
     }
     .folder-img-card img {
+      display: block;
       width: 100%;
-      height: 110px;
+      height: 112px;
+      flex-shrink: 0;
       object-fit: cover;
       border-radius: 5px;
       background: #0d0d14;
@@ -730,7 +735,6 @@
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
 
-    // IndexedDB কনফিগারেশন — সিলেক্ট করা ফোল্ডার হ্যান্ডেল স্থায়ীভাবে সেভ রাখার জন্য
     const DIR_HANDLE_DB_NAME = "canvas_studio_fs_db_v1";
     const DIR_HANDLE_STORE_NAME = "handles";
     const DIR_HANDLE_KEY = "root_subject_directory";
@@ -880,9 +884,8 @@
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
 
-    // ফোল্ডার অ্যাক্সেস ও সাব-ফোল্ডার ম্যাচিং স্টেট
     let rootDirectoryHandle = null;
-    let savedPendingDirHandle = null; // রিলোডের পর পারমিশন রিকানেক্টের জন্য
+    let savedPendingDirHandle = null;
     let fallbackFolderFiles = [];
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
@@ -891,7 +894,6 @@
     let latestUnsavedSubjectSource = null;
     let subFolderCheckTimer = null;
 
-    // IndexedDB হেল্পার ফাংশনসমূহ (DirectoryHandle স্থায়ীভাবে সেভ ও রিস্টোর করার জন্য)
     function openDirHandleDatabase() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) {
@@ -974,7 +976,6 @@
           const restored = savedPendingDirHandle;
           applyConnectedDirectoryUI(restored);
           refreshSubjectSavePrompt();
-          await checkAndOpenMatchingSubfolder();
           return restored;
         }
       } catch (err) {
@@ -1001,10 +1002,12 @@
       }
     }
 
-    // প্রথম ইউজার ক্লিক বা কী-প্রেসেই সংরক্ষিত ফোল্ডারের পারমিশন স্বয়ংক্রিয়ভাবে রিকানেক্ট করার চেষ্টা করবে
     async function handleFirstUserActivationForSavedFolder() {
       if (!savedPendingDirHandle || rootDirectoryHandle) return;
-      await ensureSavedDirectoryPermission(true);
+      const restored = await ensureSavedDirectoryPermission(true);
+      if (restored) {
+        await checkAndOpenMatchingSubfolder();
+      }
     }
 
     window.addEventListener("pointerdown", handleFirstUserActivationForSavedFolder, { passive: true });
@@ -1012,7 +1015,8 @@
 
     folderStatusLabel.addEventListener("click", async () => {
       if (savedPendingDirHandle && !rootDirectoryHandle) {
-        await ensureSavedDirectoryPermission(true);
+        const restored = await ensureSavedDirectoryPermission(true);
+        if (restored) await checkAndOpenMatchingSubfolder();
       } else {
         chooseFolderBtn.click();
       }
@@ -1111,7 +1115,11 @@
     });
 
     function clearModalThumbUrls() {
-      currentModalThumbUrls.forEach((u) => URL.revokeObjectURL(u));
+      currentModalThumbUrls.forEach((u) => {
+        if (typeof u === "string" && u.startsWith("blob:")) {
+          URL.revokeObjectURL(u);
+        }
+      });
       currentModalThumbUrls = [];
     }
 
@@ -1130,6 +1138,15 @@
       if (e.target === folderModalBackdrop) closeFolderModal(true);
     });
 
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
     function openFolderImagesModal(folderDisplayName, items) {
       closeFolderModal(false);
       currentOpenedFolderName = folderDisplayName;
@@ -1143,7 +1160,17 @@
         const img = document.createElement("img");
         img.src = entry.url;
         img.alt = entry.name;
-        img.loading = "lazy";
+
+        img.addEventListener("error", async () => {
+          if (img.dataset.fallbackTried) return;
+          img.dataset.fallbackTried = "1";
+          if (entry.file) {
+            try {
+              const dataUrl = await fileToDataUrl(entry.file);
+              img.src = dataUrl;
+            } catch (e) {}
+          }
+        });
 
         const nameEl = document.createElement("div");
         nameEl.className = "folder-img-name";
@@ -1159,8 +1186,12 @@
           hideSavePrompt();
           subjectFileHandle = entry.handle || null;
           if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
-          const freshUrl = chosenFile ? URL.createObjectURL(chosenFile) : entry.url;
-          await loadSubjectImageFromUrl(freshUrl, Boolean(chosenFile), { skipSavePrompt: true });
+
+          let loadUrl = img.currentSrc || entry.url;
+          if (chosenFile) {
+            loadUrl = URL.createObjectURL(chosenFile);
+          }
+          await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { skipSavePrompt: true });
         });
 
         folderModalBody.appendChild(card);
@@ -1179,10 +1210,6 @@
       if (dismissedFolderNames.has(queryName.toLowerCase())) return;
       if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === queryName.toLowerCase()) {
         return;
-      }
-
-      if (!rootDirectoryHandle && savedPendingDirHandle) {
-        await ensureSavedDirectoryPermission(true);
       }
 
       if (rootDirectoryHandle) {
@@ -2827,11 +2854,11 @@
           hideSavePrompt();
         }
 
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.onerror = () => {
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.src = imgUrl;
@@ -2857,11 +2884,11 @@
         hasBacfontImage = true;
         placeBacfontBottomLeftInitial();
         render();
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.onerror = () => {
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.src = imgUrl;
@@ -2876,11 +2903,11 @@
         hasFilterImage = true;
         saveFilterAsDefault(img);
         render();
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.onerror = () => {
-        if (revokeAfter) URL.revokeObjectURL(imgUrl);
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
       img.src = imgUrl;
