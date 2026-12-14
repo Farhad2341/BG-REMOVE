@@ -184,7 +184,7 @@
       cursor: text;
     }
     textarea.sub-txt {
-      min-height: 48px;
+      min-height: 52px;
     }
     textarea.bottom-txt {
       min-height: 40px;
@@ -245,8 +245,8 @@
     }
     .btn-dir {
       flex: 0 0 auto;
-      padding: 7px 10px;
-      font-size: 11px;
+      padding: 4px 8px;
+      font-size: 10px;
       background: #1e4b7a;
       border: 1px solid #2f6fb0;
       color: #e3f2fd;
@@ -264,6 +264,23 @@
       border-color: #ffb300;
       color: #fff8e1;
     }
+    .btn-sub-save {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+      font-size: 10px;
+      background: #1565c0;
+      border: 1px solid #1e88e5;
+      color: #ffffff;
+    }
+    .btn-sub-save:hover:not(:disabled) {
+      background: #1976d2;
+    }
+    .sub-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
     .dir-status {
       font-size: 10px;
       color: #9aa0c2;
@@ -277,6 +294,41 @@
     }
     .dir-status.pending {
       color: #ffd54f;
+    }
+    .sub-suggest-box {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      background: #131320;
+      border: 1px solid #2e4366;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .sub-suggest-box.visible {
+      display: flex;
+    }
+    .sub-suggest-label {
+      font-size: 10px;
+      color: #90caf9;
+      line-height: 1.3;
+    }
+    .sub-suggest-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .sub-suggest-chip {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: #1d3557;
+      border: 1px solid #457b9d;
+      color: #e0f7fa;
+    }
+    .sub-suggest-chip:hover {
+      background: #274c77;
+      border-color: #00e5ff;
     }
     .btn-clear-hlt {
       padding: 2px 7px;
@@ -556,10 +608,24 @@
       </div>
     </div>
 
+    <!-- Sub Text বক্স (ফোল্ডার অ্যাক্সেস, টেক্সট ফাইলে পদবী সেভ ও ৫০% মিল সাজেশন) -->
     <div class="box">
-      <div class="box-title">Sub Text</div>
+      <div class="box-title">
+        <span>Sub Text</span>
+        <div class="row" style="gap: 4px;">
+          <button type="button" class="btn-dir" id="chooseSubFolderBtn" title="১ম ও ২য় লাইন (পদবী) টেক্সট ফাইলে সেভ করার ফোল্ডার সিলেক্ট করুন">Folder</button>
+          <button type="button" class="btn-sub-save" id="saveSubRoleBtn" title="১ম লাইনের নামের সাথে ২য় লাইনের পদবী টেক্সট ফাইলে সেভ করুন">Save</button>
+        </div>
+      </div>
       <div class="group">
-        <textarea id="subTextInput" class="sub-txt" placeholder="সাব টেক্সট (১ম লাইনে নাম দিলে ফোল্ডার খুঁজবে)..."></textarea>
+        <textarea id="subTextInput" class="sub-txt" placeholder="১ম লাইন: নাম (যেমন: নাহিদ রানা)&#10;২য় লাইন: পদবী (যেমন: এমপি)"></textarea>
+      </div>
+      <div class="sub-suggest-box" id="subSuggestBox">
+        <div class="sub-suggest-label" id="subSuggestLabel"></div>
+        <div class="sub-suggest-chips" id="subSuggestChips"></div>
+      </div>
+      <div class="sub-meta-row">
+        <span class="dir-status" id="subFolderStatusLabel" title="ক্লিক করে সাব-টেক্সট ফোল্ডার সিলেক্ট বা অ্যাক্সেস দিন">Sub ফোল্ডার: সিলেক্ট হয়নি</span>
       </div>
       <div class="row">
         <div class="col-half">
@@ -751,10 +817,13 @@
     const FILTER_STORAGE_KEY = "canvas_default_filter_v1";
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
+    const SUB_ROLES_FALLBACK_STORAGE_KEY = "canvas_subtext_roles_cache_v1";
 
     const DIR_HANDLE_DB_NAME = "canvas_studio_fs_db_v1";
     const DIR_HANDLE_STORE_NAME = "handles";
     const DIR_HANDLE_KEY = "root_subject_directory";
+    const SUB_DIR_HANDLE_KEY = "subtext_roles_directory";
+    const SUB_ROLES_TXT_FILENAME = "subtext_roles.txt";
 
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
@@ -846,6 +915,13 @@
     const fallbackFolderInput = document.getElementById("fallbackFolderInput");
     const imgInput = document.getElementById("imgInput");
 
+    const chooseSubFolderBtn = document.getElementById("chooseSubFolderBtn");
+    const saveSubRoleBtn = document.getElementById("saveSubRoleBtn");
+    const subFolderStatusLabel = document.getElementById("subFolderStatusLabel");
+    const subSuggestBox = document.getElementById("subSuggestBox");
+    const subSuggestLabel = document.getElementById("subSuggestLabel");
+    const subSuggestChips = document.getElementById("subSuggestChips");
+
     const folderModalBackdrop = document.getElementById("folderModalBackdrop");
     const folderModalTitle = document.getElementById("folderModalTitle");
     const folderModalBody = document.getElementById("folderModalBody");
@@ -905,6 +981,13 @@
 
     let rootDirectoryHandle = null;
     let savedPendingDirHandle = null;
+
+    // Sub Text রোল/পদবী ফোল্ডার হ্যান্ডেল ও ডেটা
+    let subRoleDirectoryHandle = null;
+    let savedPendingSubRoleDirHandle = null;
+    // Map: normalizedKey -> { name: displayName, roles: [role1, role2, ...] }
+    let subRoleRecords = new Map();
+
     let fallbackFolderFiles = [];
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
@@ -1027,6 +1110,7 @@
       invalidateMainLayoutCache();
       syncLabels();
       syncTextSnapshots();
+      updateSubRoleSuggestions();
 
       let pendingLoads = 2;
       const doneOne = () => {
@@ -1060,12 +1144,12 @@
       });
     }
 
-    async function saveRootDirectoryHandleToDb(dirHandle) {
+    async function saveDirectoryHandleToDb(key, dirHandle) {
       try {
         const db = await openDirHandleDatabase();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readwrite");
-          tx.objectStore(DIR_HANDLE_STORE_NAME).put(dirHandle, DIR_HANDLE_KEY);
+          tx.objectStore(DIR_HANDLE_STORE_NAME).put(dirHandle, key);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
@@ -1075,12 +1159,12 @@
       }
     }
 
-    async function loadRootDirectoryHandleFromDb() {
+    async function loadDirectoryHandleFromDb(key) {
       try {
         const db = await openDirHandleDatabase();
         const handle = await new Promise((resolve, reject) => {
           const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readonly");
-          const req = tx.objectStore(DIR_HANDLE_STORE_NAME).get(DIR_HANDLE_KEY);
+          const req = tx.objectStore(DIR_HANDLE_STORE_NAME).get(key);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
@@ -1111,6 +1195,160 @@
       folderStatusLabel.classList.add("pending");
     }
 
+    function applyConnectedSubRoleDirUI(dirHandle) {
+      subRoleDirectoryHandle = dirHandle;
+      savedPendingSubRoleDirHandle = null;
+      chooseSubFolderBtn.classList.remove("saved-pending");
+      chooseSubFolderBtn.classList.add("connected");
+      subFolderStatusLabel.textContent = `Sub ফোল্ডার: ${dirHandle.name} (${SUB_ROLES_TXT_FILENAME})`;
+      subFolderStatusLabel.classList.remove("pending");
+      subFolderStatusLabel.classList.add("active");
+    }
+
+    function applyPendingSubRoleDirUI(dirHandle) {
+      savedPendingSubRoleDirHandle = dirHandle;
+      chooseSubFolderBtn.classList.remove("connected");
+      chooseSubFolderBtn.classList.add("saved-pending");
+      subFolderStatusLabel.textContent = `Sub ফোল্ডার: ${dirHandle.name} (ক্লিক করে অ্যাক্সেস দিন)`;
+      subFolderStatusLabel.classList.remove("active");
+      subFolderStatusLabel.classList.add("pending");
+    }
+
+    // Sub Text রোল/পদবী টেক্সট ফাইল পার্স ও সিরিয়ালাইজেশন
+    // ফরম্যাট:
+    // নাম: নাহিদ রানা
+    // পদবী: এমপি | অন্য পদবী
+    // ---
+    function parseSubRolesText(rawText) {
+      const map = new Map();
+      if (!rawText || !rawText.trim()) return map;
+
+      const blocks = rawText.replace(/\r\n/g, "\n").split(/\n-{3,}\n/g);
+      for (const blk of blocks) {
+        const lines = blk.split("\n").map((l) => l.trim()).filter(Boolean);
+        let name = "";
+        let roles = [];
+
+        for (const ln of lines) {
+          if (/^(নাম|name)\s*[:ঃ]/i.test(ln)) {
+            name = ln.replace(/^(নাম|name)\s*[:ঃ]/i, "").trim();
+          } else if (/^(পদবী|role|roles|title)\s*[:ঃ]/i.test(ln)) {
+            const rawRoles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "");
+            roles = rawRoles.split("|").map((r) => r.trim()).filter(Boolean);
+          }
+        }
+
+        if (name && roles.length > 0) {
+          const key = normalizeFolderToken(name);
+          if (!key) continue;
+          const existing = map.get(key);
+          if (existing) {
+            for (const r of roles) {
+              if (!existing.roles.includes(r)) existing.roles.push(r);
+            }
+          } else {
+            map.set(key, { name, roles: [...roles] });
+          }
+        }
+      }
+      return map;
+    }
+
+    function serializeSubRolesMap(map) {
+      const blocks = [];
+      for (const [, item] of map.entries()) {
+        if (!item.name || !item.roles || !item.roles.length) continue;
+        blocks.push(`নাম: ${item.name}\nপদবী: ${item.roles.join(" | ")}`);
+      }
+      return blocks.join("\n---\n") + (blocks.length ? "\n" : "");
+    }
+
+    function saveSubRolesFallbackCache() {
+      try {
+        const obj = {};
+        for (const [k, v] of subRoleRecords.entries()) {
+          obj[k] = v;
+        }
+        localStorage.setItem(SUB_ROLES_FALLBACK_STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    function loadSubRolesFallbackCache() {
+      try {
+        const raw = localStorage.getItem(SUB_ROLES_FALLBACK_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          for (const [k, v] of Object.entries(parsed)) {
+            if (v && v.name && Array.isArray(v.roles)) {
+              subRoleRecords.set(k, { name: v.name, roles: [...v.roles] });
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function readSubRolesFileFromDir(dirHandle) {
+      if (!dirHandle) return;
+      try {
+        const fileHandle = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: false });
+        const file = await fileHandle.getFile();
+        const text = await file.text();
+        const parsedMap = parseSubRolesText(text);
+        if (parsedMap.size > 0) {
+          for (const [k, v] of parsedMap.entries()) {
+            const existing = subRoleRecords.get(k);
+            if (existing) {
+              for (const r of v.roles) {
+                if (!existing.roles.includes(r)) existing.roles.push(r);
+              }
+            } else {
+              subRoleRecords.set(k, { name: v.name, roles: [...v.roles] });
+            }
+          }
+          saveSubRolesFallbackCache();
+        }
+      } catch (err) {
+        // ফাইল এখনো না থাকলে সমস্যা নেই; প্রথম সেভে তৈরি হবে
+      }
+    }
+
+    async function writeSubRolesFileToDir(dirHandle) {
+      if (!dirHandle) return false;
+      try {
+        const fileHandle = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(serializeSubRolesMap(subRoleRecords));
+        await writable.close();
+        return true;
+      } catch (err) {
+        console.error("Sub টেক্সট ফাইলে লিখতে সমস্যা:", err);
+        return false;
+      }
+    }
+
+    async function ensureSubRoleDirectoryPermission(promptIfNeeded = true) {
+      if (subRoleDirectoryHandle) return subRoleDirectoryHandle;
+      if (!savedPendingSubRoleDirHandle) return null;
+      try {
+        const opts = { mode: "readwrite" };
+        let perm = await savedPendingSubRoleDirHandle.queryPermission(opts);
+        if (perm !== "granted" && promptIfNeeded) {
+          perm = await savedPendingSubRoleDirHandle.requestPermission(opts);
+        }
+        if (perm === "granted") {
+          const restored = savedPendingSubRoleDirHandle;
+          applyConnectedSubRoleDirUI(restored);
+          await readSubRolesFileFromDir(restored);
+          updateSubRoleSuggestions();
+          return restored;
+        }
+      } catch (err) {
+        console.warn("Sub ফোল্ডার পারমিশন নেওয়া যায়নি:", err);
+      }
+      return null;
+    }
+
     async function ensureSavedDirectoryPermission(promptIfNeeded = true) {
       if (rootDirectoryHandle) return rootDirectoryHandle;
       if (!savedPendingDirHandle) return null;
@@ -1132,27 +1370,52 @@
     }
 
     async function restoreSavedFolderOnStartup() {
+      loadSubRolesFallbackCache();
+      updateSubRoleSuggestions();
+
       if (typeof window.showDirectoryPicker !== "function") return;
-      const storedHandle = await loadRootDirectoryHandleFromDb();
-      if (!storedHandle) return;
-      try {
-        const perm = await storedHandle.queryPermission({ mode: "readwrite" });
-        if (perm === "granted") {
-          applyConnectedDirectoryUI(storedHandle);
-          await checkAndOpenMatchingSubfolder({ fromClick: false });
-        } else {
-          applyPendingDirectoryUI(storedHandle);
+
+      const storedSubjectHandle = await loadDirectoryHandleFromDb(DIR_HANDLE_KEY);
+      if (storedSubjectHandle) {
+        try {
+          const perm = await storedSubjectHandle.queryPermission({ mode: "readwrite" });
+          if (perm === "granted") {
+            applyConnectedDirectoryUI(storedSubjectHandle);
+            await checkAndOpenMatchingSubfolder({ fromClick: false });
+          } else {
+            applyPendingDirectoryUI(storedSubjectHandle);
+          }
+        } catch (err) {
+          applyPendingDirectoryUI(storedSubjectHandle);
         }
-      } catch (err) {
-        applyPendingDirectoryUI(storedHandle);
+      }
+
+      const storedSubRoleHandle = await loadDirectoryHandleFromDb(SUB_DIR_HANDLE_KEY);
+      if (storedSubRoleHandle) {
+        try {
+          const perm = await storedSubRoleHandle.queryPermission({ mode: "readwrite" });
+          if (perm === "granted") {
+            applyConnectedSubRoleDirUI(storedSubRoleHandle);
+            await readSubRolesFileFromDir(storedSubRoleHandle);
+            updateSubRoleSuggestions();
+          } else {
+            applyPendingSubRoleDirUI(storedSubRoleHandle);
+          }
+        } catch (err) {
+          applyPendingSubRoleDirUI(storedSubRoleHandle);
+        }
       }
     }
 
     async function handleFirstUserActivationForSavedFolder() {
-      if (!savedPendingDirHandle || rootDirectoryHandle) return;
-      const restored = await ensureSavedDirectoryPermission(true);
-      if (restored) {
-        await checkAndOpenMatchingSubfolder({ fromClick: false });
+      if (savedPendingDirHandle && !rootDirectoryHandle) {
+        const restored = await ensureSavedDirectoryPermission(true);
+        if (restored) {
+          await checkAndOpenMatchingSubfolder({ fromClick: false });
+        }
+      }
+      if (savedPendingSubRoleDirHandle && !subRoleDirectoryHandle) {
+        await ensureSubRoleDirectoryPermission(true);
       }
     }
 
@@ -1167,6 +1430,183 @@
         chooseFolderBtn.click();
       }
     });
+
+    subFolderStatusLabel.addEventListener("click", async () => {
+      if (savedPendingSubRoleDirHandle && !subRoleDirectoryHandle) {
+        await ensureSubRoleDirectoryPermission(true);
+      } else {
+        chooseSubFolderBtn.click();
+      }
+    });
+
+    chooseSubFolderBtn.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          applyConnectedSubRoleDirUI(dirHandle);
+          await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
+          await readSubRolesFileFromDir(dirHandle);
+          if (subRoleRecords.size > 0) {
+            await writeSubRolesFileToDir(dirHandle);
+          }
+          updateSubRoleSuggestions();
+        } catch (err) {
+          if (err && err.name !== "AbortError") {
+            console.error(err);
+          }
+        }
+      } else {
+        alert("এই ব্রাউজারে সরাসরি ফোল্ডার লেখার File System Access API সাপোর্ট করছে না; ব্রাউজার ক্যাশে সেভ হবে।");
+      }
+    });
+
+    function getSubTextLines() {
+      const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+      const line1 = (rawLines[0] || "").trim();
+      const line2 = rawLines.slice(1).join(" ").trim();
+      return { line1, line2 };
+    }
+
+    function applyRoleToSecondLine(roleText) {
+      if (!roleText) return;
+      pushUndoStep();
+      const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+      const firstLine = rawLines[0] || "";
+      subTextInput.value = `${firstLine}\n${roleText}`;
+      lastSubTextSnapshot = subTextInput.value;
+      render();
+    }
+
+    function getMatchingRolesForName(queryName, minThreshold = 0.5) {
+      const normQ = normalizeFolderToken(queryName);
+      if (!normQ) return [];
+
+      const matches = [];
+      for (const [key, rec] of subRoleRecords.entries()) {
+        if (!rec.roles || !rec.roles.length) continue;
+        let score = computeNameSimilarity(queryName, rec.name);
+        // নামের প্রথম অংশ (যেমন: "নাহিদ") মিললে অতিরিক্ত বোনাস যাতে "নাহিদ রানা" -> "নাহিদ ইসলাম" সহজে ৫০%+ মেলে
+        const qParts = queryName.trim().split(/\s+/).filter(Boolean);
+        const rParts = rec.name.trim().split(/\s+/).filter(Boolean);
+        if (qParts.length > 0 && rParts.length > 0 && qParts[0].toLowerCase() === rParts[0].toLowerCase()) {
+          score = Math.max(score, 0.55);
+        }
+        if (key === normQ) score = 1;
+
+        if (score >= minThreshold) {
+          matches.push({
+            matchedName: rec.name,
+            score,
+            roles: rec.roles
+          });
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score);
+      return matches;
+    }
+
+    function updateSubRoleSuggestions() {
+      const { line1 } = getSubTextLines();
+      if (!line1) {
+        subSuggestBox.classList.remove("visible");
+        subSuggestChips.innerHTML = "";
+        return;
+      }
+
+      const matches = getMatchingRolesForName(line1, 0.5);
+      if (!matches.length) {
+        subSuggestBox.classList.remove("visible");
+        subSuggestChips.innerHTML = "";
+        return;
+      }
+
+      const uniqueRoles = [];
+      const sourceNames = [];
+      for (const m of matches) {
+        if (!sourceNames.includes(m.matchedName)) {
+          sourceNames.push(`${m.matchedName} (${Math.round(m.score * 100)}%)`);
+        }
+        for (const r of m.roles) {
+          if (!uniqueRoles.includes(r)) uniqueRoles.push(r);
+        }
+      }
+
+      subSuggestLabel.textContent = `মিল পাওয়া গেছে: ${sourceNames.join(", ")} — পদবী সাজেশন:`;
+      subSuggestChips.innerHTML = "";
+
+      for (const role of uniqueRoles) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "sub-suggest-chip";
+        chip.textContent = role;
+        chip.title = `ক্লিক করলে ২য় লাইনে "${role}" বসবে`;
+        chip.addEventListener("click", () => {
+          applyRoleToSecondLine(role);
+        });
+        subSuggestChips.appendChild(chip);
+      }
+
+      subSuggestBox.classList.add("visible");
+    }
+
+    async function saveCurrentSubRoleToFolder() {
+      const { line1, line2 } = getSubTextLines();
+      if (!line1) {
+        alert("সাব-টেক্সটের প্রথম লাইনে নাম লিখুন।");
+        subTextInput.focus();
+        return;
+      }
+      if (!line2) {
+        alert("সাব-টেক্সটের দ্বিতীয় লাইনে পদবী লিখুন।");
+        subTextInput.focus();
+        return;
+      }
+
+      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) {
+        await ensureSubRoleDirectoryPermission(true);
+      }
+
+      if (!subRoleDirectoryHandle && typeof window.showDirectoryPicker === "function") {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          applyConnectedSubRoleDirUI(dirHandle);
+          await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
+          await readSubRolesFileFromDir(dirHandle);
+        } catch (err) {
+          if (err && err.name !== "AbortError") {
+            console.error(err);
+          }
+        }
+      }
+
+      const key = normalizeFolderToken(line1);
+      const existing = subRoleRecords.get(key);
+      if (existing) {
+        existing.name = line1;
+        if (!existing.roles.includes(line2)) {
+          existing.roles.push(line2);
+        }
+      } else {
+        subRoleRecords.set(key, { name: line1, roles: [line2] });
+      }
+
+      saveSubRolesFallbackCache();
+
+      if (subRoleDirectoryHandle) {
+        const ok = await writeSubRolesFileToDir(subRoleDirectoryHandle);
+        if (ok) {
+          subFolderStatusLabel.textContent = `সেভ হয়েছে: ${subRoleDirectoryHandle.name}/${SUB_ROLES_TXT_FILENAME}`;
+          subFolderStatusLabel.classList.add("active");
+        }
+      } else {
+        subFolderStatusLabel.textContent = `ব্রাউজারে সেভ হয়েছে: ${line1} → ${line2}`;
+      }
+
+      updateSubRoleSuggestions();
+    }
+
+    saveSubRoleBtn.addEventListener("click", saveCurrentSubRoleToFolder);
 
     function getFirstSubTextLineName() {
       const firstLine = (subTextInput.value || "")
@@ -1308,7 +1748,7 @@
             dismissedFolderNames.clear();
             newlySavedFolderNames.clear();
             applyConnectedDirectoryUI(dirHandle);
-            await saveRootDirectoryHandleToDb(dirHandle);
+            await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
           } catch (err) {
             return;
           }
@@ -1550,7 +1990,7 @@
           dismissedFolderNames.clear();
           newlySavedFolderNames.clear();
           applyConnectedDirectoryUI(dirHandle);
-          await saveRootDirectoryHandleToDb(dirHandle);
+          await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
           await checkAndOpenMatchingSubfolder({ fromClick: true });
         } catch (err) {
           if (err && err.name !== "AbortError") {
@@ -1890,7 +2330,6 @@
       });
     }
 
-    // মেইন টেক্সট বক্সে নতুন লেখা পেস্ট করলে আগের কোটের বাকি সবকিছু রিসেট করে
     function resetEverythingForNewPastedMainText() {
       highlightRanges = [];
       clearAllSelections();
@@ -1899,6 +2338,7 @@
 
       subTextInput.value = "";
       bottomTextInput.value = "";
+      updateSubRoleSuggestions();
 
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       hasImage = false;
@@ -3323,11 +3763,13 @@
     window.addEventListener("focus", () => {
       if (subjectFileHandle) syncSubjectFromHandle(false);
       if (bacfontFileHandle) syncBacfontFromHandle(false);
+      if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
     });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         if (subjectFileHandle) syncSubjectFromHandle(false);
         if (bacfontFileHandle) syncBacfontFromHandle(false);
+        if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
       }
     });
 
@@ -3565,6 +4007,7 @@
     });
 
     subTextInput.addEventListener("click", () => {
+      updateSubRoleSuggestions();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(async () => {
         await checkAndOpenMatchingSubfolder({ fromClick: true });
@@ -3581,6 +4024,7 @@
         lastSubTextSnapshot = subTextInput.value;
       }
 
+      updateSubRoleSuggestions();
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(async () => {
