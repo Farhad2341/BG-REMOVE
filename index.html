@@ -993,7 +993,9 @@
         if (perm === "granted") {
           applyConnectedDirectoryUI(storedHandle);
           refreshSubjectSavePrompt();
-          await checkAndOpenMatchingSubfolder();
+          if (!latestUnsavedSubjectSource) {
+            await checkAndOpenMatchingSubfolder();
+          }
         } else {
           applyPendingDirectoryUI(storedHandle);
         }
@@ -1005,7 +1007,7 @@
     async function handleFirstUserActivationForSavedFolder() {
       if (!savedPendingDirHandle || rootDirectoryHandle) return;
       const restored = await ensureSavedDirectoryPermission(true);
-      if (restored) {
+      if (restored && !latestUnsavedSubjectSource) {
         await checkAndOpenMatchingSubfolder();
       }
     }
@@ -1016,7 +1018,7 @@
     folderStatusLabel.addEventListener("click", async () => {
       if (savedPendingDirHandle && !rootDirectoryHandle) {
         const restored = await ensureSavedDirectoryPermission(true);
-        if (restored) await checkAndOpenMatchingSubfolder();
+        if (restored && !latestUnsavedSubjectSource) await checkAndOpenMatchingSubfolder();
       } else {
         chooseFolderBtn.click();
       }
@@ -1205,6 +1207,7 @@
     }
 
     async function checkAndOpenMatchingSubfolder() {
+      if (latestUnsavedSubjectSource) return;
       const queryName = getFirstSubTextLineName();
       if (!queryName) return;
       if (dismissedFolderNames.has(queryName.toLowerCase())) return;
@@ -1274,7 +1277,9 @@
           applyConnectedDirectoryUI(dirHandle);
           await saveRootDirectoryHandleToDb(dirHandle);
           refreshSubjectSavePrompt();
-          await checkAndOpenMatchingSubfolder();
+          if (!latestUnsavedSubjectSource) {
+            await checkAndOpenMatchingSubfolder();
+          }
         } catch (err) {
           if (err && err.name !== "AbortError") {
             console.error(err);
@@ -1299,7 +1304,9 @@
       folderStatusLabel.textContent = `ফোল্ডার: ${firstRel} (${files.length} ফাইল)`;
       folderStatusLabel.classList.remove("pending");
       folderStatusLabel.classList.add("active");
-      await checkAndOpenMatchingSubfolder();
+      if (!latestUnsavedSubjectSource) {
+        await checkAndOpenMatchingSubfolder();
+      }
     });
 
     function saveSubBgColorSettings() {
@@ -3223,7 +3230,9 @@
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(() => {
         refreshSubjectSavePrompt();
-        checkAndOpenMatchingSubfolder();
+        if (!latestUnsavedSubjectSource) {
+          checkAndOpenMatchingSubfolder();
+        }
       }, 220);
     };
 
