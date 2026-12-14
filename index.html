@@ -470,7 +470,7 @@
       border-radius: 8px;
       padding: 10px 14px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-      max-width: 92vw;
+      max-width: 94vw;
     }
     .save-prompt-bar.visible {
       display: flex;
@@ -486,6 +486,15 @@
       font-size: 11px;
       background: #2e7d32;
       border: 1px solid #43a047;
+      color: #fff;
+      border-radius: 6px;
+    }
+    .btn-save-alt {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      font-size: 11px;
+      background: #1565c0;
+      border: 1px solid #1e88e5;
       color: #fff;
       border-radius: 6px;
     }
@@ -703,7 +712,8 @@
   <!-- নতুন Subject Image ওই নামে সেভ করার প্রম্পট -->
   <div class="save-prompt-bar" id="savePromptBar">
     <span class="save-prompt-text" id="savePromptText"></span>
-    <button type="button" class="btn-save-yes" id="confirmSaveToFolderBtn">Save</button>
+    <button type="button" class="btn-save-yes" id="confirmSaveToFolderBtn">সেম ফোল্ডারে সেভ</button>
+    <button type="button" class="btn-save-alt" id="confirmSaveSeparateFolderBtn" style="display: none;">আলাদা ফোল্ডারে সেভ</button>
     <button type="button" class="btn-save-no" id="cancelSaveToFolderBtn">না</button>
   </div>
 
@@ -836,6 +846,7 @@
     const savePromptBar = document.getElementById("savePromptBar");
     const savePromptText = document.getElementById("savePromptText");
     const confirmSaveToFolderBtn = document.getElementById("confirmSaveToFolderBtn");
+    const confirmSaveSeparateFolderBtn = document.getElementById("confirmSaveSeparateFolderBtn");
     const cancelSaveToFolderBtn = document.getElementById("cancelSaveToFolderBtn");
 
     const bgInput = document.getElementById("bgInput");
@@ -890,9 +901,154 @@
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
     let dismissedFolderNames = new Set();
+
+    // সেভ প্রম্পট ও ইমেজ/সাবটেক্সট পরিবর্তনের স্টেট
     let pendingSubjectSavePayload = null;
     let latestUnsavedSubjectSource = null;
+    let subjectChangedSinceLastSubChange = false;
+    let subTextChangedSinceSubjectChange = false;
+    let lastUsedSubjectSignature = "";
+    let lastUsedSubTextAtSave = "";
     let subFolderCheckTimer = null;
+
+    // সর্বজনীন আনডু হিস্ট্রি (Ctrl+Z)
+    const undoStack = [];
+    const MAX_UNDO_STEPS = 80;
+    let isRestoringUndo = false;
+    let lastTextSnapshot = "";
+    let lastSubTextSnapshot = "";
+    let lastBottomTextSnapshot = "";
+
+    function captureSnapshot() {
+      return {
+        mainText: textInput.value,
+        subText: subTextInput.value,
+        bottomText: bottomTextInput.value,
+        subSize1: subSizeSlider.value,
+        subSize2: subLine2Slider.value,
+        quoteSize: quoteSlider.value,
+        doubleLayer: doubleLayerChk.checked,
+        showMargins: showMarginsChk.checked,
+        lockMargins: lockMarginsChk.checked,
+        bacfontColorEnabled: bacfontColorEnableChk.checked,
+        bacfontColor: bacfontMultiplyColorInput.value,
+        margins: { ...marginsState },
+        quoteOffsets: { ...quoteOffsetsState },
+        highlights: highlightRanges.map((h) => ({ ...h })),
+        nextHighlightId,
+        hasImage,
+        subjectPos: { ...subjectPos },
+        subjectScale,
+        subjectCanvasData: hasImage ? subjectCanvas.toDataURL("image/png") : null,
+        hasBacfontImage,
+        bacfontPos: { ...bacfontPos },
+        bacfontScale,
+        bacfontRightMaskInset,
+        bacfontCanvasData: hasBacfontImage ? bacfontCanvas.toDataURL("image/png") : null,
+        subjectChangedSinceLastSubChange,
+        subTextChangedSinceSubjectChange,
+        hasUnsavedSubject: Boolean(latestUnsavedSubjectSource)
+      };
+    }
+
+    function pushUndoStep(customSnap = null) {
+      if (isRestoringUndo) return;
+      const snap = customSnap || captureSnapshot();
+      const serialized = JSON.stringify(snap);
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1].serialized === serialized) {
+        return;
+      }
+      undoStack.push({ snap, serialized });
+      if (undoStack.length > MAX_UNDO_STEPS) {
+        undoStack.shift();
+      }
+    }
+
+    function syncTextSnapshots() {
+      lastTextSnapshot = textInput.value;
+      lastSubTextSnapshot = subTextInput.value;
+      lastBottomTextSnapshot = bottomTextInput.value;
+    }
+
+    function restoreDataUrlToCanvas(dataUrl, targetCanvas, targetCtx, callback) {
+      if (!dataUrl) {
+        targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        if (callback) callback();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        targetCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+        if (callback) callback();
+      };
+      img.src = dataUrl;
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      const entry = undoStack.pop();
+      const s = entry.snap;
+      isRestoringUndo = true;
+
+      textInput.value = s.mainText;
+      subTextInput.value = s.subText;
+      bottomTextInput.value = s.bottomText;
+      subSizeSlider.value = s.subSize1;
+      subLine2Slider.value = s.subSize2;
+      quoteSlider.value = s.quoteSize;
+      doubleLayerChk.checked = s.doubleLayer;
+      showMarginsChk.checked = s.showMargins;
+      lockMarginsChk.checked = s.lockMargins;
+      bacfontColorEnableChk.checked = s.bacfontColorEnabled;
+      bacfontMultiplyColorInput.value = s.bacfontColor;
+
+      marginsState = { ...s.margins };
+      saveMarginsAsDefault();
+      quoteOffsetsState = { ...s.quoteOffsets };
+      saveQuoteOffsets();
+      saveSubBgColorSettings();
+
+      highlightRanges = s.highlights.map((h) => ({ ...h }));
+      nextHighlightId = s.nextHighlightId;
+
+      hasImage = s.hasImage;
+      subjectPos = { ...s.subjectPos };
+      subjectScale = s.subjectScale;
+
+      hasBacfontImage = s.hasBacfontImage;
+      bacfontPos = { ...s.bacfontPos };
+      bacfontScale = s.bacfontScale;
+      bacfontRightMaskInset = s.bacfontRightMaskInset;
+      cachedBacfontRawBounds = null;
+
+      subjectChangedSinceLastSubChange = s.subjectChangedSinceLastSubChange;
+      subTextChangedSinceSubjectChange = s.subTextChangedSinceSubjectChange;
+      if (!s.hasUnsavedSubject) {
+        latestUnsavedSubjectSource = null;
+        hideSavePrompt();
+      }
+
+      clearActiveCanvasSelection();
+      hideHighlightPopover();
+      invalidateMainLayoutCache();
+      syncLabels();
+      syncTextSnapshots();
+
+      let pendingLoads = 2;
+      const doneOne = () => {
+        pendingLoads--;
+        if (pendingLoads <= 0) {
+          if (hasBacfontImage) cachedBacfontRawBounds = scanBacfontRawPixelBounds();
+          isRestoringUndo = false;
+          refreshSubjectSavePrompt();
+          render();
+        }
+      };
+
+      restoreDataUrlToCanvas(s.subjectCanvasData, subjectCanvas, subjectCtx, doneOne);
+      restoreDataUrlToCanvas(s.bacfontCanvasData, bacfontCanvas, bacfontCtx, doneOne);
+    }
 
     function openDirHandleDatabase() {
       return new Promise((resolve, reject) => {
@@ -1032,49 +1188,143 @@
       return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
     }
 
+    // ৫০% ফোল্ডার নাম সিমিলারিটি ক্যালকুলেশন
+    function normalizeFolderToken(name) {
+      return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim();
+    }
+
+    function computeNameSimilarity(a, b) {
+      const s1 = normalizeFolderToken(a);
+      const s2 = normalizeFolderToken(b);
+      if (!s1 || !s2) return 0;
+      if (s1 === s2) return 1;
+      if (s1.includes(s2) || s2.includes(s1)) {
+        return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
+      }
+
+      const m = s1.length;
+      const n = s2.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (s1[i - 1] === s2[j - 1]) {
+            dp[i][j] = dp[i - 1][j - 1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+          }
+        }
+      }
+      const lcs = dp[m][n];
+      return (2 * lcs) / (m + n);
+    }
+
+    async function findBestMatchingSubfolder(targetName) {
+      if (!targetName) return null;
+      let best = { folderName: targetName, score: 0, isExisting: false };
+
+      if (rootDirectoryHandle) {
+        try {
+          for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
+            if (handle.kind === "directory") {
+              const score = computeNameSimilarity(targetName, entryName);
+              if (score > best.score) {
+                best = { folderName: entryName, score, isExisting: true };
+              }
+            }
+          }
+        } catch (e) {}
+      } else if (fallbackFolderFiles.length > 0) {
+        const seenDirs = new Set();
+        for (const f of fallbackFolderFiles) {
+          const rel = (f.webkitRelativePath || "").replace(/\\/g, "/");
+          const parts = rel.split("/").filter(Boolean);
+          if (parts.length >= 3) {
+            const dirName = parts[1].trim();
+            if (dirName && !seenDirs.has(dirName.toLowerCase())) {
+              seenDirs.add(dirName.toLowerCase());
+              const score = computeNameSimilarity(targetName, dirName);
+              if (score > best.score) {
+                best = { folderName: dirName, score, isExisting: true };
+              }
+            }
+          }
+        }
+      }
+
+      return best.score >= 0.5 && best.isExisting ? best : null;
+    }
+
     function hideSavePrompt() {
       pendingSubjectSavePayload = null;
+      confirmSaveSeparateFolderBtn.style.display = "none";
       savePromptBar.classList.remove("visible");
     }
 
-    function refreshSubjectSavePrompt() {
+    async function refreshSubjectSavePrompt() {
       const targetName = getFirstSubTextLineName();
+      const currentSubFull = (subTextInput.value || "").trim();
+
+      // ইমেজ চেঞ্জ না করলে বা ইমেজ চেঞ্জ করার পর সাবটেক্সট চেঞ্জ না করলে সেভ অপশন আসবে না
       if (!targetName || (!rootDirectoryHandle && !savedPendingDirHandle) || !hasImage || !latestUnsavedSubjectSource) {
         hideSavePrompt();
         return;
       }
-
-      pendingSubjectSavePayload = {
-        folderName: targetName,
-        file: latestUnsavedSubjectSource.file || null,
-        dataUrl: latestUnsavedSubjectSource.dataUrl || null,
-        canvasEl: latestUnsavedSubjectSource.canvasEl || subjectCanvas
-      };
-      savePromptText.textContent = `"${targetName}" ফোল্ডারে এই ছবিটি সেভ করতে চান?`;
-      savePromptBar.classList.add("visible");
-    }
-
-    cancelSaveToFolderBtn.addEventListener("click", () => {
-      latestUnsavedSubjectSource = null;
-      hideSavePrompt();
-    });
-
-    confirmSaveToFolderBtn.addEventListener("click", async () => {
-      if (!pendingSubjectSavePayload) {
+      if (!subjectChangedSinceLastSubChange || !subTextChangedSinceSubjectChange) {
         hideSavePrompt();
         return;
       }
+
+      const currentSig = `${latestUnsavedSubjectSource.signature}|||${currentSubFull}`;
+      if (currentSig === `${lastUsedSubjectSignature}|||${lastUsedSubTextAtSave}`) {
+        hideSavePrompt();
+        return;
+      }
+
+      const matchedFolder = await findBestMatchingSubfolder(targetName);
+
+      pendingSubjectSavePayload = {
+        newFolderName: targetName,
+        matchedFolderName: matchedFolder ? matchedFolder.folderName : targetName,
+        hasSimilarMatch: Boolean(matchedFolder),
+        file: latestUnsavedSubjectSource.file || null,
+        dataUrl: latestUnsavedSubjectSource.dataUrl || null,
+        canvasEl: latestUnsavedSubjectSource.canvasEl || subjectCanvas,
+        signature: latestUnsavedSubjectSource.signature,
+        subTextAtSave: currentSubFull
+      };
+
+      if (matchedFolder && matchedFolder.folderName.toLowerCase() !== targetName.toLowerCase()) {
+        const pct = Math.round(matchedFolder.score * 100);
+        savePromptText.textContent = `"${matchedFolder.folderName}" ফোল্ডারের সাথে ${pct}% মিল আছে—এইটা কি সেম ফোল্ডারে সেভ করব?`;
+        confirmSaveToFolderBtn.textContent = `সেম ফোল্ডার (${matchedFolder.folderName})`;
+        confirmSaveSeparateFolderBtn.textContent = `আলাদা ফোল্ডার (${targetName})`;
+        confirmSaveSeparateFolderBtn.style.display = "inline-block";
+      } else {
+        savePromptText.textContent = `"${targetName}" ফোল্ডারে এই ছবিটি সেভ করতে চান?`;
+        confirmSaveToFolderBtn.textContent = "সেভ করুন";
+        confirmSaveSeparateFolderBtn.style.display = "none";
+      }
+
+      savePromptBar.classList.add("visible");
+    }
+
+    async function executeSaveToSpecificFolder(payload, chosenFolderName) {
       const dirHandle = await ensureSavedDirectoryPermission(true);
       if (!dirHandle) {
         hideSavePrompt();
         return;
       }
-      const payload = pendingSubjectSavePayload;
+
+      lastUsedSubjectSignature = payload.signature;
+      lastUsedSubTextAtSave = payload.subTextAtSave;
       latestUnsavedSubjectSource = null;
+      subjectChangedSinceLastSubChange = false;
+      subTextChangedSinceSubjectChange = false;
       hideSavePrompt();
 
       try {
-        const subDirHandle = await dirHandle.getDirectoryHandle(payload.folderName, { create: true });
+        const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
+        const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
 
         let blobToWrite = null;
         let ext = ".png";
@@ -1102,18 +1352,41 @@
 
         if (!blobToWrite) return;
 
-        const baseName = `${payload.folderName}_${Date.now()}`;
+        const baseName = `${safeFolderName}_${Date.now()}`;
         const fileHandle = await subDirHandle.getFileHandle(`${baseName}${ext}`, { create: true });
         const writable = await fileHandle.createWritable();
         await writable.write(blobToWrite);
         await writable.close();
 
-        folderStatusLabel.textContent = `সেভ হয়েছে: ${payload.folderName}/${baseName}${ext}`;
+        folderStatusLabel.textContent = `সেভ হয়েছে: ${safeFolderName}/${baseName}${ext}`;
         folderStatusLabel.classList.add("active");
       } catch (err) {
         console.error("সাব-ফোল্ডারে সেভ করা যায়নি:", err);
         alert("ফোল্ডারে ছবি সেভ করতে সমস্যা হয়েছে। ফোল্ডার পারমিশন চেক করুন।");
       }
+    }
+
+    cancelSaveToFolderBtn.addEventListener("click", () => {
+      latestUnsavedSubjectSource = null;
+      subjectChangedSinceLastSubChange = false;
+      subTextChangedSinceSubjectChange = false;
+      hideSavePrompt();
+    });
+
+    confirmSaveToFolderBtn.addEventListener("click", async () => {
+      if (!pendingSubjectSavePayload) {
+        hideSavePrompt();
+        return;
+      }
+      await executeSaveToSpecificFolder(pendingSubjectSavePayload, pendingSubjectSavePayload.matchedFolderName);
+    });
+
+    confirmSaveSeparateFolderBtn.addEventListener("click", async () => {
+      if (!pendingSubjectSavePayload) {
+        hideSavePrompt();
+        return;
+      }
+      await executeSaveToSpecificFolder(pendingSubjectSavePayload, pendingSubjectSavePayload.newFolderName);
     });
 
     function clearModalThumbUrls() {
@@ -1184,8 +1457,6 @@
         card.addEventListener("click", async () => {
           const chosenFile = entry.file;
           closeFolderModal(false);
-          latestUnsavedSubjectSource = null;
-          hideSavePrompt();
           subjectFileHandle = entry.handle || null;
           if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
 
@@ -1193,7 +1464,7 @@
           if (chosenFile) {
             loadUrl = URL.createObjectURL(chosenFile);
           }
-          await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { skipSavePrompt: true });
+          await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { sourceFile: chosenFile });
         });
 
         folderModalBody.appendChild(card);
@@ -1207,7 +1478,6 @@
     }
 
     async function checkAndOpenMatchingSubfolder() {
-      if (latestUnsavedSubjectSource) return;
       const queryName = getFirstSubTextLineName();
       if (!queryName) return;
       if (dismissedFolderNames.has(queryName.toLowerCase())) return;
@@ -1276,7 +1546,7 @@
           dismissedFolderNames.clear();
           applyConnectedDirectoryUI(dirHandle);
           await saveRootDirectoryHandleToDb(dirHandle);
-          refreshSubjectSavePrompt();
+          await refreshSubjectSavePrompt();
           if (!latestUnsavedSubjectSource) {
             await checkAndOpenMatchingSubfolder();
           }
@@ -1345,11 +1615,13 @@
     });
 
     bacfontMultiplyColorInput.addEventListener("change", () => {
+      pushUndoStep();
       saveSubBgColorSettings();
       render();
     });
 
     bacfontColorEnableChk.addEventListener("change", () => {
+      pushUndoStep();
       saveSubBgColorSettings();
       render();
     });
@@ -1598,12 +1870,13 @@
         .replace(/\r\n|\r/g, "\n");
     }
 
-    function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
+    function attachCleanPasteHandler(el, sanitizer, onCleanChange, options = {}) {
       el.addEventListener("paste", (e) => {
         const clipboardData = e.clipboardData || window.clipboardData;
         if (!clipboardData) return;
         const pasted = clipboardData.getData("text");
         if (typeof pasted !== "string") return;
+        pushUndoStep();
         const cleaned = sanitizer(pasted);
 
         e.preventDefault();
@@ -1612,7 +1885,7 @@
         el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
         const cursorPos = start + cleaned.length;
         el.setSelectionRange(cursorPos, cursorPos);
-        if (typeof onCleanChange === "function") onCleanChange();
+        if (typeof onCleanChange === "function") onCleanChange({ isPaste: true });
       });
     }
 
@@ -1784,6 +2057,7 @@
     });
 
     lockMarginsChk.addEventListener("change", () => {
+      pushUndoStep();
       if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") {
         draggingGuide = null;
       }
@@ -2087,6 +2361,8 @@
       const e = Math.max(0, Math.max(start, end));
       if (s >= e) return;
 
+      pushUndoStep();
+
       const overlapping = highlightRanges.filter((r) => !(e < r.start || s > r.end));
       const others = highlightRanges.filter((r) => e < r.start || s > r.end);
 
@@ -2106,6 +2382,7 @@
     }
 
     clearAllHighlightsBtn.addEventListener("click", () => {
+      if (highlightRanges.length > 0) pushUndoStep();
       highlightRanges = [];
       clearActiveCanvasSelection();
       hideHighlightPopover();
@@ -2120,6 +2397,7 @@
 
     removeHighlightBtn.addEventListener("click", () => {
       if (targetHighlightIdToRemove !== null) {
+        pushUndoStep();
         highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
         invalidateMainLayoutCache();
         render();
@@ -2830,7 +3108,8 @@
     }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, options = {}) {
-      const { sourceFile = null, skipSavePrompt = false } = options;
+      const { sourceFile = null } = options;
+      pushUndoStep();
       clearAllSelections();
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
@@ -2838,7 +3117,7 @@
       const img = new Image();
       img.crossOrigin = "anonymous";
 
-      img.onload = () => {
+      img.onload = async () => {
         const fitted = getFittedRect(img.width, img.height);
         const { dx, dy, drawW, drawH } = fitted;
 
@@ -2847,20 +3126,24 @@
 
         hasImage = true;
         placeSubjectBottomLeftInitial();
+
+        const sig = sourceFile
+          ? `${sourceFile.name}::${sourceFile.size}::${sourceFile.lastModified}`
+          : `${img.width}x${img.height}::${imgUrl.slice(0, 64)}`;
+
+        latestUnsavedSubjectSource = {
+          file: sourceFile || null,
+          dataUrl: !sourceFile && !revokeAfter ? imgUrl : null,
+          canvasEl: subjectCanvas,
+          signature: sig
+        };
+
+        // নতুন ইমেজ লোড/চেঞ্জ হয়েছে; সাবটেক্সট পরিবর্তন না হওয়া পর্যন্ত সেভ অপশন আসবে না
+        subjectChangedSinceLastSubChange = true;
+        subTextChangedSinceSubjectChange = false;
+        hideSavePrompt();
+
         render();
-
-        if (!skipSavePrompt) {
-          latestUnsavedSubjectSource = {
-            file: sourceFile || null,
-            dataUrl: !sourceFile && !revokeAfter ? imgUrl : null,
-            canvasEl: subjectCanvas
-          };
-          refreshSubjectSavePrompt();
-        } else {
-          latestUnsavedSubjectSource = null;
-          hideSavePrompt();
-        }
-
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
 
@@ -2872,6 +3155,7 @@
     }
 
     async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false) {
+      pushUndoStep();
       clearAllSelections();
       bacfontScale = 1;
       bacfontPos = { x: 0, y: 0 };
@@ -2902,6 +3186,7 @@
     }
 
     async function loadFilterImageFromUrl(imgUrl, revokeAfter = false) {
+      pushUndoStep();
       const img = new Image();
       img.crossOrigin = "anonymous";
 
@@ -3208,30 +3493,72 @@
       await loadSubjectImageFromUrl(imgUrl, true, { sourceFile: file });
     });
 
-    showMarginsChk.addEventListener("change", render);
-    doubleLayerChk.addEventListener("change", render);
+    showMarginsChk.addEventListener("change", () => {
+      pushUndoStep();
+      render();
+    });
+    doubleLayerChk.addEventListener("change", () => {
+      pushUndoStep();
+      render();
+    });
 
-    const handleMainTextChange = () => {
-      const len = textInput.value.length;
-      highlightRanges = highlightRanges
-        .map((r) => ({ ...r, start: Math.max(0, Math.min(len, r.start)), end: Math.max(0, Math.min(len, r.end)) }))
-        .filter((r) => r.end > r.start);
+    textInput.addEventListener("focus", () => {
+      lastTextSnapshot = textInput.value;
+    });
+
+    const handleMainTextChange = (evtInfo = {}) => {
+      if (!isRestoringUndo) {
+        if (lastTextSnapshot !== textInput.value) {
+          undoStack.push({
+            snap: { ...captureSnapshot(), mainText: lastTextSnapshot },
+            serialized: ""
+          });
+          if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+          lastTextSnapshot = textInput.value;
+        }
+      }
+      // নতুন লেখা পেস্ট বা ইনপুট করলে হাইলাইট রিসেট হয়ে যাবে অটোমেটিক
+      if (evtInfo && evtInfo.isPaste) {
+        highlightRanges = [];
+      } else {
+        const len = textInput.value.length;
+        highlightRanges = highlightRanges
+          .map((r) => ({ ...r, start: Math.max(0, Math.min(len, r.start)), end: Math.max(0, Math.min(len, r.end)) }))
+          .filter((r) => r.end > r.start);
+      }
       clearActiveCanvasSelection();
       hideHighlightPopover();
       invalidateMainLayoutCache();
       render();
     };
 
-    textInput.addEventListener("input", handleMainTextChange);
-    attachCleanPasteHandler(textInput, sanitizeMainTextPaste, handleMainTextChange);
+    textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
+    attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => handleMainTextChange(info));
+
+    subTextInput.addEventListener("focus", () => {
+      lastSubTextSnapshot = subTextInput.value;
+    });
 
     const handleSubTextChange = () => {
+      const changed = subTextInput.value !== lastSubTextSnapshot;
+      if (!isRestoringUndo && changed) {
+        undoStack.push({
+          snap: { ...captureSnapshot(), subText: lastSubTextSnapshot },
+          serialized: ""
+        });
+        if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+        lastSubTextSnapshot = subTextInput.value;
+        if (subjectChangedSinceLastSubChange) {
+          subTextChangedSinceSubjectChange = true;
+        }
+      }
+
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
-      subFolderCheckTimer = setTimeout(() => {
-        refreshSubjectSavePrompt();
-        if (!latestUnsavedSubjectSource) {
-          checkAndOpenMatchingSubfolder();
+      subFolderCheckTimer = setTimeout(async () => {
+        await refreshSubjectSavePrompt();
+        if (!latestUnsavedSubjectSource || !subjectChangedSinceLastSubChange) {
+          await checkAndOpenMatchingSubfolder();
         }
       }, 220);
     };
@@ -3239,8 +3566,37 @@
     subTextInput.addEventListener("input", handleSubTextChange);
     attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, handleSubTextChange);
 
-    bottomTextInput.addEventListener("input", render);
-    attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, () => render());
+    bottomTextInput.addEventListener("focus", () => {
+      lastBottomTextSnapshot = bottomTextInput.value;
+    });
+
+    const handleBottomTextChange = () => {
+      if (!isRestoringUndo && bottomTextInput.value !== lastBottomTextSnapshot) {
+        undoStack.push({
+          snap: { ...captureSnapshot(), bottomText: lastBottomTextSnapshot },
+          serialized: ""
+        });
+        if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+        lastBottomTextSnapshot = bottomTextInput.value;
+      }
+      render();
+    };
+
+    bottomTextInput.addEventListener("input", handleBottomTextChange);
+    attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, handleBottomTextChange);
+
+    let sliderUndoCaptured = false;
+    [subSizeSlider, subLine2Slider, quoteSlider].forEach((sl) => {
+      sl.addEventListener("pointerdown", () => {
+        if (!sliderUndoCaptured) {
+          pushUndoStep();
+          sliderUndoCaptured = true;
+        }
+      });
+      sl.addEventListener("change", () => {
+        sliderUndoCaptured = false;
+      });
+    });
 
     subSizeSlider.addEventListener("input", () => { syncLabels(); render(); });
     subLine2Slider.addEventListener("input", () => { syncLabels(); render(); });
@@ -3376,6 +3732,7 @@
       const pos = getCanvasCoords(e);
 
       if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
+        pushUndoStep();
         clearActiveCanvasSelection();
         hideHighlightPopover();
         resizingSubjectTop = true;
@@ -3391,6 +3748,7 @@
       }
 
       if (bacfontSelected && hitTestBacfontRightMaskHandle(pos) && currentBacfontRect) {
+        pushUndoStep();
         clearActiveCanvasSelection();
         hideHighlightPopover();
         maskingBacfontRight = true;
@@ -3400,6 +3758,7 @@
       }
 
       if (bacfontSelected && hitTestBacfontTopHandle(pos) && currentBacfontRect) {
+        pushUndoStep();
         clearActiveCanvasSelection();
         hideHighlightPopover();
         resizingBacfontTop = true;
@@ -3419,6 +3778,7 @@
       }
 
       if (hitTestQuote(pos)) {
+        pushUndoStep();
         clearAllSelections();
         draggingQuote = true;
         quoteDragOffset = { x: pos.x - quoteOffsetsState.x, y: pos.y - quoteOffsetsState.y };
@@ -3429,6 +3789,7 @@
 
       const hovered = hitTestGuide(pos);
       if (hovered) {
+        pushUndoStep();
         clearAllSelections();
         draggingGuide = hovered;
         render();
@@ -3436,6 +3797,7 @@
       }
 
       if (hitTestSubject(pos)) {
+        pushUndoStep();
         subjectSelected = true;
         bacfontSelected = false;
         clearActiveCanvasSelection();
@@ -3448,6 +3810,7 @@
       }
 
       if (hitTestBacfont(pos)) {
+        pushUndoStep();
         bacfontSelected = true;
         subjectSelected = false;
         bacfontTopResizeAnchor = {
@@ -3566,7 +3929,88 @@
       }
     });
 
+    function deleteSelectedOnCanvas() {
+      let didDelete = false;
+
+      if (activeCanvasSelection && activeCanvasSelection.end > activeCanvasSelection.start) {
+        pushUndoStep();
+        const { start, end } = activeCanvasSelection;
+        const curVal = textInput.value;
+        textInput.value = curVal.slice(0, start) + curVal.slice(end);
+        const removedLen = end - start;
+        highlightRanges = highlightRanges
+          .map((r) => {
+            if (r.end <= start) return r;
+            if (r.start >= end) return { ...r, start: r.start - removedLen, end: r.end - removedLen };
+            const newStart = Math.min(r.start, start);
+            const newEnd = Math.max(start, r.end - removedLen);
+            return { ...r, start: newStart, end: newEnd };
+          })
+          .filter((r) => r.end > r.start);
+        lastTextSnapshot = textInput.value;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        invalidateMainLayoutCache();
+        didDelete = true;
+      } else if (targetHighlightIdToRemove !== null) {
+        pushUndoStep();
+        highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
+        hideHighlightPopover();
+        invalidateMainLayoutCache();
+        didDelete = true;
+      } else if (subjectSelected && hasImage) {
+        pushUndoStep();
+        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        hasImage = false;
+        subjectSelected = false;
+        currentSubjectRect = null;
+        latestUnsavedSubjectSource = null;
+        subjectChangedSinceLastSubChange = false;
+        subTextChangedSinceSubjectChange = false;
+        hideSavePrompt();
+        didDelete = true;
+      } else if (bacfontSelected && hasBacfontImage) {
+        pushUndoStep();
+        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        hasBacfontImage = false;
+        bacfontSelected = false;
+        currentBacfontRect = null;
+        cachedBacfontRawBounds = null;
+        bacfontRightMaskInset = 0;
+        didDelete = true;
+      }
+
+      if (didDelete) {
+        render();
+      }
+    }
+
     window.addEventListener("keydown", (e) => {
+      // Ctrl+Z / Cmd+Z সর্বজনীন আনডু
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "z" || e.key === "Z")) {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          performUndo();
+          return;
+        }
+      }
+
+      // ক্যানভাসে সিলেক্ট করা ইমেজ বা টেক্সট ব্যাকস্পেস চাপলেই কেটে যাবে
+      if (e.key === "Backspace" && !isTypingTarget(e.target)) {
+        if (
+          (activeCanvasSelection && activeCanvasSelection.end > activeCanvasSelection.start) ||
+          targetHighlightIdToRemove !== null ||
+          (subjectSelected && hasImage) ||
+          (bacfontSelected && hasBacfontImage)
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          deleteSelectedOnCanvas();
+          return;
+        }
+      }
+
       if (e.code === "Space" && !isTypingTarget(e.target)) {
         e.preventDefault();
         e.stopPropagation();
@@ -3612,6 +4056,7 @@
     loadSavedSubBgColorSettings();
     restoreSavedFolderOnStartup();
     syncLabels();
+    syncTextSnapshots();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
