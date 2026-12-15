@@ -974,10 +974,8 @@
     let rootDirectoryHandle = null;
     let savedPendingDirHandle = null;
 
-    // Sub Text রোল/পদবী ফোল্ডার হ্যান্ডেল ও সরাসরি টেক্সট ফাইলের ডেটা
     let subRoleDirectoryHandle = null;
     let savedPendingSubRoleDirHandle = null;
-    // Map: normalizedKey -> { name: displayName, roles: [role1, role2, ...] }
     let subRoleRecords = new Map();
 
     let fallbackFolderFiles = [];
@@ -987,8 +985,22 @@
     let newlySavedFolderNames = new Set();
 
     let currentSubjectSource = null;
+    let subjectInstanceCounter = 0;
+    let lastSavedSubjectSignature = "";
     let pendingManualSaveConfirm = null;
     let subFolderCheckTimer = null;
+
+    function resetSavedSubjectGuard() {
+      lastSavedSubjectSignature = "";
+    }
+
+    function buildSubjectSaveSignature(dirHandle, chosenFolderName) {
+      const { line1, line2 } = getSubTextLines();
+      const rootName = (dirHandle && dirHandle.name) ? dirHandle.name : "";
+      const safeFolder = (chosenFolderName || "").trim().toLowerCase();
+      const srcId = (currentSubjectSource && currentSubjectSource.id) ? currentSubjectSource.id : "none";
+      return `${rootName}::${safeFolder}::${line1}::${line2}::${srcId}`;
+    }
 
     const undoStack = [];
     const MAX_UNDO_STEPS = 80;
@@ -1200,11 +1212,6 @@
       chooseSubFolderBtn.classList.add("saved-pending");
     }
 
-    // Sub Text রোল/পদবী টেক্সট ফাইল পার্স ও সিরিয়ালাইজেশন
-    // ফরম্যাট:
-    // নাম: নাহিদ রানা
-    // পদবী: এমপি | অন্য পদবী
-    // ---
     function parseSubRolesText(rawText) {
       const map = new Map();
       if (!rawText || !rawText.trim()) return map;
@@ -1249,7 +1256,6 @@
       return blocks.join("\n---\n") + (blocks.length ? "\n" : "");
     }
 
-    // সরাসরি subtext_roles.txt ফাইলের সাথে সিঙ্ক করে; ফাইলে না থাকলে মেমোরিতেও রাখে না
     async function readSubRolesFileFromDir(dirHandle) {
       if (!dirHandle) return;
       try {
@@ -1258,7 +1264,6 @@
         const text = await file.text();
         subRoleRecords = parseSubRolesText(text);
       } catch (err) {
-        // ফাইল না থাকলে বা মুছে ফেললে পুরোনো পদবী দেখানো হবে না
         subRoleRecords.clear();
       }
     }
@@ -1411,6 +1416,7 @@
       const firstLine = rawLines[0] || "";
       subTextInput.value = `${firstLine}\n${roleText}`;
       lastSubTextSnapshot = subTextInput.value;
+      resetSavedSubjectGuard();
       render();
     }
 
@@ -1602,10 +1608,17 @@
       hideSavePrompt();
       if (!dirHandle || !hasImage) return;
 
-      try {
-        const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
-        if (!safeFolderName) return;
+      const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
+      if (!safeFolderName) return;
 
+      const sig = buildSubjectSaveSignature(dirHandle, safeFolderName);
+      if (sig && sig === lastSavedSubjectSignature) {
+        folderStatusLabel.textContent = `ইতিমধ্যে সেভ করা আছে: ${safeFolderName}`;
+        folderStatusLabel.classList.add("active");
+        return;
+      }
+
+      try {
         const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
 
         let blobToWrite = null;
@@ -1640,6 +1653,8 @@
         const writable = await fileHandle.createWritable();
         await writable.write(blobToWrite);
         await writable.close();
+
+        lastSavedSubjectSignature = sig;
 
         if (markAsNewlySaved) {
           newlySavedFolderNames.add(safeFolderName.toLowerCase());
@@ -1685,6 +1700,16 @@
       }
 
       const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName, 0.5);
+      const effectiveFolderName = (matchedFolder && matchedFolder.score >= 0.5)
+        ? matchedFolder.folderName
+        : targetName;
+
+      const currentSig = buildSubjectSaveSignature(dirHandle, effectiveFolderName);
+      if (currentSig && currentSig === lastSavedSubjectSignature) {
+        folderStatusLabel.textContent = `ইতিমধ্যে সেভ করা আছে: ${effectiveFolderName}`;
+        folderStatusLabel.classList.add("active");
+        return;
+      }
 
       if (matchedFolder && matchedFolder.exactMatch) {
         await executeSaveToSpecificFolder(dirHandle, matchedFolder.folderName, { markAsNewlySaved: true });
@@ -2272,6 +2297,7 @@
       subjectScale = 1;
       currentSubjectRect = null;
       currentSubjectSource = null;
+      resetSavedSubjectGuard();
       subjectFileHandle = null;
       lastSubjectFileModified = 0;
 
@@ -3510,6 +3536,7 @@
       const { sourceFile = null } = options;
       pushUndoStep();
       clearAllSelections();
+      resetSavedSubjectGuard();
       subjectScale = 1;
       subjectPos = { x: 0, y: 0 };
 
@@ -3527,6 +3554,7 @@
         placeSubjectBottomLeftInitial();
 
         currentSubjectSource = {
+          id: ++subjectInstanceCounter,
           file: sourceFile || null,
           dataUrl: !sourceFile && !revokeAfter ? imgUrl : null
         };
@@ -3951,6 +3979,7 @@
         });
         if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
         lastSubTextSnapshot = subTextInput.value;
+        resetSavedSubjectGuard();
       }
 
       if (subRoleDirectoryHandle) {
@@ -4367,6 +4396,7 @@
         subjectSelected = false;
         currentSubjectRect = null;
         currentSubjectSource = null;
+        resetSavedSubjectGuard();
         hideSavePrompt();
         didDelete = true;
       } else if (bacfontSelected && hasBacfontImage) {
