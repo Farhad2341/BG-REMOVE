@@ -1420,7 +1420,7 @@
       render();
     }
 
-    function getMatchingRolesForName(queryName, minThreshold = 0.5) {
+    function getMatchingRolesForName(queryName, minThreshold = 1) {
       const normQ = normalizeFolderToken(queryName);
       if (!normQ) return [];
 
@@ -1428,11 +1428,6 @@
       for (const [key, rec] of subRoleRecords.entries()) {
         if (!rec.roles || !rec.roles.length) continue;
         let score = computeNameSimilarity(queryName, rec.name);
-        const qParts = queryName.trim().split(/\s+/).filter(Boolean);
-        const rParts = rec.name.trim().split(/\s+/).filter(Boolean);
-        if (qParts.length > 0 && rParts.length > 0 && qParts[0].toLowerCase() === rParts[0].toLowerCase()) {
-          score = Math.max(score, 0.55);
-        }
         if (key === normQ) score = 1;
 
         if (score >= minThreshold) {
@@ -1456,7 +1451,7 @@
         return;
       }
 
-      const matches = getMatchingRolesForName(line1, 0.5);
+      const matches = getMatchingRolesForName(line1, 1);
       if (!matches.length) {
         subSuggestBox.classList.remove("visible");
         subSuggestChips.innerHTML = "";
@@ -1577,7 +1572,7 @@
       return (2 * lcs) / (m + n);
     }
 
-    async function findBestMatchingSubfolder(dirHandle, targetName, minThreshold = 0.45) {
+    async function findBestMatchingSubfolder(dirHandle, targetName, minThreshold = 1) {
       if (!dirHandle || !targetName) return null;
       let best = null;
 
@@ -1699,8 +1694,8 @@
         }
       }
 
-      const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName, 0.5);
-      const effectiveFolderName = (matchedFolder && matchedFolder.score >= 0.5)
+      const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName, 1);
+      const effectiveFolderName = (matchedFolder && matchedFolder.score >= 1)
         ? matchedFolder.folderName
         : targetName;
 
@@ -1716,7 +1711,7 @@
         return;
       }
 
-      if (matchedFolder && matchedFolder.score >= 0.5) {
+      if (matchedFolder && matchedFolder.score >= 1) {
         const pct = Math.round(matchedFolder.score * 100);
         pendingManualSaveConfirm = {
           dirHandle,
@@ -1862,7 +1857,7 @@
 
       if (rootDirectoryHandle) {
         try {
-          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 0.45);
+          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
           if (!matched || !matched.handle) return;
 
           const matchedLower = matched.folderName.toLowerCase();
@@ -1914,7 +1909,7 @@
             break;
           }
           const sc = computeNameSimilarity(queryName, entry.folderName);
-          if (sc >= 0.45 && (!bestEntry || sc > bestEntry.score)) {
+          if (sc >= 1 && (!bestEntry || sc > bestEntry.score)) {
             bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
           }
         }
@@ -4496,3 +4491,4 @@
   </script>
 </body>
 </html>
+```[cite: 1]
