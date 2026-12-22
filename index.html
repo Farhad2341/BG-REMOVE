@@ -2586,6 +2586,8 @@
           scheduledDateObj = dateObj;
           formData.append("published", "false");
           formData.append("scheduled_publish_time", String(unixSeconds));
+          // Meta Graph API requires the unpublished content type to identify this as a scheduled Page post.
+          formData.append("unpublished_content_type", "SCHEDULED");
           scheduledInfoText = formatSlotLabel(dateObj.getHours() * 60 + dateObj.getMinutes());
         } else formData.append("published", "true");
 
@@ -2600,8 +2602,8 @@
               const verifyUrl = `https://graph.facebook.com/${GRAPH_API_VERSION}/${encodeURIComponent(data.id)}?fields=id,is_published,scheduled_publish_time&access_token=${encodeURIComponent(FB_PAGE_ACCESS_TOKEN)}`;
               const vResp = await fetch(verifyUrl);
               const vData = await vResp.json();
-              if (vResp.ok && !vData.error) {
-                verifiedText = (vData.is_published === false && Boolean(vData.scheduled_publish_time)) ? " (ভেরিফায়েড)" : " (যাচাই অসম্পূর্ণ)";
+              if (vResp.ok && !vData.error && vData.is_published === false && Boolean(vData.scheduled_publish_time)) {
+                verifiedText = " (ভেরিফায়েড)";
               }
             } catch (vErr) {}
           }
