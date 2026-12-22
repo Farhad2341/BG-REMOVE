@@ -1553,14 +1553,13 @@
       if (!queryName) return;
       const lowerQ = queryName.toLowerCase();
       if (dismissedFolderNames.has(lowerQ)) return;
-      if (newlySavedFolderNames.has(lowerQ) && hasImage) return;
       if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
       if (rootDirectoryHandle) {
         try {
           const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
           if (!matched || !matched.handle) return;
           const matchedLower = matched.folderName.toLowerCase();
-          if (dismissedFolderNames.has(matchedLower) || (newlySavedFolderNames.has(matchedLower) && hasImage)) return;
+          if (dismissedFolderNames.has(matchedLower)) return;
           const items = [];
           for await (const [fName, fHandle] of matched.handle.entries()) {
             if (fHandle.kind === "file" && isImageFileName(fName)) {
@@ -1597,7 +1596,7 @@
         }
         if (bestEntry && bestEntry.files.length > 0) {
           const bestLower = bestEntry.folderName.toLowerCase();
-          if (dismissedFolderNames.has(bestLower) || (newlySavedFolderNames.has(bestLower) && hasImage)) return;
+          if (dismissedFolderNames.has(bestLower)) return;
           const items = bestEntry.files.map((file) => {
             const url = URL.createObjectURL(file);
             currentModalThumbUrls.push(url);
@@ -2583,6 +2582,76 @@
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
+    // Run both Save-button actions after Facebook confirms a successful publish/schedule.
+    async function autoSaveBothForPost() {
+      try { await saveCurrentSubRoleToFolder(); }
+      catch (err) { console.error("Sub Text auto-save error:", err); }
+      try { await autoSaveSubjectImageForPost(); }
+      catch (err) { console.error("Subject Image auto-save error:", err); }
+    }
+
+    // Automatically save the selected Subject Image after a successful Facebook publish/schedule.
+    // The original source filename is used so the same image is not duplicated in its role folder.
+    async function autoSaveSubjectImageForPost() {
+      if (!hasImage) return { ok: true, skipped: true };
+      const targetName = getFirstSubTextLineName();
+      if (!targetName) {
+        folderStatusLabel.textContent = "অটো-সেভ হয়নি: Sub Text-এর প্রথম লাইনে ফোল্ডারের নাম নেই।";
+        folderStatusLabel.classList.add("active");
+        return { ok: false };
+      }
+      const dirHandle = rootDirectoryHandle || await ensureSavedDirectoryPermission(true);
+      if (!dirHandle) {
+        folderStatusLabel.textContent = "অটো-সেভ হয়নি: Subject Image-এর মূল ফোল্ডার সংযুক্ত করুন।";
+        folderStatusLabel.classList.add("active");
+        return { ok: false };
+      }
+      const safeFolderName = targetName.replace(/[\\/:*?"<>|]/g, "").trim();
+      if (!safeFolderName) return { ok: false };
+      try {
+        const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
+        const src = currentSubjectSource;
+        let blobToWrite = null;
+        let fileName = "";
+        if (src && src.file) {
+          blobToWrite = src.file;
+          fileName = (src.file.name || "").split(/[\\/]/).pop();
+        } else if (src && src.dataUrl) {
+          const response = await fetch(src.dataUrl);
+          blobToWrite = await response.blob();
+          fileName = `${safeFolderName}.${blobToWrite.type === "image/jpeg" ? "jpg" : blobToWrite.type === "image/webp" ? "webp" : "png"}`;
+        } else {
+          blobToWrite = await new Promise((resolve) => subjectCanvas.toBlob(resolve, "image/png"));
+          fileName = `${safeFolderName}.png`;
+        }
+        if (!blobToWrite) throw new Error("Subject Image পাওয়া যায়নি।");
+        fileName = (fileName || `${safeFolderName}.png`).replace(/[\\/:*?"<>|]/g, "_").trim();
+        // Exact filename check inside the matching Sub Text folder; never overwrite an existing image.
+        try {
+          await subDirHandle.getFileHandle(fileName, { create: false });
+          folderStatusLabel.textContent = `অলরেডি সেভ আছে: ${safeFolderName}/${fileName}`;
+          folderStatusLabel.classList.add("active");
+          newlySavedFolderNames.add(safeFolderName.toLowerCase());
+          return { ok: true, exists: true };
+        } catch (e) {
+          if (e && e.name !== "NotFoundError") throw e;
+        }
+        const fileHandle = await subDirHandle.getFileHandle(fileName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blobToWrite);
+        await writable.close();
+        folderStatusLabel.textContent = `অটো-সেভ হয়েছে: ${safeFolderName}/${fileName}`;
+        folderStatusLabel.classList.add("active");
+        newlySavedFolderNames.add(safeFolderName.toLowerCase());
+        return { ok: true, saved: true };
+      } catch (err) {
+        console.error("Subject Image auto-save error:", err);
+        folderStatusLabel.textContent = "অটো-সেভ করা যায়নি: ফোল্ডারের অনুমতি পরীক্ষা করুন।";
+        folderStatusLabel.classList.add("active");
+        return { ok: false, error: err };
+      }
+    }
+
     async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
       fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
@@ -2626,6 +2695,7 @@
           // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
           markSlotScheduled(scheduledDateObj);
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
+          await autoSaveBothForPost();
         } else {
           // Keep the existing immediate-publish behavior unchanged.
           const publishForm = new FormData();
@@ -2636,6 +2706,7 @@
           const data = await resp.json();
           if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
+          await autoSaveBothForPost();
         }
       } catch (err) {
         console.error("Facebook Post Error:", err);
@@ -2912,6 +2983,12 @@
 
     const handleSubTextChange = () => {
       if (!isRestoringUndo && subTextInput.value !== lastSubTextSnapshot) {
+        const previousFirstLine = (lastSubTextSnapshot || "").replace(/\r\n/g, "\n").split("\n")[0].trim().toLowerCase();
+        const currentFirstLine = getFirstSubTextLineName().toLowerCase();
+        if (previousFirstLine !== currentFirstLine) {
+          if (previousFirstLine) dismissedFolderNames.delete(previousFirstLine);
+          if (currentFirstLine) dismissedFolderNames.delete(currentFirstLine);
+        }
         const prevSnap = { ...captureSnapshot(), subText: lastSubTextSnapshot };
         undoStack.push({ snap: prevSnap, serialized: JSON.stringify(prevSnap) });
         if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
