@@ -586,7 +586,7 @@
       </div>
       <div class="row">
         <button type="button" class="btn-publish" id="fbPublishNowBtn" title="সরাসরি ফেসবুক পেজে পাবলিশ করুন">Publish</button>
-        <button type="button" class="btn-schedule" id="fbScheduleBtn" title="প্রতি ১৫ মিনিটের স্লটে (কমপক্ষে ২০ মিনিট পর) শিডিউল করুন">Schedule</button>
+        <button type="button" class="btn-schedule" id="fbScheduleBtn" title="সকাল ১০টা–রাত ১২টা ১৫ মিনিট এবং রাত ১২টা–সকাল ১০টা ৩০ মিনিটের স্লটে, ২০ মিনিট বাফার রেখে শিডিউল করুন">Schedule</button>
       </div>
       <div class="fb-status" id="fbStatusLabel"></div>
     </div>
@@ -2517,11 +2517,43 @@
     function getNextScheduleTimestamp() {
       const now = new Date();
       const minAllowedMs = now.getTime() + 20 * 60 * 1000;
-      const candidate = new Date(now.getTime());
-      candidate.setSeconds(0, 0);
-      candidate.setMinutes(Math.ceil(candidate.getMinutes() / 15) * 15);
-      while (candidate.getTime() < minAllowedMs) candidate.setMinutes(candidate.getMinutes() + 15);
-      return { unixSeconds: Math.floor(candidate.getTime() / 1000), dateObj: candidate };
+      const bookedSet = new Set(scheduleState.slots);
+      const cycleKey = getCycleDayKey(now);
+      const [year, month, day] = cycleKey.split("-").map(Number);
+      const cycleDate = new Date(year, month - 1, day, 0, 0, 0, 0);
+
+      // বর্তমান ১০টা-থেকে-পরের-দিন ১০টা সাইকেলের স্লটগুলো ক্রমানুসারে পরীক্ষা।
+      // ০০:০০–০৯:৩০ স্লটগুলো সাইকেলের পরের ক্যালেন্ডার দিনে পড়ে।
+      for (let cycleOffset = 0; cycleOffset < 3; cycleOffset++) {
+        const slotCycleDate = new Date(cycleDate);
+        slotCycleDate.setDate(slotCycleDate.getDate() + cycleOffset);
+        const slotCycleKey = [
+          slotCycleDate.getFullYear(),
+          String(slotCycleDate.getMonth() + 1).padStart(2, "0"),
+          String(slotCycleDate.getDate()).padStart(2, "0")
+        ].join("-");
+        const slotsForCycle = cycleOffset === 0 && slotCycleKey === scheduleState.cycleKey
+          ? bookedSet
+          : new Set();
+
+        for (const mins of SCHEDULE_SLOTS) {
+          if (cycleOffset === 0 && slotsForCycle.has(mins)) continue;
+
+          const slotDate = new Date(slotCycleDate);
+          if (mins < 10 * 60) slotDate.setDate(slotDate.getDate() + 1);
+          slotDate.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+
+          // বর্তমান সময় থেকে ২০ মিনিটের মধ্যে থাকা স্লট গ্রহণযোগ্য নয়।
+          if (slotDate.getTime() <= minAllowedMs) continue;
+
+          return {
+            unixSeconds: Math.floor(slotDate.getTime() / 1000),
+            dateObj: slotDate
+          };
+        }
+      }
+
+      throw new Error("পরবর্তী বৈধ শিডিউল স্লট পাওয়া যায়নি।");
     }
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
@@ -2541,7 +2573,7 @@
           scheduledDateObj = dateObj;
           formData.append("published", "false");
           formData.append("scheduled_publish_time", String(unixSeconds));
-          scheduledInfoText = dateObj.toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit", hour12: true });
+          scheduledInfoText = formatSlotLabel(dateObj.getHours() * 60 + dateObj.getMinutes());
         } else formData.append("published", "true");
 
         const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: formData });
