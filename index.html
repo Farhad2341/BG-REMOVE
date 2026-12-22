@@ -262,6 +262,7 @@
       background: #181826;
     }
     .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; }
+    .time-slot-item.next-valid { outline: 2px solid #00bcd4; background: rgba(0, 188, 212, 0.16); color: #ffffff; font-weight: 700; }
     .time-slot-circle {
       width: 16px;
       height: 16px;
@@ -469,7 +470,6 @@
     </div>
 
     <div class="box">
-      <div class="box-title">Bottom Footer</div>
       <div class="group">
         <label for="bottomTextInput">তথ্যসূত্রঃ</label>
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
@@ -683,11 +683,19 @@
         saveScheduledSlotsState();
       }
       const bookedSet = new Set(scheduleState.slots);
+      let nextValidMins = null;
+      try {
+        const nextValid = getNextScheduleTimestamp();
+        nextValidMins = nextValid.dateObj.getHours() * 60 + nextValid.dateObj.getMinutes();
+      } catch (e) {}
       scheduleTimeBox.innerHTML = "";
+      let nextValidItem = null;
       for (const mins of SCHEDULE_SLOTS) {
         const isBooked = bookedSet.has(mins);
+        const isNextValid = mins === nextValidMins;
         const item = document.createElement("div");
-        item.className = "time-slot-item" + (isBooked ? " scheduled" : "");
+        item.className = "time-slot-item" + (isBooked ? " scheduled" : "") + (isNextValid ? " next-valid" : "");
+        if (isNextValid) nextValidItem = item;
         const label = document.createElement("span");
         label.textContent = formatSlotLabel(mins);
         const circle = document.createElement("span");
@@ -696,6 +704,12 @@
         item.appendChild(label);
         item.appendChild(circle);
         scheduleTimeBox.appendChild(item);
+      }
+      if (nextValidItem) {
+        requestAnimationFrame(() => {
+          scheduleTimeBox.scrollTop = nextValidItem.offsetTop - scheduleTimeBox.offsetTop
+            - (scheduleTimeBox.clientHeight - nextValidItem.offsetHeight) / 2;
+        });
       }
     }
 
@@ -2569,9 +2583,7 @@
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
-    const META_SCHEDULED_PLANNER_URL = `https://business.facebook.com/latest/planner?asset_id=${encodeURIComponent(FB_PAGE_ID)}`;
-
-    async function postCanvasToFacebookPage({ isSchedule = false, scheduledTab = null } = {}) {
+    async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
       fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
@@ -2608,15 +2620,9 @@
             } catch (vErr) {}
           }
           if (scheduledDateObj) markSlotScheduled(scheduledDateObj);
-          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}${verifiedText} — Facebook Planner খোলা হচ্ছে...`, "success");
-          if (scheduledTab && !scheduledTab.closed) {
-            scheduledTab.location.href = META_SCHEDULED_PLANNER_URL;
-          } else {
-            window.location.href = META_SCHEDULED_PLANNER_URL;
-          }
+          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
         } else setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
       } catch (err) {
-        if (scheduledTab && !scheduledTab.closed) scheduledTab.close();
         console.error("Facebook Post Error:", err);
         setFbStatus(`ত্রুটি: ${err.message}`, "error");
       } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
@@ -2624,9 +2630,7 @@
 
     fbPublishNowBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: false }));
     fbScheduleBtn.addEventListener("click", () => {
-      // Open a tab immediately from the click gesture so the browser does not block it.
-      const scheduledTab = window.open("about:blank", "_blank");
-      postCanvasToFacebookPage({ isSchedule: true, scheduledTab });
+      postCanvasToFacebookPage({ isSchedule: true });
     });
 
     function exportCleanPngWithoutMargins() {
