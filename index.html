@@ -186,6 +186,17 @@
     .fb-status.success { color: #81c784; }
     .fb-status.error { color: #ef9a9a; }
     .fb-status.working { color: #ffd54f; }
+    .scheduled-posts-panel { margin-top: 8px; border-top: 1px solid #38384d; padding-top: 8px; }
+    .scheduled-posts-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px; font-size:12px; font-weight:600; }
+    .scheduled-posts-list { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow:auto; }
+    .scheduled-post-item { display:flex; gap:8px; align-items:flex-start; padding:7px; background:#181826; border:1px solid #33334a; border-radius:6px; font-size:10px; }
+    .scheduled-post-item img { width:44px; height:44px; object-fit:cover; border-radius:4px; background:#252538; flex:0 0 44px; }
+    .scheduled-post-meta { min-width:0; flex:1; }
+    .scheduled-post-time { color:#a5d6a7; font-weight:600; margin-bottom:3px; }
+    .scheduled-post-message { color:#d6d6e8; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .scheduled-post-empty, .scheduled-post-error { color:#9aa0c2; font-size:10px; line-height:1.4; }
+    .scheduled-post-error { color:#ef9a9a; }
+    .scheduled-post-link { color:#90caf9; text-decoration:none; display:inline-block; margin-top:4px; }
     .btn-tool { background: #2b2b40; border: 1px solid #444466; }
     .btn-tool:hover:not(:disabled) { background: #363650; }
     .btn-dir { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1e4b7a; border: 1px solid #2f6fb0; color: #e3f2fd; }
@@ -2558,7 +2569,9 @@
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
-    async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
+    const META_SCHEDULED_PLANNER_URL = `https://business.facebook.com/latest/planner?asset_id=${encodeURIComponent(FB_PAGE_ID)}`;
+
+    async function postCanvasToFacebookPage({ isSchedule = false, scheduledTab = null } = {}) {
       fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
@@ -2593,16 +2606,26 @@
             } catch (vErr) {}
           }
           if (scheduledDateObj) markSlotScheduled(scheduledDateObj);
-          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}${verifiedText}`, "success");
+          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}${verifiedText} — Facebook Planner খোলা হচ্ছে...`, "success");
+          if (scheduledTab && !scheduledTab.closed) {
+            scheduledTab.location.href = META_SCHEDULED_PLANNER_URL;
+          } else {
+            window.location.href = META_SCHEDULED_PLANNER_URL;
+          }
         } else setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
       } catch (err) {
+        if (scheduledTab && !scheduledTab.closed) scheduledTab.close();
         console.error("Facebook Post Error:", err);
         setFbStatus(`ত্রুটি: ${err.message}`, "error");
       } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
     }
 
     fbPublishNowBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: false }));
-    fbScheduleBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: true }));
+    fbScheduleBtn.addEventListener("click", () => {
+      // Open a tab immediately from the click gesture so the browser does not block it.
+      const scheduledTab = window.open("about:blank", "_blank");
+      postCanvasToFacebookPage({ isSchedule: true, scheduledTab });
+    });
 
     function exportCleanPngWithoutMargins() {
       const prevShowMargins = showMarginsChk.checked, prevSubjectSelected = subjectSelected, prevBacfontSelected = bacfontSelected, prevActiveSel = activeCanvasSelection;
