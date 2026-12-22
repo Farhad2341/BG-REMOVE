@@ -2589,39 +2589,54 @@
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
         const blob = await getCleanCanvasBlobWithoutMargins();
         if (!blob) throw new Error("ক্যানভাস থেকে ছবি তৈরি করা যায়নি।");
-        const formData = new FormData();
-        formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
-        formData.append("source", blob, `post-${Date.now()}.png`);
-        let scheduledInfoText = "", scheduledDateObj = null;
-        if (isSchedule) {
-          const { unixSeconds, dateObj } = getNextScheduleTimestamp();
-          scheduledDateObj = dateObj;
-          formData.append("published", "false");
-          formData.append("scheduled_publish_time", String(unixSeconds));
-          // Meta Graph API requires the unpublished content type to identify this as a scheduled Page post.
-          formData.append("unpublished_content_type", "SCHEDULED");
-          scheduledInfoText = formatSlotLabel(dateObj.getHours() * 60 + dateObj.getMinutes());
-        } else formData.append("published", "true");
 
-        const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: formData });
-        const data = await resp.json();
-        if (!resp.ok || data.error) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
-
+        let scheduledInfoText = "", scheduledDateObj = null, unixSeconds = null;
         if (isSchedule) {
-          let verifiedText = "";
-          if (data && data.id) {
-            try {
-              const verifyUrl = `https://graph.facebook.com/${GRAPH_API_VERSION}/${encodeURIComponent(data.id)}?fields=id,is_published,scheduled_publish_time&access_token=${encodeURIComponent(FB_PAGE_ACCESS_TOKEN)}`;
-              const vResp = await fetch(verifyUrl);
-              const vData = await vResp.json();
-              if (vResp.ok && !vData.error && vData.is_published === false && Boolean(vData.scheduled_publish_time)) {
-                verifiedText = " (ভেরিফায়েড)";
-              }
-            } catch (vErr) {}
+          const nextSlot = getNextScheduleTimestamp();
+          unixSeconds = nextSlot.unixSeconds;
+          scheduledDateObj = nextSlot.dateObj;
+          scheduledInfoText = formatSlotLabel(scheduledDateObj.getHours() * 60 + scheduledDateObj.getMinutes());
+
+          // Step 1: upload the image as an unpublished temporary photo.
+          // Meta requires temporary=true when an unpublished photo will be used in a scheduled post.
+          const photoForm = new FormData();
+          photoForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
+          photoForm.append("source", blob, `post-${Date.now()}.png`);
+          photoForm.append("published", "false");
+          photoForm.append("temporary", "true");
+          const photoResp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: photoForm });
+          const photoData = await photoResp.json();
+          if (!photoResp.ok || photoData.error || !photoData.id) {
+            throw new Error((photoData.error && photoData.error.message) || "ছবিটি Facebook-এ আপলোড করা যায়নি।");
           }
-          if (scheduledDateObj) markSlotScheduled(scheduledDateObj);
+
+          // Step 2: create the actual scheduled Page post from the uploaded photo ID.
+          const postForm = new FormData();
+          postForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
+          postForm.append("attached_media[0]", JSON.stringify({ media_fbid: photoData.id }));
+          postForm.append("published", "false");
+          postForm.append("scheduled_publish_time", String(unixSeconds));
+          postForm.append("unpublished_content_type", "SCHEDULED");
+          const postResp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/feed`, { method: "POST", body: postForm });
+          const postData = await postResp.json();
+          if (!postResp.ok || postData.error || !postData.id) {
+            throw new Error((postData.error && postData.error.message) || "Facebook Scheduled Post তৈরি করতে পারেনি। ছবিটি অস্থায়ীভাবে আপলোড হয়ে থাকতে পারে, কিন্তু পোস্ট শিডিউল হয়নি।");
+          }
+
+          // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
+          markSlotScheduled(scheduledDateObj);
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
-        } else setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
+        } else {
+          // Keep the existing immediate-publish behavior unchanged.
+          const publishForm = new FormData();
+          publishForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
+          publishForm.append("source", blob, `post-${Date.now()}.png`);
+          publishForm.append("published", "true");
+          const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: publishForm });
+          const data = await resp.json();
+          if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
+          setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
+        }
       } catch (err) {
         console.error("Facebook Post Error:", err);
         setFbStatus(`ত্রুটি: ${err.message}`, "error");
