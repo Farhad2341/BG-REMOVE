@@ -53,14 +53,10 @@
       flex-direction: column;
       gap: 10px;
       overflow-y: auto;
-      z-10: 10;
+      z-index: 10;
     }
-    .panel.left {
-      border-right: 1px solid #303048;
-    }
-    .panel.right {
-      border-left: 1px solid #303048;
-    }
+    .panel.left { border-right: 1px solid #303048; }
+    .panel.right { border-left: 1px solid #303048; }
     .box {
       background: #171724;
       border: 1px solid #2d2d44;
@@ -104,33 +100,11 @@
       cursor: pointer;
       user-select: none;
     }
-    .box-toggle:hover {
-      color: #ffffff;
-    }
-    .box-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .box.collapsed .box-body {
-      display: none;
-    }
-    .box.collapsed .box-header,
-    .box.collapsed .box-title {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .group.drop-highlight {
-      outline: 2px dashed #00e5ff;
-      outline-offset: 3px;
-      border-radius: 6px;
-      background: rgba(0, 229, 255, 0.08);
-    }
+    .box-toggle:hover { color: #ffffff; }
+    .box-body { display: flex; flex-direction: column; gap: 8px; }
+    .box.collapsed .box-body { display: none; }
+    .box.collapsed .box-header, .box.collapsed .box-title { border-bottom: none; padding-bottom: 0; }
+    .group { display: flex; flex-direction: column; gap: 4px; }
     .chk-row {
       display: inline-flex;
       align-items: center;
@@ -141,19 +115,8 @@
       cursor: pointer;
       user-select: none;
     }
-    .chk-row input[type="checkbox"] {
-      accent-color: #4caf50;
-      cursor: pointer;
-      margin: 0;
-    }
-    label {
-      font-size: 12px;
-      color: #d6d6e8;
-      font-weight: bold;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .chk-row input[type="checkbox"] { accent-color: #4caf50; cursor: pointer; margin: 0; }
+    label { font-size: 12px; color: #d6d6e8; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
     input[type="file"], textarea {
       width: 100%;
       border-radius: 6px;
@@ -162,320 +125,57 @@
       color: #fff;
       font-size: 12px;
     }
-    input[type="file"] {
-      height: 33px;
-      padding: 4px 6px;
-    }
-    input[type="color"] {
-      width: 44px;
-      height: 28px;
-      padding: 0;
-      border: 1px solid #444466;
-      border-radius: 5px;
-      background: #151521;
-      cursor: pointer;
-    }
-    textarea {
-      min-height: 82px;
-      padding: 8px;
-      resize: vertical;
-      font-family: inherit;
-      line-height: 1.35;
-      cursor: text;
-    }
-    textarea.sub-txt {
-      min-height: 52px;
-    }
-    textarea.bottom-txt {
-      min-height: 40px;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #4caf50;
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .col-half {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    button {
-      flex: 1;
-      padding: 8px 9px;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      color: #fff;
-      font-size: 12px;
-      transition: opacity 0.2s, background 0.2s;
-    }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .btn-download {
-      background: #2e7d32;
-      border: 1px solid #43a047;
-      color: #ffffff;
-    }
-    .btn-download:hover {
-      background: #388e3c;
-    }
-    .btn-manual-save {
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #ffffff;
-    }
-    .btn-manual-save:hover {
-      background: #1976d2;
-    }
-    .btn-publish {
-      background: #1877f2;
-      border: 1px solid #3a8df5;
-      color: #ffffff;
-    }
-    .btn-publish:hover:not(:disabled) {
-      background: #166fe5;
-    }
-    .btn-schedule {
-      background: #6a1b9a;
-      border: 1px solid #8e24aa;
-      color: #ffffff;
-    }
-    .btn-schedule:hover:not(:disabled) {
-      background: #7b1fa2;
-    }
-    .fb-status {
-      font-size: 10px;
-      color: #9aa0c2;
-      text-align: center;
-      line-height: 1.3;
-      min-height: 14px;
-    }
-    .fb-status.success {
-      color: #81c784;
-    }
-    .fb-status.error {
-      color: #ef9a9a;
-    }
-    .fb-status.working {
-      color: #ffd54f;
-    }
-    .btn-tool {
-      background: #2b2b40;
-      border: 1px solid #444466;
-    }
-    .btn-tool:hover:not(:disabled) {
-      background: #363650;
-    }
-    .btn-dir {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 10px;
-      background: #1e4b7a;
-      border: 1px solid #2f6fb0;
-      color: #e3f2fd;
-    }
-    .btn-dir:hover:not(:disabled) {
-      background: #265c94;
-    }
-    .btn-dir.connected {
-      background: #1b5e20;
-      border-color: #2e7d32;
-      color: #c8e6c9;
-    }
-    .btn-dir.saved-pending {
-      background: #8a5a00;
-      border-color: #ffb300;
-      color: #fff8e1;
-    }
-    .btn-sub-save {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 10px;
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #ffffff;
-    }
-    .btn-sub-save:hover:not(:disabled) {
-      background: #1976d2;
-    }
-    .dir-status {
-      font-size: 10px;
-      color: #9aa0c2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-    .dir-status.active {
-      color: #81c784;
-    }
-    .dir-status.pending {
-      color: #ffd54f;
-    }
-    .sub-suggest-box {
-      display: none;
-      flex-direction: column;
-      gap: 5px;
-      width: 100%;
-      max-width: 100%;
-      background: #131320;
-      border: 1px solid #2e4366;
-      border-radius: 6px;
-      padding: 6px 8px;
-      overflow: hidden;
-    }
-    .sub-suggest-box.visible {
-      display: flex;
-    }
-    .sub-suggest-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-    }
-    .sub-suggest-chip {
-      width: 100%;
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 11px;
-      border-radius: 6px;
-      background: #1d3557;
-      border: 1px solid #457b9d;
-      color: #e0f7fa;
-      text-align: left;
-      white-space: normal;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-      line-height: 1.3;
-    }
-    .sub-suggest-chip:hover {
-      background: #274c77;
-      border-color: #00e5ff;
-    }
-    .btn-clear-hlt {
-      padding: 2px 7px;
-      font-size: 10px;
-      background: #2b2b40;
-      border: 1px solid #444466;
-      color: #f6ff00;
-      flex: 0 0 auto;
-    }
-    .btn-clear-hlt:hover {
-      background: #3a3a54;
-    }
+    input[type="file"] { height: 33px; padding: 4px 6px; }
+    input[type="color"] { width: 44px; height: 28px; padding: 0; border: 1px solid #444466; border-radius: 5px; background: #151521; cursor: pointer; }
+    textarea { min-height: 82px; padding: 8px; resize: vertical; font-family: inherit; line-height: 1.35; cursor: text; }
+    textarea.sub-txt { min-height: 52px; }
+    textarea.bottom-txt { min-height: 40px; }
+    input[type="range"] { width: 100%; accent-color: #4caf50; cursor: pointer; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .col-half { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    button { flex: 1; padding: 8px 9px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: #fff; font-size: 12px; transition: opacity 0.2s, background 0.2s; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-download { background: #2e7d32; border: 1px solid #43a047; color: #ffffff; }
+    .btn-download:hover { background: #388e3c; }
+    .btn-manual-save { background: #1565c0; border: 1px solid #1e88e5; color: #ffffff; }
+    .btn-manual-save:hover { background: #1976d2; }
+    .btn-publish { background: #1877f2; border: 1px solid #3a8df5; color: #ffffff; }
+    .btn-publish:hover:not(:disabled) { background: #166fe5; }
+    .btn-schedule { background: #6a1b9a; border: 1px solid #8e24aa; color: #ffffff; }
+    .btn-schedule:hover:not(:disabled) { background: #7b1fa2; }
+    .fb-status { font-size: 10px; color: #9aa0c2; text-align: center; line-height: 1.3; min-height: 14px; }
+    .fb-status.success { color: #81c784; }
+    .fb-status.error { color: #ef9a9a; }
+    .fb-status.working { color: #ffd54f; }
+    .btn-tool { background: #2b2b40; border: 1px solid #444466; }
+    .btn-tool:hover:not(:disabled) { background: #363650; }
+    .btn-dir { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1e4b7a; border: 1px solid #2f6fb0; color: #e3f2fd; }
+    .btn-dir.connected { background: #1b5e20; border-color: #2e7d32; color: #c8e6c9; }
+    .btn-dir.saved-pending { background: #8a5a00; border-color: #ffb300; color: #fff8e1; }
+    .btn-sub-save { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1565c0; border: 1px solid #1e88e5; color: #ffffff; }
+    .dir-status { font-size: 10px; color: #9aa0c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .dir-status.active { color: #81c784; }
+    .dir-status.pending { color: #ffd54f; }
+    .sub-suggest-box { display: none; flex-direction: column; gap: 5px; width: 100%; background: #131320; border: 1px solid #2e4366; border-radius: 6px; padding: 6px 8px; }
+    .sub-suggest-box.visible { display: flex; }
+    .sub-suggest-list { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+    .sub-suggest-chip { width: 100%; padding: 4px 8px; font-size: 11px; border-radius: 6px; background: #1d3557; border: 1px solid #457b9d; color: #e0f7fa; text-align: left; }
+    .btn-clear-hlt { padding: 2px 7px; font-size: 10px; background: #2b2b40; border: 1px solid #444466; color: #f6ff00; flex: 0 0 auto; }
 
-    /* টাইম ফ্রেম ও শিডিউল লগ স্টাইল */
-    .tf-section-label {
-      font-size: 10px;
-      font-weight: bold;
-      color: #ffd54f;
-      margin: 4px 0 2px;
-    }
-    .tf-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-      max-height: 175px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
+    /* টাইম ফ্রেম স্টাইল */
+    .tf-section-label { font-size: 10px; font-weight: bold; color: #ffd54f; margin: 4px 0 2px; }
+    .tf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; max-height: 195px; overflow-y: auto; padding-right: 2px; }
     .tf-slot {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 6px;
-      border-radius: 5px;
-      background: #12121d;
-      border: 1px solid #2b2b42;
-      font-size: 10px;
-      color: #d6d6e8;
-      cursor: pointer;
-      user-select: none;
+      display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 5px;
+      background: #12121d; border: 1px solid #2b2b42; font-size: 10px; color: #d6d6e8;
+      cursor: pointer; user-select: none;
     }
-    .tf-slot.enabled {
-      border-color: #3a5a8c;
-    }
-    .tf-slot.booked {
-      background: #163322;
-      border-color: #4caf50;
-      color: #a5d6a7;
-    }
-    .tf-slot.disabled {
-      opacity: 0.45;
-      background: #1b151a;
-      border-color: #3b262d;
-      text-decoration: line-through;
-    }
-    .tf-slot input[type="checkbox"] {
-      accent-color: #4caf50;
-      margin: 0;
-      cursor: pointer;
-    }
-    .tf-mini-btn {
-      flex: 0 0 auto;
-      padding: 3px 6px;
-      font-size: 10px;
-      background: #28283e;
-      border: 1px solid #424264;
-      border-radius: 4px;
-    }
-    .schedule-log-box {
-      background: #12121d;
-      border: 1px solid #2d2d44;
-      border-radius: 6px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .schedule-log-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-    .schedule-log-item {
-      font-size: 10px;
-      line-height: 1.35;
-      padding: 5px 7px;
-      border-radius: 5px;
-      background: #191929;
-      border-left: 3px solid #4caf50;
-      color: #e2e8f0;
-      word-break: break-word;
-    }
-    .schedule-log-empty {
-      font-size: 10px;
-      color: #8b92b2;
-      text-align: center;
-      padding: 6px 0;
-    }
+    .tf-slot.checked-manual { border-color: #3a5a8c; }
+    .tf-slot.booked { background: #163322; border-color: #4caf50; color: #a5d6a7; }
+    .tf-slot input[type="checkbox"] { accent-color: #4caf50; margin: 0; cursor: pointer; }
+    .tf-mini-btn { flex: 0 0 auto; padding: 3px 6px; font-size: 10px; background: #28283e; border: 1px solid #424264; border-radius: 4px; }
 
-    .preview-area {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: #0d0d14;
-      overflow: hidden;
-      position: relative;
-      user-select: none;
-    }
-    .preview-area.drop-active .checkerboard {
-      outline: 3px dashed #00e5ff;
-      outline-offset: 6px;
-    }
+    .preview-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0d0d14; overflow: hidden; position: relative; user-select: none; }
     .checkerboard {
       background-image:
         linear-gradient(45deg, #2a2a35 25%, transparent 25%),
@@ -491,200 +191,28 @@
       transform-origin: center center;
       will-change: transform;
     }
-    canvas {
-      max-width: 100%;
-      max-height: 90vh;
-      width: auto;
-      height: auto;
-      aspect-ratio: 1000 / 1080;
-      display: block;
-    }
-    .highlight-popover {
-      position: fixed;
-      z-index: 9999;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      background: #1f1f30;
-      border: 1px solid #f6ff00;
-      border-radius: 7px;
-      padding: 5px 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-    }
-    .highlight-popover.visible {
-      display: flex;
-    }
-    .pop-btn-yes {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 11px;
-      background: #f6ff00;
-      color: #111111;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .pop-btn-remove {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 11px;
-      background: #d32f2f;
-      color: #ffffff;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .pop-btn-cancel {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 11px;
-      background: #2f2f46;
-      color: #e4e4f4;
-      border-radius: 5px;
-    }
+    canvas { max-width: 100%; max-height: 90vh; width: auto; height: auto; aspect-ratio: 1000 / 1080; display: block; }
+    .highlight-popover { position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px; background: #1f1f30; border: 1px solid #f6ff00; border-radius: 7px; padding: 5px 8px; }
+    .highlight-popover.visible { display: flex; }
+    .pop-btn-yes { padding: 4px 10px; font-size: 11px; background: #f6ff00; color: #111111; border-radius: 5px; }
+    .pop-btn-remove { padding: 4px 10px; font-size: 11px; background: #d32f2f; color: #ffffff; border-radius: 5px; }
+    .pop-btn-cancel { padding: 4px 8px; font-size: 11px; background: #2f2f46; color: #e4e4f4; border-radius: 5px; }
 
-    .folder-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 5, 12, 0.78);
-      z-index: 10000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .folder-modal-backdrop.open {
-      display: flex;
-    }
-    .folder-modal {
-      width: min(760px, 95vw);
-      max-height: 82vh;
-      background: #1c1c2c;
-      border: 1px solid #3c3c5c;
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
-    }
-    .folder-modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      background: #151522;
-      border-bottom: 1px solid #2e2e46;
-      flex-shrink: 0;
-    }
-    .folder-modal-title {
-      font-size: 14px;
-      font-weight: bold;
-      color: #ffffff;
-    }
-    .folder-modal-close {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 13px;
-      background: #2d2d44;
-      border: 1px solid #454566;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .folder-modal-close:hover {
-      background: #c62828;
-    }
-    .folder-modal-body {
-      padding: 14px 16px;
-      overflow-y: auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 12px;
-      flex: 1;
-      min-height: 180px;
-    }
-    .folder-img-card {
-      background: #141420;
-      border: 1px solid #2d2d44;
-      border-radius: 8px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: transform 0.12s, border-color 0.12s;
-    }
-    .folder-img-card:hover {
-      transform: translateY(-2px);
-      border-color: #00e5ff;
-    }
-    .folder-img-card img {
-      display: block;
-      width: 100%;
-      height: 112px;
-      flex-shrink: 0;
-      object-fit: cover;
-      border-radius: 5px;
-      background: #0d0d14;
-    }
-    .folder-img-name {
-      font-size: 11px;
-      color: #d6d6e8;
-      text-align: center;
-      word-break: break-all;
-      line-height: 1.25;
-    }
+    .folder-modal-backdrop { position: fixed; inset: 0; background: rgba(5, 5, 12, 0.78); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .folder-modal-backdrop.open { display: flex; }
+    .folder-modal { width: min(760px, 95vw); max-height: 82vh; background: #1c1c2c; border: 1px solid #3c3c5c; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+    .folder-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #151522; border-bottom: 1px solid #2e2e46; }
+    .folder-modal-body { padding: 14px 16px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+    .folder-img-card { background: #141420; border: 1px solid #2d2d44; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    .folder-img-card img { width: 100%; height: 112px; object-fit: cover; border-radius: 5px; }
+    .folder-img-name { font-size: 11px; color: #d6d6e8; text-align: center; word-break: break-all; }
 
-    .save-prompt-bar {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10001;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      background: #1d1d2e;
-      border: 1px solid #00e5ff;
-      border-radius: 8px;
-      padding: 10px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-      max-width: 94vw;
-    }
-    .save-prompt-bar.visible {
-      display: flex;
-    }
-    .save-prompt-text {
-      font-size: 12px;
-      color: #f0f0ff;
-      line-height: 1.35;
-    }
-    .btn-save-yes {
-      flex: 0 0 auto;
-      padding: 6px 12px;
-      font-size: 11px;
-      background: #2e7d32;
-      border: 1px solid #43a047;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .btn-save-alt {
-      flex: 0 0 auto;
-      padding: 6px 12px;
-      font-size: 11px;
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .btn-save-no {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      font-size: 11px;
-      background: #2c2c42;
-      border: 1px solid #464666;
-      color: #ddd;
-      border-radius: 6px;
-    }
+    .save-prompt-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10001; display: none; align-items: center; gap: 10px; background: #1d1d2e; border: 1px solid #00e5ff; border-radius: 8px; padding: 10px 14px; }
+    .save-prompt-bar.visible { display: flex; }
+    .save-prompt-text { font-size: 12px; color: #f0f0ff; }
+    .btn-save-yes { padding: 6px 12px; font-size: 11px; background: #2e7d32; border-radius: 6px; }
+    .btn-save-alt { padding: 6px 12px; font-size: 11px; background: #1565c0; border-radius: 6px; }
+    .btn-save-no { padding: 6px 10px; font-size: 11px; background: #2c2c42; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -763,13 +291,13 @@
       </div>
     </div>
 
-    <!-- Bottom Footer এর নিচে টাইম ফ্রেম ও শিডিউলড লগ সিস্টেম -->
+    <!-- Time Frame (Scheduled History নেই) -->
     <div class="box" id="timeFrameBox">
       <div class="box-title">
         <span>Time Frame</span>
         <div class="row" style="gap: 4px;">
-          <button type="button" class="tf-mini-btn" id="selectAllSlotsBtn" title="সব স্লট টিক করুন">All ✓</button>
-          <button type="button" class="tf-mini-btn" id="resetBookedSlotsBtn" title="টিক মার্ক/বুকিং রিসেট করুন">Reset</button>
+          <button type="button" class="tf-mini-btn" id="uncheckAllSlotsBtn" title="সব বক্স আনটিক করুন">Uncheck</button>
+          <button type="button" class="tf-mini-btn" id="resetBookedSlotsBtn" title="বুকিং রিসেট করুন">Reset</button>
         </div>
       </div>
 
@@ -778,16 +306,6 @@
 
       <div class="tf-section-label">12:00 AM – 10:00 AM (প্রতি ৩০ মিনিট)</div>
       <div class="tf-grid" id="nightSlotsGrid"></div>
-
-      <div class="schedule-log-box">
-        <div class="box-title" style="border-bottom-color:#232338;">
-          <span>Scheduled History</span>
-          <button type="button" class="tf-mini-btn" id="clearScheduleLogBtn">Clear</button>
-        </div>
-        <div class="schedule-log-list" id="scheduleLogList">
-          <div class="schedule-log-empty">এখনো কোনো পোস্ট শিডিউল হয়নি।</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -809,52 +327,28 @@
   <div class="panel right">
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
-        <div class="box-toggle" id="bgToggleBtn">
-          <span>Background (BG)</span>
-          <span id="bgArrow">▸</span>
-        </div>
+        <div class="box-toggle" id="bgToggleBtn"><span>Background (BG)</span><span id="bgArrow">▸</span></div>
       </div>
-      <div class="box-body">
-        <div class="group">
-          <input type="file" id="bgInput" accept="image/*" />
-        </div>
-      </div>
+      <div class="box-body"><div class="group"><input type="file" id="bgInput" accept="image/*" /></div></div>
     </div>
 
     <div class="box collapsed" id="borderBox">
       <div class="box-header">
-        <div class="box-toggle" id="borderToggleBtn">
-          <span>Border (PNG)</span>
-          <span id="borderArrow">▸</span>
-        </div>
+        <div class="box-toggle" id="borderToggleBtn"><span>Border (PNG)</span><span id="borderArrow">▸</span></div>
       </div>
-      <div class="box-body">
-        <div class="group">
-          <input type="file" id="borderInput" accept="image/png,.png" />
-        </div>
-      </div>
+      <div class="box-body"><div class="group"><input type="file" id="borderInput" accept="image/png,.png" /></div></div>
     </div>
 
     <div class="box collapsed" id="logoBox">
       <div class="box-header">
-        <div class="box-toggle" id="logoToggleBtn">
-          <span>Logo</span>
-          <span id="logoArrow">▸</span>
-        </div>
+        <div class="box-toggle" id="logoToggleBtn"><span>Logo</span><span id="logoArrow">▸</span></div>
       </div>
-      <div class="box-body">
-        <div class="group">
-          <input type="file" id="logo2Input" accept="image/*" />
-        </div>
-      </div>
+      <div class="box-body"><div class="group"><input type="file" id="logo2Input" accept="image/*" /></div></div>
     </div>
 
     <div class="box collapsed" id="filterImageBox">
       <div class="box-header">
-        <div class="box-toggle" id="filterToggleBtn">
-          <span>Filter</span>
-          <span id="filterArrow">▸</span>
-        </div>
+        <div class="box-toggle" id="filterToggleBtn"><span>Filter</span><span id="filterArrow">▸</span></div>
       </div>
       <div class="box-body">
         <div class="group" id="filterDropGroup">
@@ -867,22 +361,19 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
-        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন (একবার দিলে সেভ থাকবে)">File</button>
+        <button type="button" class="btn-dir" id="chooseFolderBtn">File</button>
       </div>
       <div class="group" id="subjectDropGroup">
         <input type="file" id="imgInput" accept="image/*" style="display: none;" />
         <input type="file" id="fallbackFolderInput" webkitdirectory directory multiple accept="image/*" style="display: none;" />
         <button type="button" class="btn-tool" id="chooseSubjectBtn">Choose File</button>
       </div>
-      <div class="dir-status" id="folderStatusLabel" title="ক্লিক করে সংরক্ষিত ফোল্ডার কানেক্ট বা পরিবর্তন করুন">ফোল্ডার সিলেক্ট করা হয়নি</div>
+      <div class="dir-status" id="folderStatusLabel">ফোল্ডার সিলেক্ট করা হয়নি</div>
     </div>
 
     <div class="box" id="bacfontBox">
       <div class="box-header">
-        <div class="box-toggle" id="bacfontToggleBtn">
-          <span>subject bg</span>
-          <span id="bacfontArrow">▾</span>
-        </div>
+        <div class="box-toggle" id="bacfontToggleBtn"><span>subject bg</span><span id="bacfontArrow">▾</span></div>
       </div>
       <div class="box-body">
         <div class="group" id="bacfontDropGroup">
@@ -895,10 +386,7 @@
     <div class="box" id="subjectBgColorBox">
       <div class="box-title">
         <span>subject bg Color</span>
-        <label class="chk-row" title="Enable Color Multiply on Image">
-          <input type="checkbox" id="bacfontColorEnableChk" checked />
-          <span>ON</span>
-        </label>
+        <label class="chk-row"><input type="checkbox" id="bacfontColorEnableChk" checked /><span>ON</span></label>
       </div>
       <div class="row">
         <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
@@ -908,12 +396,12 @@
 
     <div class="box" id="publishBox">
       <div class="row">
-        <button type="button" class="btn-manual-save" id="manualSaveSubjectBtn" title="সাব-টেক্সটের ১ম লাইনের নামের ফোল্ডারে ছবিটি ম্যানুয়ালি সেভ করুন">Save</button>
-        <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
+        <button type="button" class="btn-manual-save" id="manualSaveSubjectBtn">Save</button>
+        <button type="button" class="btn-download" id="downloadNoMarginBtn">Download</button>
       </div>
       <div class="row">
-        <button type="button" class="btn-publish" id="fbPublishNowBtn" title="সরাসরি ফেসবুক পেজে পাবলিশ করুন">Publish</button>
-        <button type="button" class="btn-schedule" id="fbScheduleBtn" title="টাইম ফ্রেমের পরবর্তী খালি স্লটে শিডিউল করুন">Schedule</button>
+        <button type="button" class="btn-publish" id="fbPublishNowBtn">Publish</button>
+        <button type="button" class="btn-schedule" id="fbScheduleBtn">Schedule</button>
       </div>
       <div class="fb-status" id="fbStatusLabel"></div>
     </div>
@@ -921,10 +409,10 @@
 
   <!-- সাব-ফোল্ডারের ছবি দেখার উইন্ডো -->
   <div class="folder-modal-backdrop" id="folderModalBackdrop">
-    <div class="folder-modal" id="folderModal">
+    <div class="folder-modal">
       <div class="folder-modal-header">
         <span class="folder-modal-title" id="folderModalTitle">ইমেজ নির্বাচন করুন</span>
-        <button type="button" class="folder-modal-close" id="closeFolderModalBtn" title="বন্ধ করুন">✕</button>
+        <button type="button" class="folder-modal-close" id="closeFolderModalBtn">✕</button>
       </div>
       <div class="folder-modal-body" id="folderModalBody"></div>
     </div>
@@ -969,8 +457,7 @@
     const SUB_BG_COLOR_STORAGE_KEY = "canvas_sub_bg_multiply_color_v1";
     const SUB_BG_COLOR_ENABLED_STORAGE_KEY = "canvas_sub_bg_multiply_enabled_v1";
 
-    const SCHEDULE_STATE_KEY = "canvas_fb_schedule_slots_v1";
-    const SCHEDULE_LOG_KEY = "canvas_fb_schedule_logs_v1";
+    const SCHEDULE_STATE_KEY = "canvas_fb_schedule_slots_v2";
 
     const DIR_HANDLE_DB_NAME = "canvas_studio_fs_db_v1";
     const DIR_HANDLE_STORE_NAME = "handles";
@@ -979,8 +466,6 @@
     const SUB_ROLES_TXT_FILENAME = "subtext_roles.txt";
 
     const CANVAS_TEX_SCALING = 92;
-    const CANVAS_TEX_RELIEF = 3;
-
     const DEFAULT_MARGINS = { top: 110, bottom: 54, left: 63, right: 27, mid: 501 };
 
     const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
@@ -989,22 +474,14 @@
       "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
     ];
 
-    function toBanglaDigits(num) {
-      return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
-    }
-
+    function toBanglaDigits(num) { return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)]); }
     function getFormattedBanglaTodayDate() {
       const now = new Date();
       return `${toBanglaDigits(now.getDate())} ${BN_MONTHS[now.getMonth()]} ${toBanglaDigits(now.getFullYear())}`;
     }
-
     function getDayKey(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
     }
-
     function formatMinutesTo12h(totalMins) {
       const norm = ((totalMins % 1440) + 1440) % 1440;
       const h24 = Math.floor(norm / 60);
@@ -1016,14 +493,8 @@
 
     function buildTimeFrameSlots() {
       const slots = [];
-      // 10:00 AM (600) থেকে 12:00 AM (1440) -> প্রতি ১৫ মিনিট
-      for (let m = 600; m < 1440; m += 15) {
-        slots.push({ key: `m_${m}`, minutes: m, group: "day", label: formatMinutesTo12h(m) });
-      }
-      // 12:00 AM (0) থেকে 10:00 AM (600) -> প্রতি ৩০ মিনিট
-      for (let m = 0; m < 600; m += 30) {
-        slots.push({ key: `m_${m}`, minutes: m, group: "night", label: formatMinutesTo12h(m) });
-      }
+      for (let m = 600; m < 1440; m += 15) slots.push({ key: `m_${m}`, minutes: m, group: "day", label: formatMinutesTo12h(m) });
+      for (let m = 0; m < 600; m += 30) slots.push({ key: `m_${m}`, minutes: m, group: "night", label: formatMinutesTo12h(m) });
       return slots;
     }
 
@@ -1031,66 +502,28 @@
 
     const daySlotsGrid = document.getElementById("daySlotsGrid");
     const nightSlotsGrid = document.getElementById("nightSlotsGrid");
-    const scheduleLogList = document.getElementById("scheduleLogList");
-    const selectAllSlotsBtn = document.getElementById("selectAllSlotsBtn");
+    const uncheckAllSlotsBtn = document.getElementById("uncheckAllSlotsBtn");
     const resetBookedSlotsBtn = document.getElementById("resetBookedSlotsBtn");
-    const clearScheduleLogBtn = document.getElementById("clearScheduleLogBtn");
 
     function loadScheduleState() {
-      try {
-        return JSON.parse(localStorage.getItem(SCHEDULE_STATE_KEY) || "{}");
-      } catch (e) {
-        return {};
-      }
+      try { return JSON.parse(localStorage.getItem(SCHEDULE_STATE_KEY) || "{}"); } catch (e) { return {}; }
     }
-
     function saveScheduleState(state) {
-      try {
-        localStorage.setItem(SCHEDULE_STATE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      try { localStorage.setItem(SCHEDULE_STATE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    function loadScheduleLogs() {
-      try {
-        return JSON.parse(localStorage.getItem(SCHEDULE_LOG_KEY) || "[]");
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveScheduleLogs(logs) {
-      try {
-        localStorage.setItem(SCHEDULE_LOG_KEY, JSON.stringify(logs.slice(0, 60)));
-      } catch (e) {}
-    }
-
+    // সব বক্স ডিফল্টভাবে আনটিক (booked: {}) থাকবে
     function ensureDayState(state, dayKey) {
       if (!state[dayKey]) {
-        state[dayKey] = { enabled: {}, booked: {} };
-        TIME_FRAME_SLOTS.forEach((s) => {
-          state[dayKey].enabled[s.key] = true;
-        });
+        state[dayKey] = { booked: {}, manual: {} };
       }
+      if (!state[dayKey].booked) state[dayKey].booked = {};
+      if (!state[dayKey].manual) state[dayKey].manual = {};
       return state[dayKey];
     }
 
-    function renderScheduleLogs() {
-      const logs = loadScheduleLogs();
-      if (!logs.length) {
-        scheduleLogList.innerHTML = `<div class="schedule-log-empty">এখনো কোনো পোস্ট শিডিউল হয়নি।</div>`;
-        return;
-      }
-      scheduleLogList.innerHTML = logs.map((item) => `
-        <div class="schedule-log-item">
-          <strong>${item.slotLabel}</strong> (${item.dayKey})<br/>
-          ${item.title || "Untitled Post"} • ID: ${item.postId || "OK"}
-        </div>
-      `).join("");
-    }
-
     function renderTimeFrameGrid() {
-      const now = new Date();
-      const todayKey = getDayKey(now);
+      const todayKey = getDayKey(new Date());
       const state = loadScheduleState();
       const dayState = ensureDayState(state, todayKey);
       saveScheduleState(state);
@@ -1099,21 +532,26 @@
       nightSlotsGrid.innerHTML = "";
 
       TIME_FRAME_SLOTS.forEach((slot) => {
-        const isEnabled = dayState.enabled[slot.key] !== false;
         const isBooked = Boolean(dayState.booked[slot.key]);
+        const isManual = Boolean(dayState.manual[slot.key]);
+        const isChecked = isBooked || isManual;
 
         const label = document.createElement("label");
-        label.className = `tf-slot ${isBooked ? "booked" : (isEnabled ? "enabled" : "disabled")}`;
+        label.className = `tf-slot ${isBooked ? "booked" : (isManual ? "checked-manual" : "")}`;
 
         const chk = document.createElement("input");
         chk.type = "checkbox";
-        chk.checked = isEnabled || isBooked;
-        chk.disabled = isBooked;
+        chk.checked = isChecked;
 
         chk.addEventListener("change", () => {
           const st = loadScheduleState();
           const ds = ensureDayState(st, getDayKey(new Date()));
-          ds.enabled[slot.key] = chk.checked;
+          if (chk.checked) {
+            ds.manual[slot.key] = true;
+          } else {
+            delete ds.manual[slot.key];
+            delete ds.booked[slot.key];
+          }
           saveScheduleState(st);
           renderTimeFrameGrid();
         });
@@ -1129,10 +567,11 @@
       });
     }
 
-    selectAllSlotsBtn.addEventListener("click", () => {
+    uncheckAllSlotsBtn.addEventListener("click", () => {
       const st = loadScheduleState();
       const ds = ensureDayState(st, getDayKey(new Date()));
-      TIME_FRAME_SLOTS.forEach((s) => { ds.enabled[s.key] = true; });
+      ds.manual = {};
+      ds.booked = {};
       saveScheduleState(st);
       renderTimeFrameGrid();
     });
@@ -1141,14 +580,9 @@
       const st = loadScheduleState();
       const ds = ensureDayState(st, getDayKey(new Date()));
       ds.booked = {};
-      TIME_FRAME_SLOTS.forEach((s) => { ds.enabled[s.key] = true; });
+      ds.manual = {};
       saveScheduleState(st);
       renderTimeFrameGrid();
-    });
-
-    clearScheduleLogBtn.addEventListener("click", () => {
-      saveScheduleLogs([]);
-      renderScheduleLogs();
     });
 
     function getNextScheduleTimestampFromTimeFrame() {
@@ -1163,9 +597,7 @@
 
         const sortedSlots = [...TIME_FRAME_SLOTS].sort((a, b) => a.minutes - b.minutes);
         for (const slot of sortedSlots) {
-          if (ds.enabled[slot.key] === false) continue;
           if (ds.booked[slot.key]) continue;
-
           const candidate = new Date(baseDay.getTime() + slot.minutes * 60 * 1000);
           if (candidate.getTime() >= minAllowedMs) {
             return {
@@ -1191,156 +623,103 @@
 
     function createDefaultWhiteBg() {
       const c = document.createElement("canvas");
-      c.width = CANVAS_W;
-      c.height = CANVAS_H;
+      c.width = CANVAS_W; c.height = CANVAS_H;
       const g = c.getContext("2d");
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      const img = new Image();
-      img.src = c.toDataURL("image/png");
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      const img = new Image(); img.src = c.toDataURL("image/png");
       return img;
     }
 
-    const previewArea = document.getElementById("previewArea");
     const canvasStage = document.getElementById("canvasStage");
-    const subjectDropGroup = document.getElementById("subjectDropGroup");
-    const bacfontDropGroup = document.getElementById("bacfontDropGroup");
-    const filterDropGroup = document.getElementById("filterDropGroup");
-
     const lockMarginsChk = document.getElementById("lockMarginsChk");
     const showMarginsChk = document.getElementById("showMarginsChk");
-
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
     const quoteArrow = document.getElementById("quoteArrow");
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
-
     const bgBox = document.getElementById("bgBox");
     const bgToggleBtn = document.getElementById("bgToggleBtn");
     const bgArrow = document.getElementById("bgArrow");
-
     const borderBox = document.getElementById("borderBox");
     const borderToggleBtn = document.getElementById("borderToggleBtn");
     const borderArrow = document.getElementById("borderArrow");
-
     const logoBox = document.getElementById("logoBox");
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
-
     const filterImageBox = document.getElementById("filterImageBox");
     const filterToggleBtn = document.getElementById("filterToggleBtn");
     const filterArrow = document.getElementById("filterArrow");
-
     const bacfontBox = document.getElementById("bacfontBox");
     const bacfontToggleBtn = document.getElementById("bacfontToggleBtn");
     const bacfontArrow = document.getElementById("bacfontArrow");
     const bacfontInput = document.getElementById("bacfontInput");
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
-
     const filterInput = document.getElementById("filterInput");
     const chooseFilterBtn = document.getElementById("chooseFilterBtn");
-
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
-
     const manualSaveSubjectBtn = document.getElementById("manualSaveSubjectBtn");
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
     const fbPublishNowBtn = document.getElementById("fbPublishNowBtn");
     const fbScheduleBtn = document.getElementById("fbScheduleBtn");
     const fbStatusLabel = document.getElementById("fbStatusLabel");
-
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
     const chooseFolderBtn = document.getElementById("chooseFolderBtn");
     const folderStatusLabel = document.getElementById("folderStatusLabel");
     const fallbackFolderInput = document.getElementById("fallbackFolderInput");
     const imgInput = document.getElementById("imgInput");
-
     const chooseSubFolderBtn = document.getElementById("chooseSubFolderBtn");
     const saveSubRoleBtn = document.getElementById("saveSubRoleBtn");
     const subSuggestBox = document.getElementById("subSuggestBox");
     const subSuggestChips = document.getElementById("subSuggestChips");
-
     const folderModalBackdrop = document.getElementById("folderModalBackdrop");
     const folderModalTitle = document.getElementById("folderModalTitle");
     const folderModalBody = document.getElementById("folderModalBody");
     const closeFolderModalBtn = document.getElementById("closeFolderModalBtn");
-
     const savePromptBar = document.getElementById("savePromptBar");
     const savePromptText = document.getElementById("savePromptText");
     const confirmSaveToFolderBtn = document.getElementById("confirmSaveToFolderBtn");
     const confirmSaveSeparateFolderBtn = document.getElementById("confirmSaveSeparateFolderBtn");
     const cancelSaveToFolderBtn = document.getElementById("cancelSaveToFolderBtn");
-
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
-
     const highlightPopover = document.getElementById("highlightPopover");
     const confirmHighlightBtn = document.getElementById("confirmHighlightBtn");
     const removeHighlightBtn = document.getElementById("removeHighlightBtn");
     const cancelHighlightBtn = document.getElementById("cancelHighlightBtn");
-
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
     const subSizeVal = document.getElementById("subSizeVal");
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
-
     const bottomTextInput = document.getElementById("bottomTextInput");
-
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
-    canvas.width = CANVAS_W;
-    canvas.height = CANVAS_H;
+    canvas.width = CANVAS_W; canvas.height = CANVAS_H;
 
     let renderRafId = null;
     function scheduleRender() {
       if (renderRafId !== null) return;
-      renderRafId = requestAnimationFrame(() => {
-        renderRafId = null;
-        render();
-      });
+      renderRafId = requestAnimationFrame(() => { renderRafId = null; render(); });
     }
 
     let marginsState = { ...DEFAULT_MARGINS };
     let quoteOffsetsState = { x: 2, y: 37 };
     let currentQuoteRect = null;
-    let draggingQuote = false;
-    let quoteDragOffset = { x: 0, y: 0 };
-
-    let subjectFileHandle = null;
-    let lastSubjectFileModified = 0;
-
-    let bacfontFileHandle = null;
-    let lastBacfontFileModified = 0;
-
-    let rootDirectoryHandle = null;
-    let savedPendingDirHandle = null;
-
-    let subRoleDirectoryHandle = null;
-    let savedPendingSubRoleDirHandle = null;
+    let rootDirectoryHandle = null, savedPendingDirHandle = null;
+    let subRoleDirectoryHandle = null, savedPendingSubRoleDirHandle = null;
     let subRoleRecords = new Map();
-
-    let fallbackFolderFiles = [];
-    let currentModalThumbUrls = [];
-    let currentOpenedFolderName = "";
-    let dismissedFolderNames = new Set();
-    let newlySavedFolderNames = new Set();
-
-    let currentSubjectSource = null;
-    let subjectInstanceCounter = 0;
-    let lastSavedSubjectSignature = "";
+    let fallbackFolderFiles = [], currentModalThumbUrls = [], currentOpenedFolderName = "";
+    let dismissedFolderNames = new Set(), newlySavedFolderNames = new Set();
+    let currentSubjectSource = null, subjectInstanceCounter = 0, lastSavedSubjectSignature = "";
     let pendingManualSaveConfirm = null;
-    let subFolderCheckTimer = null;
 
-    function resetSavedSubjectGuard() {
-      lastSavedSubjectSignature = "";
-    }
-
+    function resetSavedSubjectGuard() { lastSavedSubjectSignature = ""; }
     function buildSubjectSaveSignature(dirHandle, chosenFolderName) {
       const { line1, line2 } = getSubTextLines();
       const rootName = (dirHandle && dirHandle.name) ? dirHandle.name : "";
@@ -1352,143 +731,65 @@
     const undoStack = [];
     const MAX_UNDO_STEPS = 80;
     let isRestoringUndo = false;
-    let lastTextSnapshot = "";
-    let lastSubTextSnapshot = "";
-    let lastBottomTextSnapshot = "";
 
     function captureSnapshot() {
       return {
-        mainText: textInput.value,
-        subText: subTextInput.value,
-        bottomText: bottomTextInput.value,
-        subSize1: subSizeSlider.value,
-        subSize2: subLine2Slider.value,
-        quoteSize: quoteSlider.value,
-        doubleLayer: doubleLayerChk.checked,
-        showMargins: showMarginsChk.checked,
-        lockMargins: lockMarginsChk.checked,
-        bacfontColorEnabled: bacfontColorEnableChk.checked,
-        bacfontColor: bacfontMultiplyColorInput.value,
-        margins: { ...marginsState },
-        quoteOffsets: { ...quoteOffsetsState },
-        highlights: highlightRanges.map((h) => ({ ...h })),
-        nextHighlightId,
-        hasImage,
-        subjectPos: { ...subjectPos },
-        subjectScale,
+        mainText: textInput.value, subText: subTextInput.value, bottomText: bottomTextInput.value,
+        subSize1: subSizeSlider.value, subSize2: subLine2Slider.value, quoteSize: quoteSlider.value,
+        doubleLayer: doubleLayerChk.checked, showMargins: showMarginsChk.checked, lockMargins: lockMarginsChk.checked,
+        bacfontColorEnabled: bacfontColorEnableChk.checked, bacfontColor: bacfontMultiplyColorInput.value,
+        margins: { ...marginsState }, quoteOffsets: { ...quoteOffsetsState },
+        highlights: highlightRanges.map((h) => ({ ...h })), nextHighlightId,
+        hasImage, subjectPos: { ...subjectPos }, subjectScale,
         subjectCanvasData: hasImage ? subjectCanvas.toDataURL("image/png") : null,
-        hasBacfontImage,
-        bacfontPos: { ...bacfontPos },
-        bacfontScale,
-        bacfontRightMaskInset,
+        hasBacfontImage, bacfontPos: { ...bacfontPos }, bacfontScale,
         bacfontCanvasData: hasBacfontImage ? bacfontCanvas.toDataURL("image/png") : null
       };
     }
 
-    function pushUndoStep(customSnap = null) {
+    function pushUndoStep() {
       if (isRestoringUndo) return;
-      const snap = customSnap || captureSnapshot();
+      const snap = captureSnapshot();
       const serialized = JSON.stringify(snap);
-      if (undoStack.length > 0 && undoStack[undoStack.length - 1].serialized === serialized) {
-        return;
-      }
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1].serialized === serialized) return;
       undoStack.push({ snap, serialized });
-      if (undoStack.length > MAX_UNDO_STEPS) {
-        undoStack.shift();
-      }
-    }
-
-    function syncTextSnapshots() {
-      lastTextSnapshot = textInput.value;
-      lastSubTextSnapshot = subTextInput.value;
-      lastBottomTextSnapshot = bottomTextInput.value;
+      if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
     }
 
     function restoreDataUrlToCanvas(dataUrl, targetCanvas, targetCtx, callback) {
-      if (!dataUrl) {
-        targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        if (callback) callback();
-        return;
-      }
+      if (!dataUrl) { targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); if (callback) callback(); return; }
       const img = new Image();
-      img.onload = () => {
-        targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        targetCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-        if (callback) callback();
-      };
+      img.onload = () => { targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); targetCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H); if (callback) callback(); };
       img.src = dataUrl;
     }
 
     function performUndo() {
-      if (undoStack.length === 0) return;
-      const entry = undoStack.pop();
-      const s = entry.snap;
+      if (!undoStack.length) return;
+      const s = undoStack.pop().snap;
       isRestoringUndo = true;
-
-      textInput.value = s.mainText;
-      subTextInput.value = s.subText;
-      bottomTextInput.value = s.bottomText;
-      subSizeSlider.value = s.subSize1;
-      subLine2Slider.value = s.subSize2;
-      quoteSlider.value = s.quoteSize;
-      doubleLayerChk.checked = s.doubleLayer;
-      showMarginsChk.checked = s.showMargins;
-      lockMarginsChk.checked = s.lockMargins;
-      bacfontColorEnableChk.checked = s.bacfontColorEnabled;
-      bacfontMultiplyColorInput.value = s.bacfontColor;
-
-      marginsState = { ...s.margins };
-      saveMarginsAsDefault();
-      quoteOffsetsState = { ...s.quoteOffsets };
-      saveQuoteOffsets();
-      saveSubBgColorSettings();
-
-      highlightRanges = s.highlights.map((h) => ({ ...h }));
-      nextHighlightId = s.nextHighlightId;
-
-      hasImage = s.hasImage;
-      subjectPos = { ...s.subjectPos };
-      subjectScale = s.subjectScale;
-
-      hasBacfontImage = s.hasBacfontImage;
-      bacfontPos = { ...s.bacfontPos };
-      bacfontScale = s.bacfontScale;
-      bacfontRightMaskInset = s.bacfontRightMaskInset;
+      textInput.value = s.mainText; subTextInput.value = s.subText; bottomTextInput.value = s.bottomText;
+      subSizeSlider.value = s.subSize1; subLine2Slider.value = s.subSize2; quoteSlider.value = s.quoteSize;
+      doubleLayerChk.checked = s.doubleLayer; showMarginsChk.checked = s.showMargins; lockMarginsChk.checked = s.lockMargins;
+      bacfontColorEnableChk.checked = s.bacfontColorEnabled; bacfontMultiplyColorInput.value = s.bacfontColor;
+      marginsState = { ...s.margins }; quoteOffsetsState = { ...s.quoteOffsets };
+      highlightRanges = s.highlights.map((h) => ({ ...h })); nextHighlightId = s.nextHighlightId;
+      hasImage = s.hasImage; subjectPos = { ...s.subjectPos }; subjectScale = s.subjectScale;
+      hasBacfontImage = s.hasBacfontImage; bacfontPos = { ...s.bacfontPos }; bacfontScale = s.bacfontScale;
       cachedBacfontRawBounds = null;
-
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
-      invalidateMainLayoutCache();
-      syncLabels();
-      syncTextSnapshots();
-      updateSubRoleSuggestions();
-
-      let pendingLoads = 2;
-      const doneOne = () => {
-        pendingLoads--;
-        if (pendingLoads <= 0) {
-          if (hasBacfontImage) cachedBacfontRawBounds = scanBacfontRawPixelBounds();
-          isRestoringUndo = false;
-          render();
-        }
-      };
-
-      restoreDataUrlToCanvas(s.subjectCanvasData, subjectCanvas, subjectCtx, doneOne);
-      restoreDataUrlToCanvas(s.bacfontCanvasData, bacfontCanvas, bacfontCtx, doneOne);
+      invalidateMainLayoutCache(); syncLabels(); updateSubRoleSuggestions();
+      let pending = 2;
+      const done = () => { if (--pending <= 0) { if (hasBacfontImage) cachedBacfontRawBounds = scanBacfontRawPixelBounds(); isRestoringUndo = false; render(); } };
+      restoreDataUrlToCanvas(s.subjectCanvasData, subjectCanvas, subjectCtx, done);
+      restoreDataUrlToCanvas(s.bacfontCanvasData, bacfontCanvas, bacfontCtx, done);
     }
 
     function openDirHandleDatabase() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          reject(new Error("IndexedDB supported নয়"));
-          return;
-        }
+        if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
         const req = indexedDB.open(DIR_HANDLE_DB_NAME, 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(DIR_HANDLE_STORE_NAME)) {
-            db.createObjectStore(DIR_HANDLE_STORE_NAME);
-          }
+          if (!db.objectStoreNames.contains(DIR_HANDLE_STORE_NAME)) db.createObjectStore(DIR_HANDLE_STORE_NAME);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -1501,8 +802,7 @@
         await new Promise((resolve, reject) => {
           const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readwrite");
           tx.objectStore(DIR_HANDLE_STORE_NAME).put(dirHandle, key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
+          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
         });
         db.close();
       } catch (e) {}
@@ -1511,79 +811,53 @@
     async function loadDirectoryHandleFromDb(key) {
       try {
         const db = await openDirHandleDatabase();
-        const handle = await new Promise((resolve, reject) => {
+        const h = await new Promise((resolve, reject) => {
           const tx = db.transaction(DIR_HANDLE_STORE_NAME, "readonly");
           const req = tx.objectStore(DIR_HANDLE_STORE_NAME).get(key);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
+          req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error);
         });
         db.close();
-        return handle;
-      } catch (e) {
-        return null;
-      }
+        return h;
+      } catch (e) { return null; }
     }
 
     function applyConnectedDirectoryUI(dirHandle) {
-      rootDirectoryHandle = dirHandle;
-      savedPendingDirHandle = null;
-      fallbackFolderFiles = [];
-      chooseFolderBtn.classList.remove("saved-pending");
-      chooseFolderBtn.classList.add("connected");
+      rootDirectoryHandle = dirHandle; savedPendingDirHandle = null; fallbackFolderFiles = [];
+      chooseFolderBtn.classList.remove("saved-pending"); chooseFolderBtn.classList.add("connected");
       folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name}`;
-      folderStatusLabel.classList.remove("pending");
-      folderStatusLabel.classList.add("active");
+      folderStatusLabel.classList.remove("pending"); folderStatusLabel.classList.add("active");
     }
-
     function applyPendingDirectoryUI(dirHandle) {
       savedPendingDirHandle = dirHandle;
-      chooseFolderBtn.classList.remove("connected");
-      chooseFolderBtn.classList.add("saved-pending");
+      chooseFolderBtn.classList.remove("connected"); chooseFolderBtn.classList.add("saved-pending");
       folderStatusLabel.textContent = `ফোল্ডার: ${dirHandle.name} (অ্যাক্সেস দিতে ক্লিক করুন)`;
-      folderStatusLabel.classList.remove("active");
-      folderStatusLabel.classList.add("pending");
+      folderStatusLabel.classList.remove("active"); folderStatusLabel.classList.add("pending");
     }
-
     function applyConnectedSubRoleDirUI(dirHandle) {
-      subRoleDirectoryHandle = dirHandle;
-      savedPendingSubRoleDirHandle = null;
-      chooseSubFolderBtn.classList.remove("saved-pending");
-      chooseSubFolderBtn.classList.add("connected");
+      subRoleDirectoryHandle = dirHandle; savedPendingSubRoleDirHandle = null;
+      chooseSubFolderBtn.classList.remove("saved-pending"); chooseSubFolderBtn.classList.add("connected");
     }
-
     function applyPendingSubRoleDirUI(dirHandle) {
       savedPendingSubRoleDirHandle = dirHandle;
-      chooseSubFolderBtn.classList.remove("connected");
-      chooseSubFolderBtn.classList.add("saved-pending");
+      chooseSubFolderBtn.classList.remove("connected"); chooseSubFolderBtn.classList.add("saved-pending");
     }
 
     function parseSubRolesText(rawText) {
       const map = new Map();
       if (!rawText || !rawText.trim()) return map;
-      const blocks = rawText.replace(/\r\n/g, "\n").split(/\n-{3,}\n/g);
-      for (const blk of blocks) {
+      for (const blk of rawText.replace(/\r\n/g, "\n").split(/\n-{3,}\n/g)) {
         const lines = blk.split("\n").map((l) => l.trim()).filter(Boolean);
-        let name = "";
-        let roles = [];
+        let name = "", roles = [];
         for (const ln of lines) {
-          if (/^(নাম|name)\s*[:ঃ]/i.test(ln)) {
-            name = ln.replace(/^(নাম|name)\s*[:ঃ]/i, "").trim();
-          } else if (/^(পদবী|role|roles|title)\s*[:ঃ]/i.test(ln)) {
-            const rawRoles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "");
-            roles = rawRoles.split("|").map((r) => r.trim()).filter(Boolean);
-          }
+          if (/^(নাম|name)\s*[:ঃ]/i.test(ln)) name = ln.replace(/^(নাম|name)\s*[:ঃ]/i, "").trim();
+          else if (/^(পদবী|role|roles|title)\s*[:ঃ]/i.test(ln)) roles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "").split("|").map((r) => r.trim()).filter(Boolean);
         }
-        if (name && roles.length > 0) {
+        if (name && roles.length) {
           const key = normalizeFolderToken(name);
           if (!key) continue;
           const existing = map.get(key);
-          if (existing) {
-            for (const r of roles) {
-              if (!existing.roles.includes(r)) existing.roles.push(r);
-            }
-          } else {
-            map.set(key, { name, roles: [...roles] });
-          }
+          if (existing) roles.forEach((r) => { if (!existing.roles.includes(r)) existing.roles.push(r); });
+          else map.set(key, { name, roles: [...roles] });
         }
       }
       return map;
@@ -1592,8 +866,7 @@
     function serializeSubRolesMap(map) {
       const blocks = [];
       for (const [, item] of map.entries()) {
-        if (!item.name || !item.roles || !item.roles.length) continue;
-        blocks.push(`নাম: ${item.name}\nপদবী: ${item.roles.join(" | ")}`);
+        if (item.name && item.roles?.length) blocks.push(`নাম: ${item.name}\nপদবী: ${item.roles.join(" | ")}`);
       }
       return blocks.join("\n---\n") + (blocks.length ? "\n" : "");
     }
@@ -1601,37 +874,29 @@
     async function readSubRolesFileFromDir(dirHandle) {
       if (!dirHandle) return;
       try {
-        const fileHandle = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: false });
-        const file = await fileHandle.getFile();
-        const text = await file.text();
+        const fh = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: false });
+        const text = await (await fh.getFile()).text();
         subRoleRecords = parseSubRolesText(text);
-      } catch (err) {
-        subRoleRecords.clear();
-      }
+      } catch (e) { subRoleRecords.clear(); }
     }
 
     async function writeSubRolesFileToDir(dirHandle) {
       if (!dirHandle) return false;
       try {
-        const fileHandle = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(serializeSubRolesMap(subRoleRecords));
-        await writable.close();
+        const fh = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: true });
+        const w = await fh.createWritable();
+        await w.write(serializeSubRolesMap(subRoleRecords));
+        await w.close();
         return true;
-      } catch (err) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     async function ensureSubRoleDirectoryPermission(promptIfNeeded = true) {
       if (subRoleDirectoryHandle) return subRoleDirectoryHandle;
       if (!savedPendingSubRoleDirHandle) return null;
       try {
-        const opts = { mode: "readwrite" };
-        let perm = await savedPendingSubRoleDirHandle.queryPermission(opts);
-        if (perm !== "granted" && promptIfNeeded) {
-          perm = await savedPendingSubRoleDirHandle.requestPermission(opts);
-        }
+        let perm = await savedPendingSubRoleDirHandle.queryPermission({ mode: "readwrite" });
+        if (perm !== "granted" && promptIfNeeded) perm = await savedPendingSubRoleDirHandle.requestPermission({ mode: "readwrite" });
         if (perm === "granted") {
           const restored = savedPendingSubRoleDirHandle;
           applyConnectedSubRoleDirUI(restored);
@@ -1639,7 +904,7 @@
           updateSubRoleSuggestions();
           return restored;
         }
-      } catch (err) {}
+      } catch (e) {}
       return null;
     }
 
@@ -1647,17 +912,14 @@
       if (rootDirectoryHandle) return rootDirectoryHandle;
       if (!savedPendingDirHandle) return null;
       try {
-        const opts = { mode: "readwrite" };
-        let perm = await savedPendingDirHandle.queryPermission(opts);
-        if (perm !== "granted" && promptIfNeeded) {
-          perm = await savedPendingDirHandle.requestPermission(opts);
-        }
+        let perm = await savedPendingDirHandle.queryPermission({ mode: "readwrite" });
+        if (perm !== "granted" && promptIfNeeded) perm = await savedPendingDirHandle.requestPermission({ mode: "readwrite" });
         if (perm === "granted") {
           const restored = savedPendingDirHandle;
           applyConnectedDirectoryUI(restored);
           return restored;
         }
-      } catch (err) {}
+      } catch (e) {}
       return null;
     }
 
@@ -1665,60 +927,21 @@
       subRoleRecords.clear();
       updateSubRoleSuggestions();
       if (typeof window.showDirectoryPicker !== "function") return;
-
-      const storedSubjectHandle = await loadDirectoryHandleFromDb(DIR_HANDLE_KEY);
-      if (storedSubjectHandle) {
+      const storedSub = await loadDirectoryHandleFromDb(DIR_HANDLE_KEY);
+      if (storedSub) {
         try {
-          const perm = await storedSubjectHandle.queryPermission({ mode: "readwrite" });
-          if (perm === "granted") {
-            applyConnectedDirectoryUI(storedSubjectHandle);
-            await checkAndOpenMatchingSubfolder({ fromClick: false });
-          } else {
-            applyPendingDirectoryUI(storedSubjectHandle);
-          }
-        } catch (err) {
-          applyPendingDirectoryUI(storedSubjectHandle);
-        }
+          if (await storedSub.queryPermission({ mode: "readwrite" }) === "granted") { applyConnectedDirectoryUI(storedSub); await checkAndOpenMatchingSubfolder(); }
+          else applyPendingDirectoryUI(storedSub);
+        } catch (e) { applyPendingDirectoryUI(storedSub); }
       }
-
-      const storedSubRoleHandle = await loadDirectoryHandleFromDb(SUB_DIR_HANDLE_KEY);
-      if (storedSubRoleHandle) {
+      const storedRole = await loadDirectoryHandleFromDb(SUB_DIR_HANDLE_KEY);
+      if (storedRole) {
         try {
-          const perm = await storedSubRoleHandle.queryPermission({ mode: "readwrite" });
-          if (perm === "granted") {
-            applyConnectedSubRoleDirUI(storedSubRoleHandle);
-            await readSubRolesFileFromDir(storedSubRoleHandle);
-            updateSubRoleSuggestions();
-          } else {
-            applyPendingSubRoleDirUI(storedSubRoleHandle);
-          }
-        } catch (err) {
-          applyPendingSubRoleDirUI(storedSubRoleHandle);
-        }
+          if (await storedRole.queryPermission({ mode: "readwrite" }) === "granted") { applyConnectedSubRoleDirUI(storedRole); await readSubRolesFileFromDir(storedRole); updateSubRoleSuggestions(); }
+          else applyPendingSubRoleDirUI(storedRole);
+        } catch (e) { applyPendingSubRoleDirUI(storedRole); }
       }
     }
-
-    async function handleFirstUserActivationForSavedFolder() {
-      if (savedPendingDirHandle && !rootDirectoryHandle) {
-        const restored = await ensureSavedDirectoryPermission(true);
-        if (restored) await checkAndOpenMatchingSubfolder({ fromClick: false });
-      }
-      if (savedPendingSubRoleDirHandle && !subRoleDirectoryHandle) {
-        await ensureSubRoleDirectoryPermission(true);
-      }
-    }
-
-    window.addEventListener("pointerdown", handleFirstUserActivationForSavedFolder, { passive: true });
-    window.addEventListener("keydown", handleFirstUserActivationForSavedFolder, { passive: true });
-
-    folderStatusLabel.addEventListener("click", async () => {
-      if (savedPendingDirHandle && !rootDirectoryHandle) {
-        const restored = await ensureSavedDirectoryPermission(true);
-        if (restored) await checkAndOpenMatchingSubfolder({ fromClick: true });
-      } else {
-        chooseFolderBtn.click();
-      }
-    });
 
     chooseSubFolderBtn.addEventListener("click", async () => {
       if (typeof window.showDirectoryPicker === "function") {
@@ -1728,26 +951,26 @@
           await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
           await readSubRolesFileFromDir(dirHandle);
           updateSubRoleSuggestions();
-        } catch (err) {}
+        } catch (e) {}
       }
     });
 
     function getSubTextLines() {
       const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-      const line1 = (rawLines[0] || "").trim();
-      const line2 = rawLines.slice(1).join(" ").trim();
-      return { line1, line2 };
+      return { line1: (rawLines[0] || "").trim(), line2: rawLines.slice(1).join(" ").trim() };
     }
 
-    function applyRoleToSecondLine(roleText) {
-      if (!roleText) return;
-      pushUndoStep();
-      const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-      const firstLine = rawLines[0] || "";
-      subTextInput.value = `${firstLine}\n${roleText}`;
-      lastSubTextSnapshot = subTextInput.value;
-      resetSavedSubjectGuard();
-      render();
+    function normalizeFolderToken(name) { return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim(); }
+
+    function computeNameSimilarity(a, b) {
+      const s1 = normalizeFolderToken(a), s2 = normalizeFolderToken(b);
+      if (!s1 || !s2) return 0;
+      if (s1 === s2) return 1;
+      if (s1.includes(s2) || s2.includes(s1)) return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
+      const m = s1.length, n = s2.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = s1[i - 1] === s2[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+      return (2 * dp[m][n]) / (m + n);
     }
 
     function getMatchingRolesForName(queryName, minThreshold = 1) {
@@ -1755,99 +978,59 @@
       if (!normQ) return [];
       const matches = [];
       for (const [key, rec] of subRoleRecords.entries()) {
-        if (!rec.roles || !rec.roles.length) continue;
+        if (!rec.roles?.length) continue;
         let score = computeNameSimilarity(queryName, rec.name);
         if (key === normQ) score = 1;
         if (score >= minThreshold) matches.push({ matchedName: rec.name, score, roles: rec.roles });
       }
-      matches.sort((a, b) => b.score - a.score);
-      return matches;
+      return matches.sort((a, b) => b.score - a.score);
     }
 
     function updateSubRoleSuggestions() {
       const { line1 } = getSubTextLines();
-      if (!line1 || !subRoleDirectoryHandle) {
-        subSuggestBox.classList.remove("visible");
-        subSuggestChips.innerHTML = "";
-        return;
-      }
+      if (!line1 || !subRoleDirectoryHandle) { subSuggestBox.classList.remove("visible"); subSuggestChips.innerHTML = ""; return; }
       const matches = getMatchingRolesForName(line1, 1);
-      if (!matches.length) {
-        subSuggestBox.classList.remove("visible");
-        subSuggestChips.innerHTML = "";
-        return;
-      }
-      const roleBestPctMap = new Map();
+      if (!matches.length) { subSuggestBox.classList.remove("visible"); subSuggestChips.innerHTML = ""; return; }
+      const map = new Map();
       for (const m of matches) {
         const pct = Math.round(m.score * 100);
-        for (const r of m.roles) {
-          const prevPct = roleBestPctMap.get(r);
-          if (prevPct === undefined || pct > prevPct) roleBestPctMap.set(r, pct);
-        }
+        for (const r of m.roles) map.set(r, Math.max(map.get(r) || 0, pct));
       }
       subSuggestChips.innerHTML = "";
-      for (const [role, pct] of roleBestPctMap.entries()) {
+      for (const [role, pct] of map.entries()) {
         const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "sub-suggest-chip";
+        chip.type = "button"; chip.className = "sub-suggest-chip";
         chip.textContent = `${role}(${toBanglaDigits(pct)})`;
-        chip.addEventListener("click", () => applyRoleToSecondLine(role));
+        chip.addEventListener("click", () => {
+          const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+          subTextInput.value = `${lines[0] || ""}\n${role}`;
+          resetSavedSubjectGuard(); render();
+        });
         subSuggestChips.appendChild(chip);
       }
       subSuggestBox.classList.add("visible");
     }
 
-    async function saveCurrentSubRoleToFolder() {
+    async function saveCurrentSubRoleToFolder({ silent = false } = {}) {
       const { line1, line2 } = getSubTextLines();
-      if (!line1 || !line2) return;
-      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(true);
-      if (!subRoleDirectoryHandle && typeof window.showDirectoryPicker === "function") {
-        try {
-          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-          applyConnectedSubRoleDirUI(dirHandle);
-          await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
-        } catch (err) {}
-      }
-      if (!subRoleDirectoryHandle) return;
+      if (!line1 || !line2) return false;
+      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(!silent);
+      if (!subRoleDirectoryHandle) return false;
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       const key = normalizeFolderToken(line1);
       const existing = subRoleRecords.get(key);
-      if (existing) {
-        existing.name = line1;
-        if (!existing.roles.includes(line2)) existing.roles.push(line2);
-      } else {
-        subRoleRecords.set(key, { name: line1, roles: [line2] });
-      }
-      await writeSubRolesFileToDir(subRoleDirectoryHandle);
+      if (existing) { existing.name = line1; if (!existing.roles.includes(line2)) existing.roles.push(line2); }
+      else subRoleRecords.set(key, { name: line1, roles: [line2] });
+      const ok = await writeSubRolesFileToDir(subRoleDirectoryHandle);
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       updateSubRoleSuggestions();
+      return ok;
     }
 
-    saveSubRoleBtn.addEventListener("click", saveCurrentSubRoleToFolder);
+    saveSubRoleBtn.addEventListener("click", () => saveCurrentSubRoleToFolder({ silent: false }));
 
     function getFirstSubTextLineName() {
-      const firstLine = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n")[0].trim();
-      return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
-    }
-
-    function normalizeFolderToken(name) {
-      return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim();
-    }
-
-    function computeNameSimilarity(a, b) {
-      const s1 = normalizeFolderToken(a);
-      const s2 = normalizeFolderToken(b);
-      if (!s1 || !s2) return 0;
-      if (s1 === s2) return 1;
-      if (s1.includes(s2) || s2.includes(s1)) return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
-      const m = s1.length, n = s2.length;
-      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          dp[i][j] = s1[i - 1] === s2[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
-        }
-      }
-      return (2 * dp[m][n]) / (m + n);
+      return (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n")[0].trim().replace(/[\\/:*?"<>|]/g, "").trim();
     }
 
     async function findBestMatchingSubfolder(dirHandle, targetName, minThreshold = 1) {
@@ -1856,92 +1039,79 @@
       try {
         for await (const [entryName, handle] of dirHandle.entries()) {
           if (handle.kind === "directory") {
-            if (entryName.trim().toLowerCase() === targetName.toLowerCase()) {
-              return { folderName: entryName, handle, score: 1, exactMatch: true };
-            }
+            if (entryName.trim().toLowerCase() === targetName.toLowerCase()) return { folderName: entryName, handle, score: 1, exactMatch: true };
             const score = computeNameSimilarity(targetName, entryName);
-            if (score >= minThreshold && (!best || score > best.score)) {
-              best = { folderName: entryName, handle, score, exactMatch: false };
-            }
+            if (score >= minThreshold && (!best || score > best.score)) best = { folderName: entryName, handle, score, exactMatch: false };
           }
         }
       } catch (e) {}
       return best;
     }
 
-    function hideSavePrompt() {
-      pendingManualSaveConfirm = null;
-      savePromptBar.classList.remove("visible");
-    }
+    function hideSavePrompt() { pendingManualSaveConfirm = null; savePromptBar.classList.remove("visible"); }
 
     async function executeSaveToSpecificFolder(dirHandle, chosenFolderName, options = {}) {
       const { markAsNewlySaved = true } = options;
       hideSavePrompt();
-      if (!dirHandle || !hasImage) return;
+      if (!dirHandle || !hasImage) return false;
       const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
-      if (!safeFolderName) return;
+      if (!safeFolderName) return false;
       const sig = buildSubjectSaveSignature(dirHandle, safeFolderName);
-      if (sig && sig === lastSavedSubjectSignature) {
-        folderStatusLabel.textContent = `ইতিমধ্যে সেভ করা আছে: ${safeFolderName}`;
-        folderStatusLabel.classList.add("active");
-        return;
-      }
+      if (sig && sig === lastSavedSubjectSignature) return true;
       try {
         const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
         let blobToWrite = null, ext = ".png";
         const src = currentSubjectSource;
-        if (src && src.file) {
+        if (src?.file) {
           blobToWrite = src.file;
-          if (src.file.name) {
-            const dotIdx = src.file.name.lastIndexOf(".");
-            if (dotIdx > -1) ext = src.file.name.slice(dotIdx).toLowerCase();
-          }
-        } else if (src && src.dataUrl) {
-          const resp = await fetch(src.dataUrl);
-          blobToWrite = await resp.blob();
+          const dotIdx = src.file.name.lastIndexOf(".");
+          if (dotIdx > -1) ext = src.file.name.slice(dotIdx).toLowerCase();
+        } else if (src?.dataUrl) {
+          blobToWrite = await (await fetch(src.dataUrl)).blob();
         } else {
           blobToWrite = await new Promise((resolve) => subjectCanvas.toBlob(resolve, "image/png"));
         }
-        if (!blobToWrite) return;
+        if (!blobToWrite) return false;
         const baseName = `${safeFolderName}_${Date.now()}`;
-        const fileHandle = await subDirHandle.getFileHandle(`${baseName}${ext}`, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(blobToWrite);
-        await writable.close();
+        const fh = await subDirHandle.getFileHandle(`${baseName}${ext}`, { create: true });
+        const w = await fh.createWritable();
+        await w.write(blobToWrite);
+        await w.close();
         lastSavedSubjectSignature = sig;
         if (markAsNewlySaved) newlySavedFolderNames.add(safeFolderName.toLowerCase());
         folderStatusLabel.textContent = `সেভ হয়েছে: ${safeFolderName}/${baseName}${ext}`;
         folderStatusLabel.classList.add("active");
-      } catch (err) {
-        alert("ফোল্ডারে ছবি সেভ করতে সমস্যা হয়েছে।");
-      }
+        return true;
+      } catch (e) { return false; }
     }
 
-    manualSaveSubjectBtn.addEventListener("click", async () => {
-      if (!hasImage) return alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।");
+    async function saveSubjectToFolder({ silent = false } = {}) {
+      if (!hasImage) { if (!silent) alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।"); return false; }
       const targetName = getFirstSubTextLineName();
-      if (!targetName) return alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।");
-      let dirHandle = await ensureSavedDirectoryPermission(true);
-      if (!dirHandle && typeof window.showDirectoryPicker === "function") {
+      if (!targetName) { if (!silent) alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।"); return false; }
+      let dirHandle = await ensureSavedDirectoryPermission(!silent);
+      if (!dirHandle && !silent && typeof window.showDirectoryPicker === "function") {
         try {
           dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
           applyConnectedDirectoryUI(dirHandle);
           await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
-        } catch (err) { return; }
+        } catch (e) { return false; }
       }
-      if (!dirHandle) return;
+      if (!dirHandle) return false;
       const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName, 1);
       const effectiveFolderName = matchedFolder ? matchedFolder.folderName : targetName;
-      if (matchedFolder && !matchedFolder.exactMatch) {
+      if (!silent && matchedFolder && !matchedFolder.exactMatch) {
         pendingManualSaveConfirm = { dirHandle, matchedFolderName: matchedFolder.folderName, newFolderName: targetName };
         savePromptText.textContent = `"${matchedFolder.folderName}" ফোল্ডারের সাথে মিল আছে—সেম ফোল্ডারে সেভ করবেন?`;
         confirmSaveToFolderBtn.textContent = `সেম ফোল্ডার (${matchedFolder.folderName})`;
         confirmSaveSeparateFolderBtn.textContent = `আলাদা ফোল্ডার (${targetName})`;
         savePromptBar.classList.add("visible");
-        return;
+        return false;
       }
-      await executeSaveToSpecificFolder(dirHandle, effectiveFolderName, { markAsNewlySaved: true });
-    });
+      return await executeSaveToSpecificFolder(dirHandle, effectiveFolderName, { markAsNewlySaved: true });
+    }
+
+    manualSaveSubjectBtn.addEventListener("click", () => saveSubjectToFolder({ silent: false }));
 
     confirmSaveToFolderBtn.addEventListener("click", async () => {
       if (!pendingManualSaveConfirm) return hideSavePrompt();
@@ -1953,50 +1123,27 @@
     });
     cancelSaveToFolderBtn.addEventListener("click", hideSavePrompt);
 
-    function clearModalThumbUrls() {
-      currentModalThumbUrls.forEach((u) => { if (u.startsWith("blob:")) URL.revokeObjectURL(u); });
-      currentModalThumbUrls = [];
-    }
-    function closeFolderModal(markCurrentDismissed = false) {
-      if (markCurrentDismissed && currentOpenedFolderName) dismissedFolderNames.add(currentOpenedFolderName.toLowerCase());
-      folderModalBackdrop.classList.remove("open");
-      folderModalBody.innerHTML = "";
-      currentOpenedFolderName = "";
-      clearModalThumbUrls();
+    function clearModalThumbUrls() { currentModalThumbUrls.forEach((u) => { if (u.startsWith("blob:")) URL.revokeObjectURL(u); }); currentModalThumbUrls = []; }
+    function closeFolderModal(markDismissed = false) {
+      if (markDismissed && currentOpenedFolderName) dismissedFolderNames.add(currentOpenedFolderName.toLowerCase());
+      folderModalBackdrop.classList.remove("open"); folderModalBody.innerHTML = ""; currentOpenedFolderName = ""; clearModalThumbUrls();
     }
     closeFolderModalBtn.addEventListener("click", () => closeFolderModal(true));
     folderModalBackdrop.addEventListener("click", (e) => { if (e.target === folderModalBackdrop) closeFolderModal(true); });
 
-    function fileToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function openFolderImagesModal(folderDisplayName, items, matchPercent = 100, typedName = "") {
+    function openFolderImagesModal(folderDisplayName, items) {
       closeFolderModal(false);
       currentOpenedFolderName = folderDisplayName;
       folderModalTitle.textContent = `"${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`;
       folderModalBody.innerHTML = "";
       items.forEach((entry) => {
-        const card = document.createElement("div");
-        card.className = "folder-img-card";
-        const img = document.createElement("img");
-        img.src = entry.url;
-        img.alt = entry.name;
-        const nameEl = document.createElement("div");
-        nameEl.className = "folder-img-name";
-        nameEl.textContent = entry.name;
-        card.appendChild(img);
-        card.appendChild(nameEl);
+        const card = document.createElement("div"); card.className = "folder-img-card";
+        const img = document.createElement("img"); img.src = entry.url; img.alt = entry.name;
+        const nameEl = document.createElement("div"); nameEl.className = "folder-img-name"; nameEl.textContent = entry.name;
+        card.appendChild(img); card.appendChild(nameEl);
         card.addEventListener("click", async () => {
           const chosenFile = entry.file;
           closeFolderModal(false);
-          subjectFileHandle = entry.handle || null;
-          if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
           const loadUrl = chosenFile ? URL.createObjectURL(chosenFile) : (img.currentSrc || entry.url);
           await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { sourceFile: chosenFile });
         });
@@ -2005,53 +1152,42 @@
       folderModalBackdrop.classList.add("open");
     }
 
-    function isImageFileName(name) {
-      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || "");
-    }
+    function isImageFileName(name) { return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || ""); }
 
     async function checkAndOpenMatchingSubfolder() {
       const queryName = getFirstSubTextLineName();
-      if (!queryName) return;
-      const lowerQ = queryName.toLowerCase();
-      if (dismissedFolderNames.has(lowerQ)) return;
-      if (rootDirectoryHandle) {
-        try {
-          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
-          if (!matched || !matched.handle) return;
-          const items = [];
-          for await (const [fName, fHandle] of matched.handle.entries()) {
-            if (fHandle.kind === "file" && isImageFileName(fName)) {
-              const file = await fHandle.getFile();
-              const url = URL.createObjectURL(file);
-              currentModalThumbUrls.push(url);
-              items.push({ name: fName, file, handle: fHandle, url });
-            }
+      if (!queryName || dismissedFolderNames.has(queryName.toLowerCase()) || !rootDirectoryHandle) return;
+      try {
+        const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
+        if (!matched?.handle) return;
+        const items = [];
+        for await (const [fName, fHandle] of matched.handle.entries()) {
+          if (fHandle.kind === "file" && isImageFileName(fName)) {
+            const file = await fHandle.getFile();
+            const url = URL.createObjectURL(file);
+            currentModalThumbUrls.push(url);
+            items.push({ name: fName, file, handle: fHandle, url });
           }
-          if (items.length > 0) openFolderImagesModal(matched.folderName, items, Math.round(matched.score * 100), queryName);
-        } catch (err) {}
-      }
+        }
+        if (items.length) openFolderImagesModal(matched.folderName, items);
+      } catch (e) {}
     }
 
     chooseFolderBtn.addEventListener("click", async () => {
       if (typeof window.showDirectoryPicker === "function") {
         try {
           const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-          dismissedFolderNames.clear();
-          newlySavedFolderNames.clear();
+          dismissedFolderNames.clear(); newlySavedFolderNames.clear();
           applyConnectedDirectoryUI(dirHandle);
           await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
           await checkAndOpenMatchingSubfolder();
-        } catch (err) {}
-      } else {
-        fallbackFolderInput.click();
-      }
+        } catch (e) {}
+      } else fallbackFolderInput.click();
     });
 
-    fallbackFolderInput.addEventListener("change", async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      fallbackFolderFiles = files;
-      folderStatusLabel.textContent = `ফোল্ডার: ${files.length} ফাইল`;
+    fallbackFolderInput.addEventListener("change", (e) => {
+      fallbackFolderFiles = Array.from(e.target.files || []);
+      if (fallbackFolderFiles.length) folderStatusLabel.textContent = `ফোল্ডার: ${fallbackFolderFiles.length} ফাইল`;
     });
 
     function saveSubBgColorSettings() {
@@ -2060,92 +1196,48 @@
         localStorage.setItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY, bacfontColorEnableChk.checked ? "1" : "0");
       } catch (e) {}
     }
-
     function loadSavedSubBgColorSettings() {
       try {
-        const savedColor = localStorage.getItem(SUB_BG_COLOR_STORAGE_KEY);
-        if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) bacfontMultiplyColorInput.value = savedColor;
-        const savedEnabled = localStorage.getItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY);
-        if (savedEnabled !== null) bacfontColorEnableChk.checked = savedEnabled === "1" || savedEnabled === "true";
+        const c = localStorage.getItem(SUB_BG_COLOR_STORAGE_KEY);
+        if (c && /^#[0-9a-fA-F]{6}$/.test(c)) bacfontMultiplyColorInput.value = c;
+        const en = localStorage.getItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY);
+        if (en !== null) bacfontColorEnableChk.checked = en === "1" || en === "true";
       } catch (e) {}
     }
 
     filterToggleBtn.addEventListener("click", () => { filterArrow.textContent = filterImageBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     bacfontToggleBtn.addEventListener("click", () => { bacfontArrow.textContent = bacfontBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     bacfontMultiplyColorInput.addEventListener("input", () => { saveSubBgColorSettings(); render(); });
-    bacfontMultiplyColorInput.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
     bacfontColorEnableChk.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
 
-    function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
-      const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
-      const cell = Math.max(4, Math.round(8 * scaleFactor));
-      const tileW = cell * 4, tileH = cell * 4;
-      const tile = document.createElement("canvas");
-      tile.width = tileW; tile.height = tileH;
-      const tCtx = tile.getContext("2d");
-      tCtx.fillStyle = baseHex;
-      tCtx.fillRect(0, 0, tileW, tileH);
+    function createSoftPhotoshopCanvasTexturePattern(baseHex = HIGHLIGHT_COLOR) {
+      const cell = Math.max(4, Math.round(8 * Math.max(0.5, CANVAS_TEX_SCALING / 100)));
+      const tile = document.createElement("canvas"); tile.width = cell * 4; tile.height = cell * 4;
+      const tCtx = tile.getContext("2d"); tCtx.fillStyle = baseHex; tCtx.fillRect(0, 0, tile.width, tile.height);
       return ctx.createPattern(tile, "repeat");
     }
+    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(HIGHLIGHT_COLOR);
 
-    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
-
-    const bacfontCompositeCanvas = document.createElement("canvas");
-    bacfontCompositeCanvas.width = CANVAS_W; bacfontCompositeCanvas.height = CANVAS_H;
+    const bacfontCompositeCanvas = document.createElement("canvas"); bacfontCompositeCanvas.width = CANVAS_W; bacfontCompositeCanvas.height = CANVAS_H;
     const bacfontCompositeCtx = bacfontCompositeCanvas.getContext("2d");
-
-    const bacfontColorLayerCanvas = document.createElement("canvas");
-    bacfontColorLayerCanvas.width = CANVAS_W; bacfontColorLayerCanvas.height = CANVAS_H;
+    const bacfontColorLayerCanvas = document.createElement("canvas"); bacfontColorLayerCanvas.width = CANVAS_W; bacfontColorLayerCanvas.height = CANVAS_H;
     const bacfontColorLayerCtx = bacfontColorLayerCanvas.getContext("2d");
 
-    const filterOverlayCanvas = document.createElement("canvas");
-    filterOverlayCanvas.width = CANVAS_W; filterOverlayCanvas.height = CANVAS_H;
-    const filterOverlayCtx = filterOverlayCanvas.getContext("2d");
-
-    let hasFilterImage = false, filterImg = null;
-
-    const subjectCanvas = document.createElement("canvas");
-    subjectCanvas.width = CANVAS_W; subjectCanvas.height = CANVAS_H;
+    const subjectCanvas = document.createElement("canvas"); subjectCanvas.width = CANVAS_W; subjectCanvas.height = CANVAS_H;
     const subjectCtx = subjectCanvas.getContext("2d");
-
     let hasImage = false, subjectPos = { x: 0, y: 0 }, subjectScale = 1, currentSubjectRect = null;
     let subjectSelected = false, draggingSubject = false, subjectDragOffset = { x: 0, y: 0 };
-    let resizingSubjectTop = false, subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
-    const bacfontCanvas = document.createElement("canvas");
-    bacfontCanvas.width = CANVAS_W; bacfontCanvas.height = CANVAS_H;
+    const bacfontCanvas = document.createElement("canvas"); bacfontCanvas.width = CANVAS_W; bacfontCanvas.height = CANVAS_H;
     const bacfontCtx = bacfontCanvas.getContext("2d");
-
-    let hasBacfontImage = false, bacfontPos = { x: 0, y: 0 }, bacfontScale = 1, bacfontRightMaskInset = 0;
-    let cachedBacfontRawBounds = null, currentBacfontRect = null, bacfontSelected = false, draggingBacfont = false;
-    let bacfontDragOffset = { x: 0, y: 0 }, resizingBacfontTop = false;
-    let bacfontTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
-    let maskingBacfontRight = false;
+    let hasBacfontImage = false, bacfontPos = { x: 0, y: 0 }, bacfontScale = 1, cachedBacfontRawBounds = null, currentBacfontRect = null;
+    let bacfontSelected = false, draggingBacfont = false, bacfontDragOffset = { x: 0, y: 0 };
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    let stagePan = { x: 0, y: 0 }, stageZoom = 1, spaceHandHeld = false, canvasPanning = false;
-    let panStartClient = { x: 0, y: 0 }, panStartOffset = { x: 0, y: 0 };
-
-    function isTypingTarget(el) {
-      if (!el) return false;
-      const tag = el.tagName ? el.tagName.toLowerCase() : "";
-      return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable;
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target && e.target.closest("button, input[type='checkbox'], input[type='range']");
-      if (btn && typeof btn.blur === "function") btn.blur();
-    }, true);
-
-    function applyStageTransform() {
-      canvasStage.style.transform = `translate(${Math.round(stagePan.x)}px, ${Math.round(stagePan.y)}px) scale(${stageZoom.toFixed(3)})`;
-    }
-
     function splitTextByComma(str) {
-      const runs = [];
-      let buf = "", bufIsComma = false;
+      const runs = []; let buf = "", bufIsComma = false;
       for (let i = 0; i < str.length; i++) {
         const ch = str[i], isComma = ch === ",";
         if (buf === "") { buf = ch; bufIsComma = isComma; }
@@ -2160,10 +1252,7 @@
       if (!str) return 0;
       if (!str.includes(",")) { measureCtx.font = `normal ${fontSize}px ${baseFontFamily}`; return measureCtx.measureText(str).width; }
       let total = 0;
-      for (const r of splitTextByComma(str)) {
-        measureCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
-        total += measureCtx.measureText(r.text).width;
-      }
+      for (const r of splitTextByComma(str)) { measureCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`; total += measureCtx.measureText(r.text).width; }
       return total;
     }
 
@@ -2179,25 +1268,15 @@
       }
     }
 
-    let bgImg = createDefaultWhiteBg();
-    bgImg.onload = () => render();
+    let bgImg = createDefaultWhiteBg(); bgImg.onload = () => render();
     let borderPngImg = null, logo2Img = null;
     let draggingGuide = null, highlightRanges = [], nextHighlightId = 1;
-    let canvasTextSelecting = false, canvasSelAnchor = null, canvasSelFocus = null, activeCanvasSelection = null;
+    let canvasTextSelecting = false, canvasSelAnchor = null, canvasSelFocus = null;
     let pendingSelection = null, targetHighlightIdToRemove = null;
     let cachedLayoutKey = "", cachedMainLayout = null;
 
-    function saveQuoteOffsets() { try { localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(quoteOffsetsState)); } catch (e) {} }
-    function loadSavedQuoteOffsets() {
-      quoteOffsetsState = { x: 2, y: 37 };
-      try {
-        const parsed = JSON.parse(localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY) || "null");
-        if (parsed && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) quoteOffsetsState = parsed;
-      } catch (e) {}
-    }
-
     function sanitizeMainTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
-    function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r/g, "\n"); }
+    function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r|\n/g, "\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
       el.addEventListener("paste", (e) => {
@@ -2206,147 +1285,51 @@
         pushUndoStep();
         const cleaned = sanitizer(pasted);
         e.preventDefault();
-        const start = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? el.value.length;
-        el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
-        el.setSelectionRange(start + cleaned.length, start + cleaned.length);
+        const s = el.selectionStart ?? el.value.length, en = el.selectionEnd ?? el.value.length;
+        el.value = el.value.slice(0, s) + cleaned + el.value.slice(en);
+        el.setSelectionRange(s + cleaned.length, s + cleaned.length);
         if (onCleanChange) onCleanChange({ isPaste: true });
       });
     }
 
     function resetEverythingForNewPastedMainText() {
-      highlightRanges = [];
-      clearAllSelections();
-      hideSavePrompt();
-      closeFolderModal(false);
-      subTextInput.value = "";
-      bottomTextInput.value = "";
-      updateSubRoleSuggestions();
-      subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      hasImage = false;
-      bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      hasBacfontImage = false;
-      syncTextSnapshots();
+      highlightRanges = []; subjectSelected = false; bacfontSelected = false; hideHighlightPopover(); hideSavePrompt(); closeFolderModal(false);
+      subTextInput.value = ""; bottomTextInput.value = ""; updateSubRoleSuggestions();
+      subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasImage = false;
+      bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasBacfontImage = false;
     }
 
-    function saveLogoAsDefault(sourceImg) {
-      try {
-        const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
-        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
-        c.getContext("2d").drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        localStorage.setItem(LOGO_STORAGE_KEY, c.toDataURL("image/png"));
-      } catch (e) {}
-    }
-    function loadSavedLogo() {
-      try {
-        const d = localStorage.getItem(LOGO_STORAGE_KEY);
-        if (!d) return;
-        const img = new Image(); img.onload = () => { logo2Img = img; render(); }; img.src = d;
-      } catch (e) {}
-    }
-    function saveFilterAsDefault(sourceImg) {
-      try {
-        const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
-        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
-        c.getContext("2d").drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        localStorage.setItem(FILTER_STORAGE_KEY, c.toDataURL("image/png"));
-      } catch (e) {}
-    }
-    function loadSavedFilter() {
-      try {
-        const d = localStorage.getItem(FILTER_STORAGE_KEY);
-        if (!d) return;
-        const img = new Image(); img.onload = () => { filterImg = img; hasFilterImage = true; render(); }; img.src = d;
-      } catch (e) {}
-    }
-
+    function saveLogoAsDefault(sourceImg) { try { const f = getFittedRect(sourceImg.naturalWidth, sourceImg.naturalHeight); const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H; c.getContext("2d").drawImage(sourceImg, f.dx, f.dy, f.drawW, f.drawH); localStorage.setItem(LOGO_STORAGE_KEY, c.toDataURL("image/png")); } catch (e) {} }
+    function loadSavedLogo() { try { const d = localStorage.getItem(LOGO_STORAGE_KEY); if (!d) return; const img = new Image(); img.onload = () => { logo2Img = img; render(); }; img.src = d; } catch (e) {} }
+    function saveFilterAsDefault(sourceImg) { try { const f = getFittedRect(sourceImg.naturalWidth, sourceImg.naturalHeight); const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H; c.getContext("2d").drawImage(sourceImg, f.dx, f.dy, f.drawW, f.drawH); localStorage.setItem(FILTER_STORAGE_KEY, c.toDataURL("image/png")); } catch (e) {} }
+    function loadSavedFilter() { try { const d = localStorage.getItem(FILTER_STORAGE_KEY); if (!d) return; const img = new Image(); img.onload = () => { render(); }; img.src = d; } catch (e) {} }
     function invalidateMainLayoutCache() { cachedLayoutKey = ""; }
-    function clearActiveCanvasSelection() { canvasTextSelecting = false; canvasSelAnchor = null; canvasSelFocus = null; activeCanvasSelection = null; }
-    function clearAllSelections() { subjectSelected = false; bacfontSelected = false; clearActiveCanvasSelection(); hideHighlightPopover(); }
-
-    function loadSavedBg() {
-      try {
-        const d = localStorage.getItem(BG_STORAGE_KEY);
-        if (!d) return;
-        const img = new Image(); img.onload = () => { bgImg = img; render(); }; img.src = d;
-      } catch (e) {}
-    }
-    function saveBgAsDefault(sourceImg) {
-      try {
-        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
-        const scale = Math.max(CANVAS_W / sourceImg.width, CANVAS_H / sourceImg.height);
-        c.getContext("2d").drawImage(sourceImg, (CANVAS_W - sourceImg.width * scale) / 2, (CANVAS_H - sourceImg.height * scale) / 2, sourceImg.width * scale, sourceImg.height * scale);
-        localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88));
-      } catch (e) {}
-    }
-    function saveBorderPngAsDefault(sourceImg) {
-      try {
-        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
-        c.getContext("2d").drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
-        localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png"));
-      } catch (e) {}
-    }
-    function loadSavedBorderPng() {
-      try {
-        const d = localStorage.getItem(BORDER_STORAGE_KEY);
-        if (!d) return;
-        const img = new Image(); img.onload = () => { borderPngImg = img; render(); }; img.src = d;
-      } catch (e) {}
-    }
+    function loadSavedBg() { try { const d = localStorage.getItem(BG_STORAGE_KEY); if (!d) return; const img = new Image(); img.onload = () => { bgImg = img; render(); }; img.src = d; } catch (e) {} }
+    function saveBgAsDefault(sourceImg) { try { const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H; const s = Math.max(CANVAS_W / sourceImg.width, CANVAS_H / sourceImg.height); c.getContext("2d").drawImage(sourceImg, (CANVAS_W - sourceImg.width * s) / 2, (CANVAS_H - sourceImg.height * s) / 2, sourceImg.width * s, sourceImg.height * s); localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88)); } catch (e) {} }
+    function saveBorderPngAsDefault(sourceImg) { try { const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H; c.getContext("2d").drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H); localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png")); } catch (e) {} }
+    function loadSavedBorderPng() { try { const d = localStorage.getItem(BORDER_STORAGE_KEY); if (!d) return; const img = new Image(); img.onload = () => { borderPngImg = img; render(); }; img.src = d; } catch (e) {} }
     function saveMarginsAsDefault() { try { localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(marginsState)); } catch (e) {} }
-    function loadSavedMargins() {
-      marginsState = { ...DEFAULT_MARGINS };
-      try {
-        const p = JSON.parse(localStorage.getItem(MARGIN_STORAGE_KEY) || "null");
-        if (p) marginsState = { ...DEFAULT_MARGINS, ...p };
-      } catch (e) {}
-    }
+    function loadSavedMargins() { marginsState = { ...DEFAULT_MARGINS }; try { const p = JSON.parse(localStorage.getItem(MARGIN_STORAGE_KEY) || "null"); if (p) marginsState = { ...DEFAULT_MARGINS, ...p }; } catch (e) {} }
+    function loadSavedQuoteOffsets() { quoteOffsetsState = { x: 2, y: 37 }; try { const p = JSON.parse(localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY) || "null"); if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) quoteOffsetsState = p; } catch (e) {} }
 
     quoteToggleBtn.addEventListener("click", () => { quoteArrow.textContent = quoteBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     bgToggleBtn.addEventListener("click", () => { bgArrow.textContent = bgBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     borderToggleBtn.addEventListener("click", () => { borderArrow.textContent = borderBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     logoToggleBtn.addEventListener("click", () => { logoArrow.textContent = logoBox.classList.toggle("collapsed") ? "▸" : "▾"; });
-
     lockMarginsChk.addEventListener("change", () => { pushUndoStep(); if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") draggingGuide = null; });
+
     function getMargins() { return marginsState; }
     function getSubBgMinTopY() { return getMargins().mid + SUB_MID_GAP; }
-
-    function getSubTextBgBox(left, right, bottom, subStartY, rawSubText, subSize1, subSize2) {
-      const subMaxWidth = Math.max(0, CANVAS_W - left - right);
-      const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
-      if (!rawSubText.trim() || subMaxWidth <= 0 || subMaxHeight <= 0) return null;
-      const pad = 6;
-      const subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
-      if (!subLines.length) return null;
-      let maxAdvanceW = 0, runningY = 0;
-      const lineEntries = subLines.map((item) => {
-        const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
-        if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
-        const baseGlyphH = Math.round(item.size * 1.02);
-        const entry = { text: item.text, size: item.size, fontFamily: item.fontFamily, baseAscent: Math.round(item.size * 0.8), baseGlyphH, offsetY: runningY };
-        runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
-        return entry;
-      });
-      const lastEntry = lineEntries[lineEntries.length - 1];
-      return {
-        x: left, y: subStartY,
-        w: Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2)),
-        h: Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2)),
-        pad, lineEntries
-      };
-    }
 
     function wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily) {
       const raw = text.replace(/\r\n/g, "\n"), lines = [];
       let paraStart = 0;
       while (paraStart <= raw.length) {
-        const nl = raw.indexOf("\n", paraStart);
-        const paraEnd = nl === -1 ? raw.length : nl;
-        const para = raw.slice(paraStart, paraEnd);
+        const nl = raw.indexOf("\n", paraStart), paraEnd = nl === -1 ? raw.length : nl, para = raw.slice(paraStart, paraEnd);
         if (para === "") lines.push({ text: "", start: paraStart, end: paraStart });
         else {
-          const tokens = [];
-          let m, tokenRegex = /\S+/g;
-          while ((m = tokenRegex.exec(para)) !== null) tokens.push({ word: m[0], start: paraStart + m.index, end: paraStart + m.index + m[0].length });
+          const tokens = []; let m, re = /\S+/g;
+          while ((m = re.exec(para)) !== null) tokens.push({ word: m[0], start: paraStart + m.index, end: paraStart + m.index + m[0].length });
           let curTokens = [], curStr = "";
           const flush = () => { if (curTokens.length) { lines.push({ text: curTokens.map((t) => t.word).join(" "), start: curTokens[0].start, end: curTokens[curTokens.length - 1].end }); curTokens = []; curStr = ""; } };
           for (const tok of tokens) {
@@ -2364,24 +1347,48 @@
 
     function wrapLines(text, maxWidth, fontSize, fontFamily) { return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text); }
 
+    function buildSubTextLines(text, maxWidth, size1, size2) {
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter(Boolean);
+      const result = []; let idx = 0;
+      for (const para of paragraphs) {
+        const size = idx === 0 ? size1 : size2, fontFamily = idx === 0 ? SUB_UP_FONT : SUB_DOWN_FONT;
+        for (const wLine of wrapLines(para, maxWidth, size, fontFamily)) if (wLine.trim()) { result.push({ text: wLine, size, fontFamily }); idx++; }
+      }
+      return result;
+    }
+
+    function getSubTextBgBox(left, right, bottom, subStartY, rawSubText, subSize1, subSize2) {
+      const subMaxWidth = Math.max(0, CANVAS_W - left - right), subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
+      if (!rawSubText.trim() || subMaxWidth <= 0 || subMaxHeight <= 0) return null;
+      const pad = 6, subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
+      if (!subLines.length) return null;
+      let maxAdvanceW = 0, runningY = 0;
+      const lineEntries = subLines.map((item) => {
+        const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
+        if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
+        const baseGlyphH = Math.round(item.size * 1.02);
+        const entry = { text: item.text, size: item.size, fontFamily: item.fontFamily, baseAscent: Math.round(item.size * 0.8), baseGlyphH, offsetY: runningY };
+        runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
+        return entry;
+      });
+      const last = lineEntries[lineEntries.length - 1];
+      return { x: left, y: subStartY, w: Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2)), h: Math.min(subMaxHeight, Math.ceil(Math.max(1, last.offsetY + last.baseGlyphH) + pad * 2)), pad, lineEntries };
+    }
+
     function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
       if (!lines.length) return 0;
-      measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
-      measureCtx.textBaseline = "top";
-      const metrics = measureCtx.measureText(lines[lines.length - 1] || "কখগঘ");
-      return (lines.length - 1) * fontSize * LINE_GAP_RATIO + (metrics.actualBoundingBoxDescent || fontSize * 0.78);
+      measureCtx.font = `normal ${fontSize}px ${fontFamily}`; measureCtx.textBaseline = "top";
+      const m = measureCtx.measureText(lines[lines.length - 1] || "কখগঘ");
+      return (lines.length - 1) * fontSize * LINE_GAP_RATIO + (m.actualBoundingBoxDescent || fontSize * 0.78);
     }
 
     function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
-      const availHeight = Math.max(4, lineY - textBoxTop);
-      const safeWidth = Math.max(8, boxWidth - 2);
+      const availHeight = Math.max(4, lineY - textBoxTop), safeWidth = Math.max(8, boxWidth - 2);
       let low = 10, high = Math.max(16, Math.floor(availHeight * 1.15)), bestSize = low;
       let bestItems = wrapLinesWithOffsets(text, safeWidth, low, fontFamily);
       while (low <= high) {
-        const midSize = Math.floor((low + high) / 2);
-        const items = wrapLinesWithOffsets(text, safeWidth, midSize, fontFamily);
-        const plainLines = items.map((it) => it.text);
-        if (getLastLineGlyphBottom(plainLines, midSize, fontFamily) <= availHeight) { bestSize = midSize; bestItems = items; low = midSize + 1; }
+        const midSize = Math.floor((low + high) / 2), items = wrapLinesWithOffsets(text, safeWidth, midSize, fontFamily);
+        if (getLastLineGlyphBottom(items.map((it) => it.text), midSize, fontFamily) <= availHeight) { bestSize = midSize; bestItems = items; low = midSize + 1; }
         else high = midSize - 1;
       }
       return { fontSize: bestSize, lineItems: bestItems };
@@ -2402,13 +1409,11 @@
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
-      const baseRef = measureCtx.measureText("কখগঘ");
-      const matraOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
+      const baseRef = measureCtx.measureText("কখগঘ"), matraOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
       const bandHeight = Math.max(2, Math.round((baseRef.actualBoundingBoxDescent || fontSize * 0.78) - matraOffset + 2));
       const segments = [];
       for (let i = 0; i < lineItems.length; i++) {
-        const item = lineItems[i];
-        const s = Math.max(selStart, item.start), e = Math.min(selEnd, item.end);
+        const item = lineItems[i], s = Math.max(selStart, item.start), e = Math.min(selEnd, item.end);
         if (s >= e) continue;
         const x = textBoxLeft + measureTextWithCommaFont(item.text.slice(0, s - item.start), fontSize, fontFamily);
         const w = measureTextWithCommaFont(item.text.slice(s - item.start, e - item.start), fontSize, fontFamily);
@@ -2426,25 +1431,15 @@
       highlightPopover.style.top = `${Math.max(10, clientY - 42)}px`;
     }
 
-    function addHighlightRange(start, end) {
-      if (start >= end) return;
-      pushUndoStep();
-      highlightRanges.push({ id: nextHighlightId++, start, end });
-      clearActiveCanvasSelection();
-      invalidateMainLayoutCache();
-      render();
-    }
-
-    clearAllHighlightsBtn.addEventListener("click", () => { if (highlightRanges.length) pushUndoStep(); highlightRanges = []; clearActiveCanvasSelection(); hideHighlightPopover(); invalidateMainLayoutCache(); render(); });
-    confirmHighlightBtn.addEventListener("click", () => { if (pendingSelection) addHighlightRange(pendingSelection.start, pendingSelection.end); hideHighlightPopover(); });
+    clearAllHighlightsBtn.addEventListener("click", () => { if (highlightRanges.length) pushUndoStep(); highlightRanges = []; hideHighlightPopover(); invalidateMainLayoutCache(); render(); });
+    confirmHighlightBtn.addEventListener("click", () => { if (pendingSelection) { pushUndoStep(); highlightRanges.push({ id: nextHighlightId++, start: pendingSelection.start, end: pendingSelection.end }); invalidateMainLayoutCache(); render(); } hideHighlightPopover(); });
     removeHighlightBtn.addEventListener("click", () => { if (targetHighlightIdToRemove !== null) { pushUndoStep(); highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove); invalidateMainLayoutCache(); render(); } hideHighlightPopover(); });
-    cancelHighlightBtn.addEventListener("click", () => { clearActiveCanvasSelection(); hideHighlightPopover(); render(); });
+    cancelHighlightBtn.addEventListener("click", () => { hideHighlightPopover(); render(); });
 
     function getCharIndexAtCanvasPoint(pos, layout) {
-      if (!layout || !layout.lineItems.length) return null;
+      if (!layout?.lineItems.length) return null;
       const idx = Math.max(0, Math.min(layout.lineItems.length - 1, Math.floor((pos.y - layout.textBoxTop) / layout.lineHeight)));
-      const item = layout.lineItems[idx];
-      const relX = Math.max(0, Math.min(layout.textBoxWidth, pos.x - layout.textBoxLeft));
+      const item = layout.lineItems[idx], relX = Math.max(0, Math.min(layout.textBoxWidth, pos.x - layout.textBoxLeft));
       let bestIdx = 0, bestDist = Infinity;
       for (let i = 0; i <= item.text.length; i++) {
         const d = Math.abs(measureTextWithCommaFont(item.text.slice(0, i), layout.fontSize, layout.fontFamily) - relX);
@@ -2456,31 +1451,18 @@
     function isPointOverMainText(pos, layout) {
       if (!layout) return false;
       return layout.lineItems.some((item, i) => {
-        const top = layout.textBoxTop + i * layout.lineHeight;
-        const w = measureTextWithCommaFont(item.text, layout.fontSize, layout.fontFamily);
+        const top = layout.textBoxTop + i * layout.lineHeight, w = measureTextWithCommaFont(item.text, layout.fontSize, layout.fontFamily);
         return pos.y >= top && pos.y <= top + layout.lineHeight && pos.x >= layout.textBoxLeft - 6 && pos.x <= layout.textBoxLeft + w + 8;
       });
     }
 
-    function findHighlightAtCanvasPoint(pos, layout) {
-      if (!layout) return null;
-      for (const hr of highlightRanges) {
-        for (const s of rangeToLineSegments(hr.start, hr.end, layout)) {
-          if (pos.x >= s.bgLeft && pos.x <= s.bgLeft + s.bgWidth && pos.y >= s.bgTop && pos.y <= s.bgTop + s.bgHeight) return hr.id;
-        }
-      }
-      return null;
-    }
-
-    function hitTestQuote(pos) { return currentQuoteRect && pos.x >= currentQuoteRect.x - 10 && pos.x <= currentQuoteRect.x + currentQuoteRect.w + 10 && pos.y >= currentQuoteRect.y - 10 && pos.y <= currentQuoteRect.y + currentQuoteRect.h + 10; }
-    function getSubjectTopHandleRect() { if (!hasImage || !subjectSelected || !currentSubjectRect) return null; const cx = currentSubjectRect.x + currentSubjectRect.w / 2, cy = currentSubjectRect.y; return { x: cx - 11, y: cy - 11, w: 22, h: 22, cx, cy }; }
-    function hitTestSubjectTopHandle(pos) { const h = getSubjectTopHandleRect(); return h && pos.x >= h.x - 6 && pos.x <= h.x + h.w + 6 && pos.y >= h.y - 6 && pos.y <= h.y + h.h + 6; }
     function hitTestSubject(pos) {
       if (!hasImage || !currentSubjectRect) return false;
       const ox = Math.floor((pos.x - subjectPos.x) / subjectScale), oy = Math.floor((pos.y - subjectPos.y) / subjectScale);
       if (ox < 0 || ox >= CANVAS_W || oy < 0 || oy >= CANVAS_H) return false;
       return subjectCtx.getImageData(ox, oy, 1, 1).data[3] > 20;
     }
+
     function computeSubjectVisualBounds() {
       const { data } = subjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
@@ -2488,59 +1470,43 @@
       if (maxX < minX) return null;
       return { x: subjectPos.x + minX * subjectScale, y: subjectPos.y + minY * subjectScale, w: (maxX - minX + 1) * subjectScale, h: (maxY - minY + 1) * subjectScale, rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
     }
+
     function placeSubjectBottomLeftInitial() {
-      const b = computeSubjectVisualBounds();
-      subjectScale = 1;
+      const b = computeSubjectVisualBounds(); subjectScale = 1;
       subjectPos = b ? { x: getMargins().left - b.rawMinX, y: CANVAS_H - (b.rawMaxY + 1) } : { x: getMargins().left, y: 0 };
     }
-    function getBacfontTopHandleRect() { if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null; const cx = currentBacfontRect.x + currentBacfontRect.w / 2, cy = currentBacfontRect.y; return { x: cx - 11, y: cy - 11, w: 22, h: 22, cx, cy }; }
-    function hitTestBacfontTopHandle(pos) { const h = getBacfontTopHandleRect(); return h && pos.x >= h.x - 6 && pos.x <= h.x + h.w + 6 && pos.y >= h.y - 6 && pos.y <= h.y + h.h + 6; }
-    function getBacfontRightMaskHandleRect() { if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null; const cx = currentBacfontRect.x + currentBacfontRect.w, cy = currentBacfontRect.y + currentBacfontRect.h / 2; return { x: cx - 12, y: cy - 12, w: 24, h: 24, cx, cy }; }
-    function hitTestBacfontRightMaskHandle(pos) { const h = getBacfontRightMaskHandleRect(); return h && pos.x >= h.x - 10 && pos.x <= h.x + h.w + 10 && pos.y >= h.y - 10 && pos.y <= h.y + h.h + 10; }
+
     function hitTestBacfont(pos) {
       if (!hasBacfontImage || !currentBacfontRect) return false;
       const ox = Math.floor((pos.x - bacfontPos.x) / bacfontScale), oy = Math.floor((pos.y - bacfontPos.y) / bacfontScale);
       if (ox < 0 || ox >= CANVAS_W || oy < 0 || oy >= CANVAS_H) return false;
       return bacfontCtx.getImageData(ox, oy, 1, 1).data[3] > 20;
     }
+
     function scanBacfontRawPixelBounds() {
       const { data } = bacfontCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
       let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) for (let x = 0; x < CANVAS_W; x++) if (data[(y * CANVAS_W + x) * 4 + 3] > 0) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
       return maxX < minX ? null : { rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
     }
+
     function computeBacfontVisualBounds() {
       if (!cachedBacfontRawBounds) cachedBacfontRawBounds = scanBacfontRawPixelBounds();
       if (!cachedBacfontRawBounds) return null;
       const { rawMinX, rawMinY, rawMaxX, rawMaxY } = cachedBacfontRawBounds;
-      const rawLeft = bacfontPos.x + rawMinX * bacfontScale;
-      const rawRight = bacfontPos.x + (rawMaxX + 1) * bacfontScale;
-      const maskLimitX = bacfontRightMaskInset > 0 ? bacfontPos.x + CANVAS_W * bacfontScale - bacfontRightMaskInset : rawRight;
-      return { x: rawLeft, y: bacfontPos.y + rawMinY * bacfontScale, w: Math.max(4, Math.min(rawRight, maskLimitX) - rawLeft), h: (rawMaxY - rawMinY + 1) * bacfontScale, rawMinX, rawMinY, rawMaxX, rawMaxY };
-    }
-    function placeBacfontBottomLeftInitial() {
-      cachedBacfontRawBounds = scanBacfontRawPixelBounds();
-      bacfontRightMaskInset = 0;
-      bacfontScale = 1;
-      if (!cachedBacfontRawBounds) { bacfontPos = { x: getMargins().left, y: getSubBgMinTopY() }; return; }
-      const { rawMinX, rawMinY, rawMaxY } = cachedBacfontRawBounds;
-      bacfontPos = { x: getMargins().left - rawMinX, y: Math.max(CANVAS_H - (rawMaxY + 1), getSubBgMinTopY() - rawMinY) };
+      return { x: bacfontPos.x + rawMinX * bacfontScale, y: bacfontPos.y + rawMinY * bacfontScale, w: (rawMaxX - rawMinX + 1) * bacfontScale, h: (rawMaxY - rawMinY + 1) * bacfontScale };
     }
 
-    function buildSubTextLines(text, maxWidth, size1, size2) {
-      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter(Boolean);
-      const result = [];
-      let idx = 0;
-      for (const para of paragraphs) {
-        const size = idx === 0 ? size1 : size2, fontFamily = idx === 0 ? SUB_UP_FONT : SUB_DOWN_FONT;
-        for (const wLine of wrapLines(para, maxWidth, size, fontFamily)) if (wLine.trim()) { result.push({ text: wLine, size, fontFamily }); idx++; }
-      }
-      return result;
+    function placeBacfontBottomLeftInitial() {
+      cachedBacfontRawBounds = scanBacfontRawPixelBounds(); bacfontScale = 1;
+      if (!cachedBacfontRawBounds) { bacfontPos = { x: getMargins().left, y: getSubBgMinTopY() }; return; }
+      const { rawMinX, rawMaxY } = cachedBacfontRawBounds;
+      bacfontPos = { x: getMargins().left - rawMinX, y: Math.max(CANVAS_H - (rawMaxY + 1), getSubBgMinTopY() - rawMaxY) };
     }
 
     function getFittedRect(imgW, imgH) {
-      const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
-      return { dx: Math.round((CANVAS_W - imgW * scale) / 2), dy: Math.round((CANVAS_H - imgH * scale) / 2), drawW: Math.round(imgW * scale), drawH: Math.round(imgH * scale) };
+      const s = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
+      return { dx: Math.round((CANVAS_W - imgW * s) / 2), dy: Math.round((CANVAS_H - imgH * s) / 2), drawW: Math.round(imgW * s), drawH: Math.round(imgH * s) };
     }
 
     function getCanvasCoords(e) {
@@ -2551,17 +1517,17 @@
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
       const { top, bottom, left, right, mid } = getMargins();
-      const candidates = [{ name: "mid", d: Math.abs(pos.y - mid) }];
-      if (!lockMarginsChk.checked) candidates.push({ name: "top", d: Math.abs(pos.y - top) }, { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) }, { name: "left", d: Math.abs(pos.x - left) }, { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) });
-      const matched = candidates.filter((c) => c.d <= 18).sort((a, b) => a.d - b.d);
-      return matched.length ? matched[0].name : null;
+      const c = [{ name: "mid", d: Math.abs(pos.y - mid) }];
+      if (!lockMarginsChk.checked) c.push({ name: "top", d: Math.abs(pos.y - top) }, { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) }, { name: "left", d: Math.abs(pos.x - left) }, { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) });
+      const m = c.filter((x) => x.d <= 18).sort((a, b) => a.d - b.d);
+      return m.length ? m[0].name : null;
     }
 
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
-        ctx.drawImage(bgImg, (CANVAS_W - bgImg.naturalWidth * scale) / 2, (CANVAS_H - bgImg.naturalHeight * scale) / 2, bgImg.naturalWidth * scale, bgImg.naturalHeight * scale);
+      if (bgImg?.complete && bgImg.naturalWidth > 0) {
+        const s = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
+        ctx.drawImage(bgImg, (CANVAS_W - bgImg.naturalWidth * s) / 2, (CANVAS_H - bgImg.naturalHeight * s) / 2, bgImg.naturalWidth * s, bgImg.naturalHeight * s);
       }
       const { left, right, top, bottom, mid } = getMargins();
       const subBgBox = getSubTextBgBox(left, right, bottom, getSubBgMinTopY(), subTextInput.value, parseInt(subSizeSlider.value, 10) || 28, parseInt(subLine2Slider.value, 10) || 24);
@@ -2586,7 +1552,7 @@
 
       currentSubjectRect = null;
       if (hasImage) { ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale); currentSubjectRect = computeSubjectVisualBounds(); }
-      if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0) { const fit = getFittedRect(logo2Img.naturalWidth, logo2Img.naturalHeight); ctx.drawImage(logo2Img, fit.dx, fit.dy, fit.drawW, fit.drawH); }
+      if (logo2Img?.complete && logo2Img.naturalWidth > 0) { const fit = getFittedRect(logo2Img.naturalWidth, logo2Img.naturalHeight); ctx.drawImage(logo2Img, fit.dx, fit.dy, fit.drawW, fit.drawH); }
 
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
       ctx.save(); ctx.fillStyle = "#000"; ctx.font = `normal ${quoteSize}px ${QUOTE_FONT}, "Hind Siliguri", sans-serif`;
@@ -2617,7 +1583,7 @@
         ctx.restore();
       }
 
-      if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
+      if (borderPngImg?.complete && borderPngImg.naturalWidth > 0) ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
 
       const footerTopY = CANVAS_H - bottom + 8;
       const autoDateStr = getFormattedBanglaTodayDate();
@@ -2638,23 +1604,26 @@
 
     function getCleanCanvasBlobWithoutMargins() {
       return new Promise((resolve) => {
-        const prevShowMargins = showMarginsChk.checked;
-        showMarginsChk.checked = false;
-        hideHighlightPopover();
-        render();
-        canvas.toBlob((blob) => { showMarginsChk.checked = prevShowMargins; render(); resolve(blob); }, "image/png");
+        const prev = showMarginsChk.checked; showMarginsChk.checked = false; hideHighlightPopover(); render();
+        canvas.toBlob((blob) => { showMarginsChk.checked = prev; render(); resolve(blob); }, "image/png");
       });
     }
 
-    function setFbStatus(text, type = "") {
-      fbStatusLabel.textContent = text;
-      fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : "");
+    function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
+
+    // Publish বা Schedule ক্লিক করলে ২টা Save বাটনই একবার করে অটোমেটিক ট্রিগার হবে
+    async function triggerBothSavesOnce() {
+      await Promise.allSettled([
+        saveCurrentSubRoleToFolder({ silent: true }),
+        saveSubjectToFolder({ silent: true })
+      ]);
     }
 
     async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
       fbPublishNowBtn.disabled = true;
       fbScheduleBtn.disabled = true;
       try {
+        await triggerBothSavesOnce();
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
         const blob = await getCleanCanvasBlobWithoutMargins();
         if (!blob) throw new Error("ক্যানভাস থেকে ছবি তৈরি করা যায়নি।");
@@ -2682,16 +1651,6 @@
           if (scheduledMeta.slotKey) ds.booked[scheduledMeta.slotKey] = true;
           saveScheduleState(state);
           renderTimeFrameGrid();
-
-          const logs = loadScheduleLogs();
-          logs.unshift({
-            slotLabel: scheduledMeta.slotLabel,
-            dayKey: scheduledMeta.dayKey,
-            title: getFirstSubTextLineName() || textInput.value.trim().slice(0, 35),
-            postId: data.post_id || data.id || "OK"
-          });
-          saveScheduleLogs(logs);
-          renderScheduleLogs();
           setFbStatus(`শিডিউল সফল: ${scheduledMeta.slotLabel}`, "success");
         } else {
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
@@ -2708,27 +1667,20 @@
     fbScheduleBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: true }));
 
     function exportCleanPngWithoutMargins() {
-      const prev = showMarginsChk.checked;
-      showMarginsChk.checked = false;
-      render();
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `canvas-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
-      showMarginsChk.checked = prev;
-      render();
+      const prev = showMarginsChk.checked; showMarginsChk.checked = false; render();
+      const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `canvas-${new Date().toISOString().slice(0, 10)}.png`; a.click();
+      showMarginsChk.checked = prev; render();
     }
     downloadNoMarginBtn.addEventListener("click", exportCleanPngWithoutMargins);
 
     function syncLabels() { quoteVal.textContent = quoteSlider.value + " px"; subSizeVal.textContent = subSizeSlider.value; subLine2Val.textContent = subLine2Slider.value; }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, { sourceFile = null } = {}) {
-      pushUndoStep(); clearAllSelections(); resetSavedSubjectGuard();
+      pushUndoStep(); subjectSelected = false; bacfontSelected = false; hideHighlightPopover(); resetSavedSubjectGuard();
       const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
         const fit = getFittedRect(img.width, img.height);
-        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        subjectCtx.drawImage(img, fit.dx, fit.dy, fit.drawW, fit.drawH);
+        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); subjectCtx.drawImage(img, fit.dx, fit.dy, fit.drawW, fit.drawH);
         hasImage = true; placeSubjectBottomLeftInitial();
         currentSubjectSource = { id: ++subjectInstanceCounter, file: sourceFile || null, dataUrl: !sourceFile && !revokeAfter ? imgUrl : null };
         render(); if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
@@ -2737,31 +1689,22 @@
     }
 
     async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false) {
-      pushUndoStep(); clearAllSelections();
+      pushUndoStep();
       const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
         const fit = getFittedRect(img.width, img.height);
-        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        bacfontCtx.drawImage(img, fit.dx, fit.dy, fit.drawW, fit.drawH);
-        hasBacfontImage = true; placeBacfontBottomLeftInitial();
-        render(); if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
+        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); bacfontCtx.drawImage(img, fit.dx, fit.dy, fit.drawW, fit.drawH);
+        hasBacfontImage = true; placeBacfontBottomLeftInitial(); render();
+        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
-      img.src = imgUrl;
-    }
-
-    async function loadFilterImageFromUrl(imgUrl, revokeAfter = false) {
-      pushUndoStep();
-      const img = new Image(); img.crossOrigin = "anonymous";
-      img.onload = () => { filterImg = img; hasFilterImage = true; saveFilterAsDefault(img); render(); if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl); };
       img.src = imgUrl;
     }
 
     chooseSubjectBtn.addEventListener("click", async () => {
       if (typeof window.showOpenFilePicker === "function") {
         try {
-          const [handle] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }] });
-          const file = await handle.getFile();
-          await loadSubjectImageFromUrl(URL.createObjectURL(file), true, { sourceFile: file });
+          const [h] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }] });
+          const f = await h.getFile(); await loadSubjectImageFromUrl(URL.createObjectURL(f), true, { sourceFile: f });
         } catch (e) {}
       } else imgInput.click();
     });
@@ -2769,9 +1712,8 @@
     chooseBacfontBtn.addEventListener("click", async () => {
       if (typeof window.showOpenFilePicker === "function") {
         try {
-          const [handle] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }] });
-          const file = await handle.getFile();
-          await loadBacfontImageFromUrl(URL.createObjectURL(file), true);
+          const [h] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }] });
+          const f = await h.getFile(); await loadBacfontImageFromUrl(URL.createObjectURL(f), true);
         } catch (e) {}
       } else bacfontInput.click();
     });
@@ -2779,8 +1721,7 @@
     chooseFilterBtn.addEventListener("click", () => filterInput.click());
     imgInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadSubjectImageFromUrl(URL.createObjectURL(f), true, { sourceFile: f }); });
     bacfontInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadBacfontImageFromUrl(URL.createObjectURL(f), true); });
-    filterInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadFilterImageFromUrl(URL.createObjectURL(f), true); });
-
+    filterInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { saveFilterAsDefault(img); render(); }; img.src = URL.createObjectURL(f); });
     bgInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { bgImg = img; saveBgAsDefault(img); render(); }; img.src = URL.createObjectURL(f); });
     borderInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { borderPngImg = img; saveBorderPngAsDefault(img); render(); }; img.src = URL.createObjectURL(f); });
     logo2Input.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { logo2Img = img; saveLogoAsDefault(img); render(); }; img.src = URL.createObjectURL(f); });
@@ -2831,20 +1772,9 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); performUndo(); }
     });
 
-    loadSavedMargins();
-    loadSavedQuoteOffsets();
-    loadSavedBg();
-    loadSavedBorderPng();
-    loadSavedLogo();
-    loadSavedFilter();
-    loadSavedSubBgColorSettings();
-    restoreSavedFolderOnStartup();
-    renderTimeFrameGrid();
-    renderScheduleLogs();
-    syncLabels();
-    syncTextSnapshots();
-    applyStageTransform();
-    render();
+    loadSavedMargins(); loadSavedQuoteOffsets(); loadSavedBg(); loadSavedBorderPng(); loadSavedLogo(); loadSavedFilter();
+    loadSavedSubBgColorSettings(); restoreSavedFolderOnStartup(); renderTimeFrameGrid(); syncLabels();
+    canvasStage.style.transform = "translate(0px, 0px) scale(1)"; render();
   </script>
 </body>
 </html>
