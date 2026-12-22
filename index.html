@@ -55,12 +55,8 @@
       overflow-y: auto;
       z-index: 10;
     }
-    .panel.left {
-      border-right: 1px solid #303048;
-    }
-    .panel.right {
-      border-left: 1px solid #303048;
-    }
+    .panel.left { border-right: 1px solid #303048; }
+    .panel.right { border-left: 1px solid #303048; }
     .box {
       background: #171724;
       border: 1px solid #2d2d44;
@@ -104,27 +100,12 @@
       cursor: pointer;
       user-select: none;
     }
-    .box-toggle:hover {
-      color: #ffffff;
-    }
-    .box-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .box.collapsed .box-body {
-      display: none;
-    }
+    .box-toggle:hover { color: #ffffff; }
+    .box-body { display: flex; flex-direction: column; gap: 8px; }
+    .box.collapsed .box-body { display: none; }
     .box.collapsed .box-header,
-    .box.collapsed .box-title {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .box.collapsed .box-title { border-bottom: none; padding-bottom: 0; }
+    .group { display: flex; flex-direction: column; gap: 4px; }
     .group.drop-highlight {
       outline: 2px dashed #00e5ff;
       outline-offset: 3px;
@@ -141,11 +122,7 @@
       cursor: pointer;
       user-select: none;
     }
-    .chk-row input[type="checkbox"] {
-      accent-color: #4caf50;
-      cursor: pointer;
-      margin: 0;
-    }
+    .chk-row input[type="checkbox"] { accent-color: #4caf50; cursor: pointer; margin: 0; }
     label {
       font-size: 12px;
       color: #d6d6e8;
@@ -162,10 +139,7 @@
       color: #fff;
       font-size: 12px;
     }
-    input[type="file"] {
-      height: 33px;
-      padding: 4px 6px;
-    }
+    input[type="file"] { height: 33px; padding: 4px 6px; }
     input[type="color"] {
       width: 44px;
       height: 28px;
@@ -183,28 +157,11 @@
       line-height: 1.35;
       cursor: text;
     }
-    textarea.sub-txt {
-      min-height: 52px;
-    }
-    textarea.bottom-txt {
-      min-height: 40px;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: #4caf50;
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .col-half {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    textarea.sub-txt { min-height: 52px; }
+    textarea.bottom-txt { min-height: 40px; }
+    input[type="range"] { width: 100%; accent-color: #4caf50; cursor: pointer; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .col-half { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     button {
       flex: 1;
       padding: 8px 9px;
@@ -216,111 +173,30 @@
       font-size: 12px;
       transition: opacity 0.2s, background 0.2s;
     }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .btn-download {
-      background: #2e7d32;
-      border: 1px solid #43a047;
-      color: #ffffff;
-    }
-    .btn-download:hover {
-      background: #388e3c;
-    }
-    .btn-manual-save {
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #ffffff;
-    }
-    .btn-manual-save:hover {
-      background: #1976d2;
-    }
-    .btn-publish {
-      background: #1877f2;
-      border: 1px solid #3a8df5;
-      color: #ffffff;
-    }
-    .btn-publish:hover:not(:disabled) {
-      background: #166fe5;
-    }
-    .btn-schedule {
-      background: #6a1b9a;
-      border: 1px solid #8e24aa;
-      color: #ffffff;
-    }
-    .btn-schedule:hover:not(:disabled) {
-      background: #7b1fa2;
-    }
-    .fb-status {
-      font-size: 10px;
-      color: #9aa0c2;
-      text-align: center;
-      line-height: 1.3;
-      min-height: 14px;
-    }
-    .fb-status.success {
-      color: #81c784;
-    }
-    .fb-status.error {
-      color: #ef9a9a;
-    }
-    .fb-status.working {
-      color: #ffd54f;
-    }
-    .btn-tool {
-      background: #2b2b40;
-      border: 1px solid #444466;
-    }
-    .btn-tool:hover:not(:disabled) {
-      background: #363650;
-    }
-    .btn-dir {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 10px;
-      background: #1e4b7a;
-      border: 1px solid #2f6fb0;
-      color: #e3f2fd;
-    }
-    .btn-dir:hover:not(:disabled) {
-      background: #265c94;
-    }
-    .btn-dir.connected {
-      background: #1b5e20;
-      border-color: #2e7d32;
-      color: #c8e6c9;
-    }
-    .btn-dir.saved-pending {
-      background: #8a5a00;
-      border-color: #ffb300;
-      color: #fff8e1;
-    }
-    .btn-sub-save {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 10px;
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #ffffff;
-    }
-    .btn-sub-save:hover:not(:disabled) {
-      background: #1976d2;
-    }
-    .dir-status {
-      font-size: 10px;
-      color: #9aa0c2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-    }
-    .dir-status.active {
-      color: #81c784;
-    }
-    .dir-status.pending {
-      color: #ffd54f;
-    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-download { background: #2e7d32; border: 1px solid #43a047; color: #ffffff; }
+    .btn-download:hover { background: #388e3c; }
+    .btn-manual-save { background: #1565c0; border: 1px solid #1e88e5; color: #ffffff; }
+    .btn-manual-save:hover { background: #1976d2; }
+    .btn-publish { background: #1877f2; border: 1px solid #3a8df5; color: #ffffff; }
+    .btn-publish:hover:not(:disabled) { background: #166fe5; }
+    .btn-schedule { background: #6a1b9a; border: 1px solid #8e24aa; color: #ffffff; }
+    .btn-schedule:hover:not(:disabled) { background: #7b1fa2; }
+    .fb-status { font-size: 10px; color: #9aa0c2; text-align: center; line-height: 1.3; min-height: 14px; }
+    .fb-status.success { color: #81c784; }
+    .fb-status.error { color: #ef9a9a; }
+    .fb-status.working { color: #ffd54f; }
+    .btn-tool { background: #2b2b40; border: 1px solid #444466; }
+    .btn-tool:hover:not(:disabled) { background: #363650; }
+    .btn-dir { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1e4b7a; border: 1px solid #2f6fb0; color: #e3f2fd; }
+    .btn-dir:hover:not(:disabled) { background: #265c94; }
+    .btn-dir.connected { background: #1b5e20; border-color: #2e7d32; color: #c8e6c9; }
+    .btn-dir.saved-pending { background: #8a5a00; border-color: #ffb300; color: #fff8e1; }
+    .btn-sub-save { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1565c0; border: 1px solid #1e88e5; color: #ffffff; }
+    .btn-sub-save:hover:not(:disabled) { background: #1976d2; }
+    .dir-status { font-size: 10px; color: #9aa0c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .dir-status.active { color: #81c784; }
+    .dir-status.pending { color: #ffd54f; }
     .sub-suggest-box {
       display: none;
       flex-direction: column;
@@ -333,15 +209,8 @@
       padding: 6px 8px;
       overflow: hidden;
     }
-    .sub-suggest-box.visible {
-      display: flex;
-    }
-    .sub-suggest-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-    }
+    .sub-suggest-box.visible { display: flex; }
+    .sub-suggest-list { display: flex; flex-direction: column; gap: 4px; width: 100%; }
     .sub-suggest-chip {
       width: 100%;
       flex: 0 0 auto;
@@ -357,23 +226,9 @@
       overflow-wrap: anywhere;
       line-height: 1.3;
     }
-    .sub-suggest-chip:hover {
-      background: #274c77;
-      border-color: #00e5ff;
-    }
-    .btn-clear-hlt {
-      padding: 2px 7px;
-      font-size: 10px;
-      background: #2b2b40;
-      border: 1px solid #444466;
-      color: #f6ff00;
-      flex: 0 0 auto;
-    }
-    .btn-clear-hlt:hover {
-      background: #3a3a54;
-    }
-
-    /* Schedule Time Box */
+    .sub-suggest-chip:hover { background: #274c77; border-color: #00e5ff; }
+    .btn-clear-hlt { padding: 2px 7px; font-size: 10px; background: #2b2b40; border: 1px solid #444466; color: #f6ff00; flex: 0 0 auto; }
+    .btn-clear-hlt:hover { background: #3a3a54; }
     .time-slot-box {
       background: #12121d;
       border: 1px solid #2a2a40;
@@ -395,10 +250,7 @@
       color: #d6d6e8;
       background: #181826;
     }
-    .time-slot-item.scheduled {
-      background: rgba(46, 125, 50, 0.18);
-      color: #a5d6a7;
-    }
+    .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; }
     .time-slot-circle {
       width: 16px;
       height: 16px;
@@ -413,12 +265,7 @@
       color: transparent;
       background: transparent;
     }
-    .time-slot-item.scheduled .time-slot-circle {
-      border-color: #4caf50;
-      background: #2e7d32;
-      color: #ffffff;
-    }
-
+    .time-slot-item.scheduled .time-slot-circle { border-color: #4caf50; background: #2e7d32; color: #ffffff; }
     .preview-area {
       flex: 1;
       display: flex;
@@ -430,10 +277,7 @@
       position: relative;
       user-select: none;
     }
-    .preview-area.drop-active .checkerboard {
-      outline: 3px dashed #00e5ff;
-      outline-offset: 6px;
-    }
+    .preview-area.drop-active .checkerboard { outline: 3px dashed #00e5ff; outline-offset: 6px; }
     .checkerboard {
       background-image:
         linear-gradient(45deg, #2a2a35 25%, transparent 25%),
@@ -449,14 +293,7 @@
       transform-origin: center center;
       will-change: transform;
     }
-    canvas {
-      max-width: 100%;
-      max-height: 90vh;
-      width: auto;
-      height: auto;
-      aspect-ratio: 1000 / 1080;
-      display: block;
-    }
+    canvas { max-width: 100%; max-height: 90vh; width: auto; height: auto; aspect-ratio: 1000 / 1080; display: block; }
     .highlight-popover {
       position: fixed;
       z-index: 9999;
@@ -469,36 +306,10 @@
       padding: 5px 8px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
     }
-    .highlight-popover.visible {
-      display: flex;
-    }
-    .pop-btn-yes {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 11px;
-      background: #f6ff00;
-      color: #111111;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .pop-btn-remove {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 11px;
-      background: #d32f2f;
-      color: #ffffff;
-      border-radius: 5px;
-      font-weight: bold;
-    }
-    .pop-btn-cancel {
-      flex: 0 0 auto;
-      padding: 4px 8px;
-      font-size: 11px;
-      background: #2f2f46;
-      color: #e4e4f4;
-      border-radius: 5px;
-    }
-
+    .highlight-popover.visible { display: flex; }
+    .pop-btn-yes { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #f6ff00; color: #111111; border-radius: 5px; font-weight: bold; }
+    .pop-btn-remove { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #d32f2f; color: #ffffff; border-radius: 5px; font-weight: bold; }
+    .pop-btn-cancel { flex: 0 0 auto; padding: 4px 8px; font-size: 11px; background: #2f2f46; color: #e4e4f4; border-radius: 5px; }
     .folder-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -509,9 +320,7 @@
       justify-content: center;
       padding: 20px;
     }
-    .folder-modal-backdrop.open {
-      display: flex;
-    }
+    .folder-modal-backdrop.open { display: flex; }
     .folder-modal {
       width: min(760px, 95vw);
       max-height: 82vh;
@@ -533,23 +342,9 @@
       border-bottom: 1px solid #2e2e46;
       flex-shrink: 0;
     }
-    .folder-modal-title {
-      font-size: 14px;
-      font-weight: bold;
-      color: #ffffff;
-    }
-    .folder-modal-close {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      font-size: 13px;
-      background: #2d2d44;
-      border: 1px solid #454566;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .folder-modal-close:hover {
-      background: #c62828;
-    }
+    .folder-modal-title { font-size: 14px; font-weight: bold; color: #ffffff; }
+    .folder-modal-close { flex: 0 0 auto; padding: 4px 10px; font-size: 13px; background: #2d2d44; border: 1px solid #454566; color: #fff; border-radius: 6px; }
+    .folder-modal-close:hover { background: #c62828; }
     .folder-modal-body {
       padding: 14px 16px;
       overflow-y: auto;
@@ -571,27 +366,9 @@
       cursor: pointer;
       transition: transform 0.12s, border-color 0.12s;
     }
-    .folder-img-card:hover {
-      transform: translateY(-2px);
-      border-color: #00e5ff;
-    }
-    .folder-img-card img {
-      display: block;
-      width: 100%;
-      height: 112px;
-      flex-shrink: 0;
-      object-fit: cover;
-      border-radius: 5px;
-      background: #0d0d14;
-    }
-    .folder-img-name {
-      font-size: 11px;
-      color: #d6d6e8;
-      text-align: center;
-      word-break: break-all;
-      line-height: 1.25;
-    }
-
+    .folder-img-card:hover { transform: translateY(-2px); border-color: #00e5ff; }
+    .folder-img-card img { display: block; width: 100%; height: 112px; flex-shrink: 0; object-fit: cover; border-radius: 5px; background: #0d0d14; }
+    .folder-img-name { font-size: 11px; color: #d6d6e8; text-align: center; word-break: break-all; line-height: 1.25; }
     .save-prompt-bar {
       position: fixed;
       bottom: 18px;
@@ -608,46 +385,14 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
       max-width: 94vw;
     }
-    .save-prompt-bar.visible {
-      display: flex;
-    }
-    .save-prompt-text {
-      font-size: 12px;
-      color: #f0f0ff;
-      line-height: 1.35;
-    }
-    .btn-save-yes {
-      flex: 0 0 auto;
-      padding: 6px 12px;
-      font-size: 11px;
-      background: #2e7d32;
-      border: 1px solid #43a047;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .btn-save-alt {
-      flex: 0 0 auto;
-      padding: 6px 12px;
-      font-size: 11px;
-      background: #1565c0;
-      border: 1px solid #1e88e5;
-      color: #fff;
-      border-radius: 6px;
-    }
-    .btn-save-no {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      font-size: 11px;
-      background: #2c2c42;
-      border: 1px solid #464666;
-      color: #ddd;
-      border-radius: 6px;
-    }
+    .save-prompt-bar.visible { display: flex; }
+    .save-prompt-text { font-size: 12px; color: #f0f0ff; line-height: 1.35; }
+    .btn-save-yes { flex: 0 0 auto; padding: 6px 12px; font-size: 11px; background: #2e7d32; border: 1px solid #43a047; color: #fff; border-radius: 6px; }
+    .btn-save-alt { flex: 0 0 auto; padding: 6px 12px; font-size: 11px; background: #1565c0; border: 1px solid #1e88e5; color: #fff; border-radius: 6px; }
+    .btn-save-no { flex: 0 0 auto; padding: 6px 10px; font-size: 11px; background: #2c2c42; border: 1px solid #464666; color: #ddd; border-radius: 6px; }
   </style>
 </head>
 <body>
-
-  <!-- বাম প্যানেল -->
   <div class="panel left">
     <div class="box collapsed" id="quoteBox">
       <div class="box-header">
@@ -686,7 +431,6 @@
       </div>
     </div>
 
-    <!-- Sub Text বক্স -->
     <div class="box">
       <div class="box-title">
         <span>Sub Text</span>
@@ -723,21 +467,18 @@
     </div>
   </div>
 
-  <!-- মাঝখানে ক্যানভাস -->
   <div class="preview-area" id="previewArea">
     <div class="checkerboard" id="canvasStage">
       <canvas id="canvas" width="1000" height="1080"></canvas>
     </div>
   </div>
 
-  <!-- হাইলাইট অপশন পপআপ -->
   <div class="highlight-popover" id="highlightPopover">
     <button type="button" class="pop-btn-yes" id="confirmHighlightBtn">Highlight</button>
     <button type="button" class="pop-btn-remove" id="removeHighlightBtn" style="display: none;">Remove</button>
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
 
-  <!-- ডান প্যানেল -->
   <div class="panel right">
     <div class="box collapsed" id="bgBox">
       <div class="box-header">
@@ -851,7 +592,6 @@
     </div>
   </div>
 
-  <!-- সাব-ফোল্ডারের ছবি দেখার উইন্ডো -->
   <div class="folder-modal-backdrop" id="folderModalBackdrop">
     <div class="folder-modal" id="folderModal">
       <div class="folder-modal-header">
@@ -862,7 +602,6 @@
     </div>
   </div>
 
-  <!-- মিল পেলে কনফার্মেশন প্রম্পট বার -->
   <div class="save-prompt-bar" id="savePromptBar">
     <span class="save-prompt-text" id="savePromptText"></span>
     <button type="button" class="btn-save-yes" id="confirmSaveToFolderBtn">সেম ফোল্ডারে সেভ</button>
@@ -873,18 +612,15 @@
   <script>
     const FB_PAGE_ID = "1263032226885770";
     const FB_PAGE_ACCESS_TOKEN = "EAARQGiDf5HYBTQRLrfpYarResZAEZARcOdFFGJFYvfDls9ZCG9GdUESu1AZBFQcyqnTBxAu8ZCQ6E11myH50aZCup2LXZAnEnHIVqhlFgEJhJOWpwtyg09fXCgTk96vcuQvW4IqnxLivcoMlbUr88NlknjF8Se6NCe6NBoEUJM6tLEmYCqGDCgDpP1DjD8IMr4ZBu29MUdW8";
+    const GRAPH_API_VERSION = "v27.0";
 
     const SCHEDULE_STORAGE_KEY = "canvas_schedule_slots_v1";
     const scheduleTimeBox = document.getElementById("scheduleTimeBox");
 
     function buildScheduleTimeSlots() {
       const slots = [];
-      for (let mins = 10 * 60; mins < 24 * 60; mins += 15) {
-        slots.push(mins);
-      }
-      for (let mins = 0; mins < 10 * 60; mins += 30) {
-        slots.push(mins);
-      }
+      for (let mins = 10 * 60; mins < 24 * 60; mins += 15) slots.push(mins);
+      for (let mins = 0; mins < 10 * 60; mins += 30) slots.push(mins);
       return slots;
     }
 
@@ -892,9 +628,7 @@
 
     function getCycleDayKey(date = new Date()) {
       const d = new Date(date.getTime());
-      if (d.getHours() < 10) {
-        d.setDate(d.getDate() - 1);
-      }
+      if (d.getHours() < 10) d.setDate(d.getDate() - 1);
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
@@ -928,9 +662,7 @@
     let scheduleState = loadScheduledSlotsState();
 
     function saveScheduledSlotsState() {
-      try {
-        localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(scheduleState));
-      } catch (e) {}
+      try { localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(scheduleState)); } catch (e) {}
     }
 
     function renderScheduleTimeBox() {
@@ -945,14 +677,11 @@
         const isBooked = bookedSet.has(mins);
         const item = document.createElement("div");
         item.className = "time-slot-item" + (isBooked ? " scheduled" : "");
-
         const label = document.createElement("span");
         label.textContent = formatSlotLabel(mins);
-
         const circle = document.createElement("span");
         circle.className = "time-slot-circle";
         circle.textContent = isBooked ? "✓" : "";
-
         item.appendChild(label);
         item.appendChild(circle);
         scheduleTimeBox.appendChild(item);
@@ -971,9 +700,7 @@
           Math.abs(cur - mins) < Math.abs(best - mins) ? cur : best
         , SCHEDULE_SLOTS[0]);
       }
-      if (!scheduleState.slots.includes(matchedSlot)) {
-        scheduleState.slots.push(matchedSlot);
-      }
+      if (!scheduleState.slots.includes(matchedSlot)) scheduleState.slots.push(matchedSlot);
       saveScheduledSlotsState();
       renderScheduleTimeBox();
     }
@@ -1023,24 +750,11 @@
     const CANVAS_TEX_SCALING = 92;
     const CANVAS_TEX_RELIEF = 3;
 
-    const DEFAULT_MARGINS = {
-      top: 110,
-      bottom: 54,
-      left: 63,
-      right: 27,
-      mid: 501
-    };
-
+    const DEFAULT_MARGINS = { top: 110, bottom: 54, left: 63, right: 27, mid: 501 };
     const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-    const BN_MONTHS = [
-      "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
-      "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
-    ];
+    const BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 
-    function toBanglaDigits(num) {
-      return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
-    }
-
+    function toBanglaDigits(num) { return String(num).replace(/\d/g, (d) => BN_DIGITS[Number(d)]); }
     function getFormattedBanglaTodayDate() {
       const now = new Date();
       return `${toBanglaDigits(now.getDate())} ${BN_MONTHS[now.getMonth()]} ${toBanglaDigits(now.getFullYear())}`;
@@ -1066,89 +780,71 @@
 
     const lockMarginsChk = document.getElementById("lockMarginsChk");
     const showMarginsChk = document.getElementById("showMarginsChk");
-
     const quoteBox = document.getElementById("quoteBox");
     const quoteToggleBtn = document.getElementById("quoteToggleBtn");
     const quoteArrow = document.getElementById("quoteArrow");
     const quoteSlider = document.getElementById("quoteSlider");
     const quoteVal = document.getElementById("quoteVal");
-
     const bgBox = document.getElementById("bgBox");
     const bgToggleBtn = document.getElementById("bgToggleBtn");
     const bgArrow = document.getElementById("bgArrow");
-
     const borderBox = document.getElementById("borderBox");
     const borderToggleBtn = document.getElementById("borderToggleBtn");
     const borderArrow = document.getElementById("borderArrow");
-
     const logoBox = document.getElementById("logoBox");
     const logoToggleBtn = document.getElementById("logoToggleBtn");
     const logoArrow = document.getElementById("logoArrow");
-
     const filterImageBox = document.getElementById("filterImageBox");
     const filterToggleBtn = document.getElementById("filterToggleBtn");
     const filterArrow = document.getElementById("filterArrow");
-
     const bacfontBox = document.getElementById("bacfontBox");
     const bacfontToggleBtn = document.getElementById("bacfontToggleBtn");
     const bacfontArrow = document.getElementById("bacfontArrow");
     const bacfontInput = document.getElementById("bacfontInput");
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
-
     const filterInput = document.getElementById("filterInput");
     const chooseFilterBtn = document.getElementById("chooseFilterBtn");
-
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
-
     const manualSaveSubjectBtn = document.getElementById("manualSaveSubjectBtn");
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
     const fbPublishNowBtn = document.getElementById("fbPublishNowBtn");
     const fbScheduleBtn = document.getElementById("fbScheduleBtn");
     const fbStatusLabel = document.getElementById("fbStatusLabel");
-
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
     const chooseFolderBtn = document.getElementById("chooseFolderBtn");
     const folderStatusLabel = document.getElementById("folderStatusLabel");
     const fallbackFolderInput = document.getElementById("fallbackFolderInput");
     const imgInput = document.getElementById("imgInput");
-
     const chooseSubFolderBtn = document.getElementById("chooseSubFolderBtn");
     const saveSubRoleBtn = document.getElementById("saveSubRoleBtn");
     const subSuggestBox = document.getElementById("subSuggestBox");
     const subSuggestChips = document.getElementById("subSuggestChips");
-
     const folderModalBackdrop = document.getElementById("folderModalBackdrop");
     const folderModalTitle = document.getElementById("folderModalTitle");
     const folderModalBody = document.getElementById("folderModalBody");
     const closeFolderModalBtn = document.getElementById("closeFolderModalBtn");
-
     const savePromptBar = document.getElementById("savePromptBar");
     const savePromptText = document.getElementById("savePromptText");
     const confirmSaveToFolderBtn = document.getElementById("confirmSaveToFolderBtn");
     const confirmSaveSeparateFolderBtn = document.getElementById("confirmSaveSeparateFolderBtn");
     const cancelSaveToFolderBtn = document.getElementById("cancelSaveToFolderBtn");
-
     const bgInput = document.getElementById("bgInput");
     const borderInput = document.getElementById("borderInput");
     const logo2Input = document.getElementById("logo2Input");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
-
     const highlightPopover = document.getElementById("highlightPopover");
     const confirmHighlightBtn = document.getElementById("confirmHighlightBtn");
     const removeHighlightBtn = document.getElementById("removeHighlightBtn");
     const cancelHighlightBtn = document.getElementById("cancelHighlightBtn");
-
     const subTextInput = document.getElementById("subTextInput");
     const subSizeSlider = document.getElementById("subSizeSlider");
     const subSizeVal = document.getElementById("subSizeVal");
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
-
     const bottomTextInput = document.getElementById("bottomTextInput");
-
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
     canvas.width = CANVAS_W;
@@ -1168,36 +864,27 @@
     let currentQuoteRect = null;
     let draggingQuote = false;
     let quoteDragOffset = { x: 0, y: 0 };
-
     let subjectFileHandle = null;
     let lastSubjectFileModified = 0;
-
     let bacfontFileHandle = null;
     let lastBacfontFileModified = 0;
-
     let rootDirectoryHandle = null;
     let savedPendingDirHandle = null;
-
     let subRoleDirectoryHandle = null;
     let savedPendingSubRoleDirHandle = null;
     let subRoleRecords = new Map();
-
     let fallbackFolderFiles = [];
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
     let dismissedFolderNames = new Set();
     let newlySavedFolderNames = new Set();
-
     let currentSubjectSource = null;
     let subjectInstanceCounter = 0;
     let lastSavedSubjectSignature = "";
     let pendingManualSaveConfirm = null;
     let subFolderCheckTimer = null;
 
-    function resetSavedSubjectGuard() {
-      lastSavedSubjectSignature = "";
-    }
-
+    function resetSavedSubjectGuard() { lastSavedSubjectSignature = ""; }
     function buildSubjectSaveSignature(dirHandle, chosenFolderName) {
       const { line1, line2 } = getSubTextLines();
       const rootName = (dirHandle && dirHandle.name) ? dirHandle.name : "";
@@ -1246,13 +933,9 @@
       if (isRestoringUndo) return;
       const snap = customSnap || captureSnapshot();
       const serialized = JSON.stringify(snap);
-      if (undoStack.length > 0 && undoStack[undoStack.length - 1].serialized === serialized) {
-        return;
-      }
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1].serialized === serialized) return;
       undoStack.push({ snap, serialized });
-      if (undoStack.length > MAX_UNDO_STEPS) {
-        undoStack.shift();
-      }
+      if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
     }
 
     function syncTextSnapshots() {
@@ -1281,7 +964,6 @@
       const entry = undoStack.pop();
       const s = entry.snap;
       isRestoringUndo = true;
-
       textInput.value = s.mainText;
       subTextInput.value = s.subText;
       bottomTextInput.value = s.bottomText;
@@ -1293,33 +975,27 @@
       lockMarginsChk.checked = s.lockMargins;
       bacfontColorEnableChk.checked = s.bacfontColorEnabled;
       bacfontMultiplyColorInput.value = s.bacfontColor;
-
       marginsState = { ...s.margins };
       saveMarginsAsDefault();
       quoteOffsetsState = { ...s.quoteOffsets };
       saveQuoteOffsets();
       saveSubBgColorSettings();
-
       highlightRanges = s.highlights.map((h) => ({ ...h }));
       nextHighlightId = s.nextHighlightId;
-
       hasImage = s.hasImage;
       subjectPos = { ...s.subjectPos };
       subjectScale = s.subjectScale;
-
       hasBacfontImage = s.hasBacfontImage;
       bacfontPos = { ...s.bacfontPos };
       bacfontScale = s.bacfontScale;
       bacfontRightMaskInset = s.bacfontRightMaskInset;
       cachedBacfontRawBounds = null;
-
       clearActiveCanvasSelection();
       hideHighlightPopover();
       invalidateMainLayoutCache();
       syncLabels();
       syncTextSnapshots();
       updateSubRoleSuggestions();
-
       let pendingLoads = 2;
       const doneOne = () => {
         pendingLoads--;
@@ -1329,23 +1005,17 @@
           render();
         }
       };
-
       restoreDataUrlToCanvas(s.subjectCanvasData, subjectCanvas, subjectCtx, doneOne);
       restoreDataUrlToCanvas(s.bacfontCanvasData, bacfontCanvas, bacfontCtx, doneOne);
     }
 
     function openDirHandleDatabase() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          reject(new Error("IndexedDB supported নয়"));
-          return;
-        }
+        if (!window.indexedDB) { reject(new Error("IndexedDB supported নয়")); return; }
         const req = indexedDB.open(DIR_HANDLE_DB_NAME, 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(DIR_HANDLE_STORE_NAME)) {
-            db.createObjectStore(DIR_HANDLE_STORE_NAME);
-          }
+          if (!db.objectStoreNames.contains(DIR_HANDLE_STORE_NAME)) db.createObjectStore(DIR_HANDLE_STORE_NAME);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -1362,9 +1032,7 @@
           tx.onerror = () => reject(tx.error);
         });
         db.close();
-      } catch (e) {
-        console.warn("ফোল্ডার হ্যান্ডেল সেভ করা যায়নি:", e);
-      }
+      } catch (e) {}
     }
 
     async function loadDirectoryHandleFromDb(key) {
@@ -1378,9 +1046,7 @@
         });
         db.close();
         return handle;
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function applyConnectedDirectoryUI(dirHandle) {
@@ -1419,33 +1085,24 @@
     function parseSubRolesText(rawText) {
       const map = new Map();
       if (!rawText || !rawText.trim()) return map;
-
       const blocks = rawText.replace(/\r\n/g, "\n").split(/\n-{3,}\n/g);
       for (const blk of blocks) {
         const lines = blk.split("\n").map((l) => l.trim()).filter(Boolean);
         let name = "";
         let roles = [];
-
         for (const ln of lines) {
-          if (/^(নাম|name)\s*[:ঃ]/i.test(ln)) {
-            name = ln.replace(/^(নাম|name)\s*[:ঃ]/i, "").trim();
-          } else if (/^(পদবী|role|roles|title)\s*[:ঃ]/i.test(ln)) {
-            const rawRoles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "");
-            roles = rawRoles.split("|").map((r) => r.trim()).filter(Boolean);
+          if (/^(নাম|name)\s*[:ঃ]/i.test(ln)) name = ln.replace(/^(নাম|name)\s*[:ঃ]/i, "").trim();
+          else if (/^(পদবী|role|roles|title)\s*[:ঃ]/i.test(ln)) {
+            roles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "").split("|").map((r) => r.trim()).filter(Boolean);
           }
         }
-
         if (name && roles.length > 0) {
           const key = normalizeFolderToken(name);
           if (!key) continue;
           const existing = map.get(key);
           if (existing) {
-            for (const r of roles) {
-              if (!existing.roles.includes(r)) existing.roles.push(r);
-            }
-          } else {
-            map.set(key, { name, roles: [...roles] });
-          }
+            for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
+          } else map.set(key, { name, roles: [...roles] });
         }
       }
       return map;
@@ -1465,11 +1122,8 @@
       try {
         const fileHandle = await dirHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: false });
         const file = await fileHandle.getFile();
-        const text = await file.text();
-        subRoleRecords = parseSubRolesText(text);
-      } catch (err) {
-        subRoleRecords.clear();
-      }
+        subRoleRecords = parseSubRolesText(await file.text());
+      } catch (err) { subRoleRecords.clear(); }
     }
 
     async function writeSubRolesFileToDir(dirHandle) {
@@ -1480,10 +1134,7 @@
         await writable.write(serializeSubRolesMap(subRoleRecords));
         await writable.close();
         return true;
-      } catch (err) {
-        console.error("Sub টেক্সট ফাইলে লিখতে সমস্যা:", err);
-        return false;
-      }
+      } catch (err) { return false; }
     }
 
     async function ensureSubRoleDirectoryPermission(promptIfNeeded = true) {
@@ -1492,9 +1143,7 @@
       try {
         const opts = { mode: "readwrite" };
         let perm = await savedPendingSubRoleDirHandle.queryPermission(opts);
-        if (perm !== "granted" && promptIfNeeded) {
-          perm = await savedPendingSubRoleDirHandle.requestPermission(opts);
-        }
+        if (perm !== "granted" && promptIfNeeded) perm = await savedPendingSubRoleDirHandle.requestPermission(opts);
         if (perm === "granted") {
           const restored = savedPendingSubRoleDirHandle;
           applyConnectedSubRoleDirUI(restored);
@@ -1502,9 +1151,7 @@
           updateSubRoleSuggestions();
           return restored;
         }
-      } catch (err) {
-        console.warn("Sub ফোল্ডার পারমিশন নেওয়া যায়নি:", err);
-      }
+      } catch (err) {}
       return null;
     }
 
@@ -1514,26 +1161,20 @@
       try {
         const opts = { mode: "readwrite" };
         let perm = await savedPendingDirHandle.queryPermission(opts);
-        if (perm !== "granted" && promptIfNeeded) {
-          perm = await savedPendingDirHandle.requestPermission(opts);
-        }
+        if (perm !== "granted" && promptIfNeeded) perm = await savedPendingDirHandle.requestPermission(opts);
         if (perm === "granted") {
           const restored = savedPendingDirHandle;
           applyConnectedDirectoryUI(restored);
           return restored;
         }
-      } catch (err) {
-        console.warn("সংরক্ষিত ফোল্ডার পারমিশন নেওয়া যায়নি:", err);
-      }
+      } catch (err) {}
       return null;
     }
 
     async function restoreSavedFolderOnStartup() {
       subRoleRecords.clear();
       updateSubRoleSuggestions();
-
       if (typeof window.showDirectoryPicker !== "function") return;
-
       const storedSubjectHandle = await loadDirectoryHandleFromDb(DIR_HANDLE_KEY);
       if (storedSubjectHandle) {
         try {
@@ -1541,14 +1182,9 @@
           if (perm === "granted") {
             applyConnectedDirectoryUI(storedSubjectHandle);
             await checkAndOpenMatchingSubfolder({ fromClick: false });
-          } else {
-            applyPendingDirectoryUI(storedSubjectHandle);
-          }
-        } catch (err) {
-          applyPendingDirectoryUI(storedSubjectHandle);
-        }
+          } else applyPendingDirectoryUI(storedSubjectHandle);
+        } catch (err) { applyPendingDirectoryUI(storedSubjectHandle); }
       }
-
       const storedSubRoleHandle = await loadDirectoryHandleFromDb(SUB_DIR_HANDLE_KEY);
       if (storedSubRoleHandle) {
         try {
@@ -1557,25 +1193,17 @@
             applyConnectedSubRoleDirUI(storedSubRoleHandle);
             await readSubRolesFileFromDir(storedSubRoleHandle);
             updateSubRoleSuggestions();
-          } else {
-            applyPendingSubRoleDirUI(storedSubRoleHandle);
-          }
-        } catch (err) {
-          applyPendingSubRoleDirUI(storedSubRoleHandle);
-        }
+          } else applyPendingSubRoleDirUI(storedSubRoleHandle);
+        } catch (err) { applyPendingSubRoleDirUI(storedSubRoleHandle); }
       }
     }
 
     async function handleFirstUserActivationForSavedFolder() {
       if (savedPendingDirHandle && !rootDirectoryHandle) {
         const restored = await ensureSavedDirectoryPermission(true);
-        if (restored) {
-          await checkAndOpenMatchingSubfolder({ fromClick: false });
-        }
+        if (restored) await checkAndOpenMatchingSubfolder({ fromClick: false });
       }
-      if (savedPendingSubRoleDirHandle && !subRoleDirectoryHandle) {
-        await ensureSubRoleDirectoryPermission(true);
-      }
+      if (savedPendingSubRoleDirHandle && !subRoleDirectoryHandle) await ensureSubRoleDirectoryPermission(true);
     }
 
     window.addEventListener("pointerdown", handleFirstUserActivationForSavedFolder, { passive: true });
@@ -1585,9 +1213,7 @@
       if (savedPendingDirHandle && !rootDirectoryHandle) {
         const restored = await ensureSavedDirectoryPermission(true);
         if (restored) await checkAndOpenMatchingSubfolder({ fromClick: true });
-      } else {
-        chooseFolderBtn.click();
-      }
+      } else chooseFolderBtn.click();
     });
 
     chooseSubFolderBtn.addEventListener("click", async () => {
@@ -1598,27 +1224,20 @@
           await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
           await readSubRolesFileFromDir(dirHandle);
           updateSubRoleSuggestions();
-        } catch (err) {
-          if (err && err.name !== "AbortError") {
-            console.error(err);
-          }
-        }
+        } catch (err) {}
       }
     });
 
     function getSubTextLines() {
       const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-      const line1 = (rawLines[0] || "").trim();
-      const line2 = rawLines.slice(1).join(" ").trim();
-      return { line1, line2 };
+      return { line1: (rawLines[0] || "").trim(), line2: rawLines.slice(1).join(" ").trim() };
     }
 
     function applyRoleToSecondLine(roleText) {
       if (!roleText) return;
       pushUndoStep();
       const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-      const firstLine = rawLines[0] || "";
-      subTextInput.value = `${firstLine}\n${roleText}`;
+      subTextInput.value = `${rawLines[0] || ""}\n${roleText}`;
       lastSubTextSnapshot = subTextInput.value;
       resetSavedSubjectGuard();
       render();
@@ -1627,22 +1246,13 @@
     function getMatchingRolesForName(queryName, minThreshold = 1) {
       const normQ = normalizeFolderToken(queryName);
       if (!normQ) return [];
-
       const matches = [];
       for (const [key, rec] of subRoleRecords.entries()) {
         if (!rec.roles || !rec.roles.length) continue;
         let score = computeNameSimilarity(queryName, rec.name);
         if (key === normQ) score = 1;
-
-        if (score >= minThreshold) {
-          matches.push({
-            matchedName: rec.name,
-            score,
-            roles: rec.roles
-          });
-        }
+        if (score >= minThreshold) matches.push({ matchedName: rec.name, score, roles: rec.roles });
       }
-
       matches.sort((a, b) => b.score - a.score);
       return matches;
     }
@@ -1654,84 +1264,57 @@
         subSuggestChips.innerHTML = "";
         return;
       }
-
       const matches = getMatchingRolesForName(line1, 1);
       if (!matches.length) {
         subSuggestBox.classList.remove("visible");
         subSuggestChips.innerHTML = "";
         return;
       }
-
       const roleBestPctMap = new Map();
       for (const m of matches) {
         const pct = Math.round(m.score * 100);
         for (const r of m.roles) {
           const prevPct = roleBestPctMap.get(r);
-          if (prevPct === undefined || pct > prevPct) {
-            roleBestPctMap.set(r, pct);
-          }
+          if (prevPct === undefined || pct > prevPct) roleBestPctMap.set(r, pct);
         }
       }
-
       if (!roleBestPctMap.size) {
         subSuggestBox.classList.remove("visible");
         subSuggestChips.innerHTML = "";
         return;
       }
-
       subSuggestChips.innerHTML = "";
-
       for (const [role, pct] of roleBestPctMap.entries()) {
-        const labelWithPct = `${role}(${toBanglaDigits(pct)})`;
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "sub-suggest-chip";
-        chip.textContent = labelWithPct;
+        chip.textContent = `${role}(${toBanglaDigits(pct)})`;
         chip.title = role;
-        chip.addEventListener("click", () => {
-          applyRoleToSecondLine(role);
-        });
+        chip.addEventListener("click", () => applyRoleToSecondLine(role));
         subSuggestChips.appendChild(chip);
       }
-
       subSuggestBox.classList.add("visible");
     }
 
     async function saveCurrentSubRoleToFolder() {
       const { line1, line2 } = getSubTextLines();
       if (!line1 || !line2) return;
-
-      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) {
-        await ensureSubRoleDirectoryPermission(true);
-      }
-
+      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(true);
       if (!subRoleDirectoryHandle && typeof window.showDirectoryPicker === "function") {
         try {
           const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
           applyConnectedSubRoleDirUI(dirHandle);
           await saveDirectoryHandleToDb(SUB_DIR_HANDLE_KEY, dirHandle);
-        } catch (err) {
-          if (err && err.name !== "AbortError") {
-            console.error(err);
-          }
-        }
+        } catch (err) {}
       }
-
       if (!subRoleDirectoryHandle) return;
-
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
-
       const key = normalizeFolderToken(line1);
       const existing = subRoleRecords.get(key);
       if (existing) {
         existing.name = line1;
-        if (!existing.roles.includes(line2)) {
-          existing.roles.push(line2);
-        }
-      } else {
-        subRoleRecords.set(key, { name: line1, roles: [line2] });
-      }
-
+        if (!existing.roles.includes(line2)) existing.roles.push(line2);
+      } else subRoleRecords.set(key, { name: line1, roles: [line2] });
       await writeSubRolesFileToDir(subRoleDirectoryHandle);
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       updateSubRoleSuggestions();
@@ -1740,46 +1323,31 @@
     saveSubRoleBtn.addEventListener("click", saveCurrentSubRoleToFolder);
 
     function getFirstSubTextLineName() {
-      const firstLine = (subTextInput.value || "")
-        .replace(/\r\n/g, "\n")
-        .split("\n")[0]
-        .trim();
+      const firstLine = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n")[0].trim();
       return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
     }
 
-    function normalizeFolderToken(name) {
-      return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim();
-    }
+    function normalizeFolderToken(name) { return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim(); }
 
     function computeNameSimilarity(a, b) {
       const s1 = normalizeFolderToken(a);
       const s2 = normalizeFolderToken(b);
       if (!s1 || !s2) return 0;
       if (s1 === s2) return 1;
-      if (s1.includes(s2) || s2.includes(s1)) {
-        return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
-      }
-
-      const m = s1.length;
-      const n = s2.length;
+      if (s1.includes(s2) || s2.includes(s1)) return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
+      const m = s1.length, n = s2.length;
       const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
-          if (s1[i - 1] === s2[j - 1]) {
-            dp[i][j] = dp[i - 1][j - 1] + 1;
-          } else {
-            dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-          }
+          dp[i][j] = s1[i - 1] === s2[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
         }
       }
-      const lcs = dp[m][n];
-      return (2 * lcs) / (m + n);
+      return (2 * dp[m][n]) / (m + n);
     }
 
     async function findBestMatchingSubfolder(dirHandle, targetName, minThreshold = 1) {
       if (!dirHandle || !targetName) return null;
       let best = null;
-
       try {
         for await (const [entryName, handle] of dirHandle.entries()) {
           if (handle.kind === "directory") {
@@ -1787,99 +1355,63 @@
               return { folderName: entryName, handle, score: 1, exactMatch: true };
             }
             const score = computeNameSimilarity(targetName, entryName);
-            if (score >= minThreshold && (!best || score > best.score)) {
-              best = { folderName: entryName, handle, score, exactMatch: false };
-            }
+            if (score >= minThreshold && (!best || score > best.score)) best = { folderName: entryName, handle, score, exactMatch: false };
           }
         }
       } catch (e) {}
-
       return best;
     }
 
-    function hideSavePrompt() {
-      pendingManualSaveConfirm = null;
-      savePromptBar.classList.remove("visible");
-    }
+    function hideSavePrompt() { pendingManualSaveConfirm = null; savePromptBar.classList.remove("visible"); }
 
     async function executeSaveToSpecificFolder(dirHandle, chosenFolderName, options = {}) {
       const { markAsNewlySaved = true } = options;
       hideSavePrompt();
       if (!dirHandle || !hasImage) return;
-
       const safeFolderName = chosenFolderName.replace(/[\\/:*?"<>|]/g, "").trim();
       if (!safeFolderName) return;
-
       const sig = buildSubjectSaveSignature(dirHandle, safeFolderName);
       if (sig && sig === lastSavedSubjectSignature) {
         folderStatusLabel.textContent = `ইতিমধ্যে সেভ করা আছে: ${safeFolderName}`;
         folderStatusLabel.classList.add("active");
         return;
       }
-
       try {
         const subDirHandle = await dirHandle.getDirectoryHandle(safeFolderName, { create: true });
-
-        let blobToWrite = null;
-        let ext = ".png";
+        let blobToWrite = null, ext = ".png";
         const src = currentSubjectSource;
-
         if (src && src.file) {
           blobToWrite = src.file;
           if (src.file.name) {
             const dotIdx = src.file.name.lastIndexOf(".");
             if (dotIdx > -1) ext = src.file.name.slice(dotIdx).toLowerCase();
-          } else if (src.file.type === "image/jpeg") {
-            ext = ".jpg";
-          } else if (src.file.type === "image/webp") {
-            ext = ".webp";
-          }
+          } else if (src.file.type === "image/jpeg") ext = ".jpg";
+          else if (src.file.type === "image/webp") ext = ".webp";
         } else if (src && src.dataUrl) {
           const resp = await fetch(src.dataUrl);
           blobToWrite = await resp.blob();
           if (blobToWrite.type === "image/jpeg") ext = ".jpg";
           else if (blobToWrite.type === "image/webp") ext = ".webp";
-          else ext = ".png";
-        } else {
-          blobToWrite = await new Promise((resolve) => subjectCanvas.toBlob(resolve, "image/png"));
-          ext = ".png";
-        }
-
+        } else blobToWrite = await new Promise((resolve) => subjectCanvas.toBlob(resolve, "image/png"));
         if (!blobToWrite) return;
-
         const baseName = `${safeFolderName}_${Date.now()}`;
         const fileHandle = await subDirHandle.getFileHandle(`${baseName}${ext}`, { create: true });
         const writable = await fileHandle.createWritable();
         await writable.write(blobToWrite);
         await writable.close();
-
         lastSavedSubjectSignature = sig;
-
-        if (markAsNewlySaved) {
-          newlySavedFolderNames.add(safeFolderName.toLowerCase());
-        }
-
+        if (markAsNewlySaved) newlySavedFolderNames.add(safeFolderName.toLowerCase());
         folderStatusLabel.textContent = `সেভ হয়েছে: ${safeFolderName}/${baseName}${ext}`;
         folderStatusLabel.classList.add("active");
       } catch (err) {
-        console.error("সাব-ফোল্ডারে সেভ করা যায়নি:", err);
         alert("ফোল্ডারে ছবি সেভ করতে সমস্যা হয়েছে। ফোল্ডার পারমিশন চেক করুন।");
       }
     }
 
     manualSaveSubjectBtn.addEventListener("click", async () => {
-      if (!hasImage) {
-        alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।");
-        return;
-      }
-
+      if (!hasImage) { alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।"); return; }
       const targetName = getFirstSubTextLineName();
-      if (!targetName) {
-        alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।");
-        subTextInput.focus();
-        return;
-      }
-
+      if (!targetName) { alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।"); subTextInput.focus(); return; }
       let dirHandle = await ensureSavedDirectoryPermission(true);
       if (!dirHandle) {
         if (typeof window.showDirectoryPicker === "function") {
@@ -1889,84 +1421,52 @@
             newlySavedFolderNames.clear();
             applyConnectedDirectoryUI(dirHandle);
             await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
-          } catch (err) {
-            return;
-          }
-        } else {
-          alert("আগে উপরের File বাটন থেকে মেইন ফোল্ডার সিলেক্ট করুন।");
-          return;
-        }
+          } catch (err) { return; }
+        } else { alert("আগে উপরের File বাটন থেকে মেইন ফোল্ডার সিলেক্ট করুন।"); return; }
       }
-
       const matchedFolder = await findBestMatchingSubfolder(dirHandle, targetName, 1);
-      const effectiveFolderName = (matchedFolder && matchedFolder.score >= 1)
-        ? matchedFolder.folderName
-        : targetName;
-
+      const effectiveFolderName = (matchedFolder && matchedFolder.score >= 1) ? matchedFolder.folderName : targetName;
       const currentSig = buildSubjectSaveSignature(dirHandle, effectiveFolderName);
       if (currentSig && currentSig === lastSavedSubjectSignature) {
         folderStatusLabel.textContent = `ইতিমধ্যে সেভ করা আছে: ${effectiveFolderName}`;
         folderStatusLabel.classList.add("active");
         return;
       }
-
       if (matchedFolder && matchedFolder.exactMatch) {
         await executeSaveToSpecificFolder(dirHandle, matchedFolder.folderName, { markAsNewlySaved: true });
         return;
       }
-
       if (matchedFolder && matchedFolder.score >= 1) {
         const pct = Math.round(matchedFolder.score * 100);
-        pendingManualSaveConfirm = {
-          dirHandle,
-          matchedFolderName: matchedFolder.folderName,
-          newFolderName: targetName
-        };
+        pendingManualSaveConfirm = { dirHandle, matchedFolderName: matchedFolder.folderName, newFolderName: targetName };
         savePromptText.textContent = `"${matchedFolder.folderName}" ফোল্ডারের সাথে ${pct}% মিল আছে—এইটা কি সেম ফোল্ডারে সেভ করব? নাকি আলাদা স্বতন্ত্র ফোল্ডার হবে?`;
         confirmSaveToFolderBtn.textContent = `সেম ফোল্ডার (${matchedFolder.folderName})`;
         confirmSaveSeparateFolderBtn.textContent = `আলাদা ফোল্ডার (${targetName})`;
         savePromptBar.classList.add("visible");
         return;
       }
-
       await executeSaveToSpecificFolder(dirHandle, targetName, { markAsNewlySaved: true });
     });
 
     confirmSaveToFolderBtn.addEventListener("click", async () => {
-      if (!pendingManualSaveConfirm) {
-        hideSavePrompt();
-        return;
-      }
-      const { dirHandle, matchedFolderName } = pendingManualSaveConfirm;
-      await executeSaveToSpecificFolder(dirHandle, matchedFolderName, { markAsNewlySaved: true });
+      if (!pendingManualSaveConfirm) { hideSavePrompt(); return; }
+      await executeSaveToSpecificFolder(pendingManualSaveConfirm.dirHandle, pendingManualSaveConfirm.matchedFolderName, { markAsNewlySaved: true });
     });
 
     confirmSaveSeparateFolderBtn.addEventListener("click", async () => {
-      if (!pendingManualSaveConfirm) {
-        hideSavePrompt();
-        return;
-      }
-      const { dirHandle, newFolderName } = pendingManualSaveConfirm;
-      await executeSaveToSpecificFolder(dirHandle, newFolderName, { markAsNewlySaved: true });
+      if (!pendingManualSaveConfirm) { hideSavePrompt(); return; }
+      await executeSaveToSpecificFolder(pendingManualSaveConfirm.dirHandle, pendingManualSaveConfirm.newFolderName, { markAsNewlySaved: true });
     });
 
-    cancelSaveToFolderBtn.addEventListener("click", () => {
-      hideSavePrompt();
-    });
+    cancelSaveToFolderBtn.addEventListener("click", hideSavePrompt);
 
     function clearModalThumbUrls() {
-      currentModalThumbUrls.forEach((u) => {
-        if (typeof u === "string" && u.startsWith("blob:")) {
-          URL.revokeObjectURL(u);
-        }
-      });
+      currentModalThumbUrls.forEach((u) => { if (typeof u === "string" && u.startsWith("blob:")) URL.revokeObjectURL(u); });
       currentModalThumbUrls = [];
     }
 
     function closeFolderModal(markCurrentDismissed = false) {
-      if (markCurrentDismissed && currentOpenedFolderName) {
-        dismissedFolderNames.add(currentOpenedFolderName.toLowerCase());
-      }
+      if (markCurrentDismissed && currentOpenedFolderName) dismissedFolderNames.add(currentOpenedFolderName.toLowerCase());
       folderModalBackdrop.classList.remove("open");
       folderModalBody.innerHTML = "";
       currentOpenedFolderName = "";
@@ -1974,9 +1474,7 @@
     }
 
     closeFolderModalBtn.addEventListener("click", () => closeFolderModal(true));
-    folderModalBackdrop.addEventListener("click", (e) => {
-      if (e.target === folderModalBackdrop) closeFolderModal(true);
-    });
+    folderModalBackdrop.addEventListener("click", (e) => { if (e.target === folderModalBackdrop) closeFolderModal(true); });
 
     function fileToDataUrl(file) {
       return new Promise((resolve, reject) => {
@@ -1990,87 +1488,54 @@
     function openFolderImagesModal(folderDisplayName, items, matchPercent = 100, typedName = "") {
       closeFolderModal(false);
       currentOpenedFolderName = folderDisplayName;
-      if (!matchPercent || matchPercent >= 100 || !typedName || typedName.toLowerCase() === folderDisplayName.toLowerCase()) {
-        folderModalTitle.textContent = `"${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`;
-      } else {
-        folderModalTitle.textContent = `"${typedName}" এর সাথে ${matchPercent}% মিল — "${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`;
-      }
+      folderModalTitle.textContent = (!matchPercent || matchPercent >= 100 || !typedName || typedName.toLowerCase() === folderDisplayName.toLowerCase())
+        ? `"${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`
+        : `"${typedName}" এর সাথে ${matchPercent}% মিল — "${folderDisplayName}" ফোল্ডারের ছবি (${items.length}টি)`;
       folderModalBody.innerHTML = "";
-
       items.forEach((entry) => {
         const card = document.createElement("div");
         card.className = "folder-img-card";
-
         const img = document.createElement("img");
         img.src = entry.url;
         img.alt = entry.name;
-
         img.addEventListener("error", async () => {
           if (img.dataset.fallbackTried) return;
           img.dataset.fallbackTried = "1";
-          if (entry.file) {
-            try {
-              const dataUrl = await fileToDataUrl(entry.file);
-              img.src = dataUrl;
-            } catch (e) {}
-          }
+          if (entry.file) { try { img.src = await fileToDataUrl(entry.file); } catch (e) {} }
         });
-
         const nameEl = document.createElement("div");
         nameEl.className = "folder-img-name";
         nameEl.textContent = entry.name;
-
         card.appendChild(img);
         card.appendChild(nameEl);
-
         card.addEventListener("click", async () => {
           const chosenFile = entry.file;
           closeFolderModal(false);
           subjectFileHandle = entry.handle || null;
           if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
-
-          let loadUrl = img.currentSrc || entry.url;
-          if (chosenFile) {
-            loadUrl = URL.createObjectURL(chosenFile);
-          }
+          const loadUrl = chosenFile ? URL.createObjectURL(chosenFile) : (img.currentSrc || entry.url);
           await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { sourceFile: chosenFile });
         });
-
         folderModalBody.appendChild(card);
       });
-
       folderModalBackdrop.classList.add("open");
     }
 
-    function isImageFileName(name) {
-      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || "");
-    }
+    function isImageFileName(name) { return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || ""); }
 
     async function checkAndOpenMatchingSubfolder(options = {}) {
-      const { fromClick = false } = options;
       const queryName = getFirstSubTextLineName();
       if (!queryName) return;
-
       const lowerQ = queryName.toLowerCase();
       if (dismissedFolderNames.has(lowerQ)) return;
       if (newlySavedFolderNames.has(lowerQ) && hasImage) return;
-
-      if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) {
-        return;
-      }
-
+      if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
       if (rootDirectoryHandle) {
         try {
           const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
           if (!matched || !matched.handle) return;
-
           const matchedLower = matched.folderName.toLowerCase();
-          if (dismissedFolderNames.has(matchedLower)) return;
-          if (newlySavedFolderNames.has(matchedLower) && hasImage) return;
-          if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === matchedLower) {
-            return;
-          }
-
+          if (dismissedFolderNames.has(matchedLower) || (newlySavedFolderNames.has(matchedLower) && hasImage)) return;
           const items = [];
           for await (const [fName, fHandle] of matched.handle.entries()) {
             if (fHandle.kind === "file" && isImageFileName(fName)) {
@@ -2080,21 +1545,15 @@
               items.push({ name: fName, file, handle: fHandle, url });
             }
           }
-          if (items.length > 0) {
-            openFolderImagesModal(matched.folderName, items, Math.round(matched.score * 100), queryName);
-          }
-        } catch (err) {
-          console.warn("সাব-ফোল্ডার চেক করতে সমস্যা:", err);
-        }
+          if (items.length > 0) openFolderImagesModal(matched.folderName, items, Math.round(matched.score * 100), queryName);
+        } catch (err) {}
         return;
       }
-
       if (fallbackFolderFiles.length > 0) {
         const folderMap = new Map();
         for (const f of fallbackFolderFiles) {
           if (!f.type.startsWith("image/") && !isImageFileName(f.name)) continue;
-          const rel = (f.webkitRelativePath || "").replace(/\\/g, "/");
-          const parts = rel.split("/").filter(Boolean);
+          const parts = (f.webkitRelativePath || "").replace(/\\/g, "/").split("/").filter(Boolean);
           if (parts.length >= 3) {
             for (const seg of parts.slice(1, -1)) {
               const cleanSeg = seg.trim();
@@ -2105,24 +1564,15 @@
             }
           }
         }
-
         let bestEntry = null;
         for (const [, entry] of folderMap.entries()) {
-          if (entry.folderName.toLowerCase() === lowerQ) {
-            bestEntry = { folderName: entry.folderName, files: entry.files, score: 1 };
-            break;
-          }
+          if (entry.folderName.toLowerCase() === lowerQ) { bestEntry = { folderName: entry.folderName, files: entry.files, score: 1 }; break; }
           const sc = computeNameSimilarity(queryName, entry.folderName);
-          if (sc >= 1 && (!bestEntry || sc > bestEntry.score)) {
-            bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
-          }
+          if (sc >= 1 && (!bestEntry || sc > bestEntry.score)) bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
         }
-
         if (bestEntry && bestEntry.files.length > 0) {
           const bestLower = bestEntry.folderName.toLowerCase();
-          if (dismissedFolderNames.has(bestLower)) return;
-          if (newlySavedFolderNames.has(bestLower) && hasImage) return;
-
+          if (dismissedFolderNames.has(bestLower) || (newlySavedFolderNames.has(bestLower) && hasImage)) return;
           const items = bestEntry.files.map((file) => {
             const url = URL.createObjectURL(file);
             currentModalThumbUrls.push(url);
@@ -2142,15 +1592,8 @@
           applyConnectedDirectoryUI(dirHandle);
           await saveDirectoryHandleToDb(DIR_HANDLE_KEY, dirHandle);
           await checkAndOpenMatchingSubfolder({ fromClick: true });
-        } catch (err) {
-          if (err && err.name !== "AbortError") {
-            console.error(err);
-          }
-        }
-      } else {
-        fallbackFolderInput.value = "";
-        fallbackFolderInput.click();
-      }
+        } catch (err) {}
+      } else { fallbackFolderInput.value = ""; fallbackFolderInput.click(); }
     });
 
     fallbackFolderInput.addEventListener("change", async (e) => {
@@ -2180,85 +1623,44 @@
     function loadSavedSubBgColorSettings() {
       try {
         const savedColor = localStorage.getItem(SUB_BG_COLOR_STORAGE_KEY);
-        if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) {
-          bacfontMultiplyColorInput.value = savedColor;
-        }
+        if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) bacfontMultiplyColorInput.value = savedColor;
         const savedEnabled = localStorage.getItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY);
-        if (savedEnabled !== null) {
-          bacfontColorEnableChk.checked = savedEnabled === "1" || savedEnabled === "true";
-        }
+        if (savedEnabled !== null) bacfontColorEnableChk.checked = savedEnabled === "1" || savedEnabled === "true";
       } catch (e) {}
     }
 
-    filterToggleBtn.addEventListener("click", () => {
-      const isCollapsed = filterImageBox.classList.toggle("collapsed");
-      filterArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    bacfontToggleBtn.addEventListener("click", () => {
-      const isCollapsed = bacfontBox.classList.toggle("collapsed");
-      bacfontArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    bacfontMultiplyColorInput.addEventListener("input", () => {
-      saveSubBgColorSettings();
-      render();
-    });
-
-    bacfontMultiplyColorInput.addEventListener("change", () => {
-      pushUndoStep();
-      saveSubBgColorSettings();
-      render();
-    });
-
-    bacfontColorEnableChk.addEventListener("change", () => {
-      pushUndoStep();
-      saveSubBgColorSettings();
-      render();
-    });
+    filterToggleBtn.addEventListener("click", () => { filterArrow.textContent = filterImageBox.classList.toggle("collapsed") ? "▸" : "▾"; });
+    bacfontToggleBtn.addEventListener("click", () => { bacfontArrow.textContent = bacfontBox.classList.toggle("collapsed") ? "▸" : "▾"; });
+    bacfontMultiplyColorInput.addEventListener("input", () => { saveSubBgColorSettings(); render(); });
+    bacfontMultiplyColorInput.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
+    bacfontColorEnableChk.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
 
     function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
       const cell = Math.max(4, Math.round(8 * scaleFactor));
-      const tileW = cell * 4;
-      const tileH = cell * 4;
-
+      const tileW = cell * 4, tileH = cell * 4;
       const tile = document.createElement("canvas");
-      tile.width = tileW;
-      tile.height = tileH;
+      tile.width = tileW; tile.height = tileH;
       const tCtx = tile.getContext("2d");
-
       tCtx.fillStyle = baseHex;
       tCtx.fillRect(0, 0, tileW, tileH);
-
       const hData = new Float32Array(tileW * tileH);
       for (let y = 0; y < tileH; y++) {
-        const rowCell = Math.floor(y / cell);
-        const yInCell = (y % cell) / cell;
-        const threadCurveY = Math.sin(yInCell * Math.PI);
-
+        const rowCell = Math.floor(y / cell), threadCurveY = Math.sin(((y % cell) / cell) * Math.PI);
         for (let x = 0; x < tileW; x++) {
-          const colCell = Math.floor(x / cell);
-          const xInCell = (x % cell) / cell;
-          const threadCurveX = Math.sin(xInCell * Math.PI);
-
-          const isHorizontalThread = ((rowCell + colCell) & 1) === 0;
-          hData[y * tileW + x] = isHorizontalThread
+          const colCell = Math.floor(x / cell), threadCurveX = Math.sin(((x % cell) / cell) * Math.PI);
+          hData[y * tileW + x] = ((rowCell + colCell) & 1) === 0
             ? threadCurveY * (0.86 + 0.14 * threadCurveX)
             : threadCurveX * (0.86 + 0.14 * threadCurveY);
         }
       }
-
       const reliefStrength = (CANVAS_TEX_RELIEF / 3) * 0.14 * strengthMultiplier;
       const imgData = tCtx.getImageData(0, 0, tileW, tileH);
       const px = imgData.data;
-
       for (let y = 0; y < tileH; y++) {
-        const yPrev = (y - 1 + tileH) % tileH;
-        const yNext = (y + 1) % tileH;
+        const yPrev = (y - 1 + tileH) % tileH, yNext = (y + 1) % tileH;
         for (let x = 0; x < tileW; x++) {
-          const dySlope = (hData[yNext * tileW + x] - hData[yPrev * tileW + x]) * 0.5;
-          const lightDelta = dySlope * reliefStrength;
+          const lightDelta = ((hData[yNext * tileW + x] - hData[yPrev * tileW + x]) * 0.5) * reliefStrength;
           const idx = (y * tileW + x) * 4;
           if (lightDelta >= 0) {
             px[idx] = Math.min(255, Math.round(px[idx] + lightDelta * 65));
@@ -2272,73 +1674,45 @@
           }
         }
       }
-
       tCtx.putImageData(imgData, 0, 0);
       return ctx.createPattern(tile, "repeat");
     }
 
     const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
-
     const bacfontCompositeCanvas = document.createElement("canvas");
-    bacfontCompositeCanvas.width = CANVAS_W;
-    bacfontCompositeCanvas.height = CANVAS_H;
+    bacfontCompositeCanvas.width = CANVAS_W; bacfontCompositeCanvas.height = CANVAS_H;
     const bacfontCompositeCtx = bacfontCompositeCanvas.getContext("2d");
-
     const bacfontColorLayerCanvas = document.createElement("canvas");
-    bacfontColorLayerCanvas.width = CANVAS_W;
-    bacfontColorLayerCanvas.height = CANVAS_H;
+    bacfontColorLayerCanvas.width = CANVAS_W; bacfontColorLayerCanvas.height = CANVAS_H;
     const bacfontColorLayerCtx = bacfontColorLayerCanvas.getContext("2d");
-
     const filterOverlayCanvas = document.createElement("canvas");
-    filterOverlayCanvas.width = CANVAS_W;
-    filterOverlayCanvas.height = CANVAS_H;
+    filterOverlayCanvas.width = CANVAS_W; filterOverlayCanvas.height = CANVAS_H;
     const filterOverlayCtx = filterOverlayCanvas.getContext("2d");
 
-    let hasFilterImage = false;
-    let filterImg = null;
-
+    let hasFilterImage = false, filterImg = null;
     const subjectCanvas = document.createElement("canvas");
-    subjectCanvas.width = CANVAS_W;
-    subjectCanvas.height = CANVAS_H;
+    subjectCanvas.width = CANVAS_W; subjectCanvas.height = CANVAS_H;
     const subjectCtx = subjectCanvas.getContext("2d");
 
-    let hasImage = false;
-    let subjectPos = { x: 0, y: 0 };
-    let subjectScale = 1;
-    let currentSubjectRect = null;
-    let subjectSelected = false;
-    let draggingSubject = false;
-    let subjectDragOffset = { x: 0, y: 0 };
-    let resizingSubjectTop = false;
-    let subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
+    let hasImage = false, subjectPos = { x: 0, y: 0 }, subjectScale = 1, currentSubjectRect = null;
+    let subjectSelected = false, draggingSubject = false, subjectDragOffset = { x: 0, y: 0 };
+    let resizingSubjectTop = false, subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
     const bacfontCanvas = document.createElement("canvas");
-    bacfontCanvas.width = CANVAS_W;
-    bacfontCanvas.height = CANVAS_H;
+    bacfontCanvas.width = CANVAS_W; bacfontCanvas.height = CANVAS_H;
     const bacfontCtx = bacfontCanvas.getContext("2d");
 
-    let hasBacfontImage = false;
-    let bacfontPos = { x: 0, y: 0 };
-    let bacfontScale = 1;
-    let bacfontRightMaskInset = 0;
-    let cachedBacfontRawBounds = null;
-    let currentBacfontRect = null;
-    let bacfontSelected = false;
-    let draggingBacfont = false;
-    let bacfontDragOffset = { x: 0, y: 0 };
-    let resizingBacfontTop = false;
+    let hasBacfontImage = false, bacfontPos = { x: 0, y: 0 }, bacfontScale = 1, bacfontRightMaskInset = 0;
+    let cachedBacfontRawBounds = null, currentBacfontRect = null, bacfontSelected = false, draggingBacfont = false;
+    let bacfontDragOffset = { x: 0, y: 0 }, resizingBacfontTop = false;
     let bacfontTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
     let maskingBacfontRight = false;
 
     const measureCanvas = document.createElement("canvas");
     const measureCtx = measureCanvas.getContext("2d");
 
-    let stagePan = { x: 0, y: 0 };
-    let stageZoom = 1;
-    let spaceHandHeld = false;
-    let canvasPanning = false;
-    let panStartClient = { x: 0, y: 0 };
-    let panStartOffset = { x: 0, y: 0 };
+    let stagePan = { x: 0, y: 0 }, stageZoom = 1, spaceHandHeld = false, canvasPanning = false;
+    let panStartClient = { x: 0, y: 0 }, panStartOffset = { x: 0, y: 0 };
 
     function isTypingTarget(el) {
       if (!el) return false;
@@ -2357,21 +1731,12 @@
 
     function splitTextByComma(str) {
       const runs = [];
-      let buf = "";
-      let bufIsComma = false;
+      let buf = "", bufIsComma = false;
       for (let i = 0; i < str.length; i++) {
-        const ch = str[i];
-        const isComma = ch === ",";
-        if (buf === "") {
-          buf = ch;
-          bufIsComma = isComma;
-        } else if (isComma === bufIsComma) {
-          buf += ch;
-        } else {
-          runs.push({ text: buf, isComma: bufIsComma });
-          buf = ch;
-          bufIsComma = isComma;
-        }
+        const ch = str[i], isComma = ch === ",";
+        if (buf === "") { buf = ch; bufIsComma = isComma; }
+        else if (isComma === bufIsComma) buf += ch;
+        else { runs.push({ text: buf, isComma: bufIsComma }); buf = ch; bufIsComma = isComma; }
       }
       if (buf !== "") runs.push({ text: buf, isComma: bufIsComma });
       return runs;
@@ -2379,10 +1744,7 @@
 
     function measureTextWithCommaFont(str, fontSize, baseFontFamily) {
       if (!str) return 0;
-      if (!str.includes(",")) {
-        measureCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
-        return measureCtx.measureText(str).width;
-      }
+      if (!str.includes(",")) { measureCtx.font = `normal ${fontSize}px ${baseFontFamily}`; return measureCtx.measureText(str).width; }
       let total = 0;
       for (const r of splitTextByComma(str)) {
         measureCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
@@ -2394,11 +1756,7 @@
     function drawTextWithCommaFont(targetCtx, str, x, y, fontSize, baseFontFamily, baseline = "top") {
       if (!str) return;
       targetCtx.textBaseline = baseline;
-      if (!str.includes(",")) {
-        targetCtx.font = `normal ${fontSize}px ${baseFontFamily}`;
-        targetCtx.fillText(str, x, y);
-        return;
-      }
+      if (!str.includes(",")) { targetCtx.font = `normal ${fontSize}px ${baseFontFamily}`; targetCtx.fillText(str, x, y); return; }
       let curX = x;
       for (const r of splitTextByComma(str)) {
         targetCtx.font = `normal ${fontSize}px ${r.isComma ? COMMA_FONT : baseFontFamily}`;
@@ -2409,57 +1767,25 @@
 
     let bgImg = createDefaultWhiteBg();
     bgImg.onload = () => render();
+    let borderPngImg = null, logo2Img = null;
+    let draggingGuide = null, highlightRanges = [], nextHighlightId = 1;
+    let canvasTextSelecting = false, canvasSelAnchor = null, canvasSelFocus = null;
+    let activeCanvasSelection = null, pendingSelection = null, targetHighlightIdToRemove = null;
+    let cachedLayoutKey = "", cachedMainLayout = null;
 
-    let borderPngImg = null;
-    let logo2Img = null;
-
-    let draggingGuide = null;
-    let highlightRanges = [];
-    let nextHighlightId = 1;
-
-    let canvasTextSelecting = false;
-    let canvasSelAnchor = null;
-    let canvasSelFocus = null;
-    let activeCanvasSelection = null;
-    let pendingSelection = null;
-    let targetHighlightIdToRemove = null;
-
-    let cachedLayoutKey = "";
-    let cachedMainLayout = null;
-
-    function saveQuoteOffsets() {
-      try {
-        localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(quoteOffsetsState));
-      } catch (e) {}
-    }
-
+    function saveQuoteOffsets() { try { localStorage.setItem(QUOTE_OFFSET_STORAGE_KEY, JSON.stringify(quoteOffsetsState)); } catch (e) {} }
     function loadSavedQuoteOffsets() {
       quoteOffsetsState = { x: 2, y: 37 };
       try {
-        const raw = localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-          quoteOffsetsState = {
-            x: Math.max(-450, Math.min(450, Math.round(parsed.x))),
-            y: Math.max(-450, Math.min(450, Math.round(parsed.y)))
-          };
+        const parsed = JSON.parse(localStorage.getItem(QUOTE_OFFSET_STORAGE_KEY) || "null");
+        if (parsed && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+          quoteOffsetsState = { x: Math.max(-450, Math.min(450, Math.round(parsed.x))), y: Math.max(-450, Math.min(450, Math.round(parsed.y))) };
         }
       } catch (e) {}
     }
 
-    function sanitizeMainTextPaste(str) {
-      return str
-        .replace(/[/*;>]/g, "")
-        .replace(/\r\n|\r|\n/g, " ")
-        .replace(/\s{2,}/g, " ");
-    }
-
-    function sanitizeGeneralTextPaste(str) {
-      return str
-        .replace(/[/*;>]/g, "")
-        .replace(/\r\n|\r/g, "\n");
-    }
+    function sanitizeMainTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
+    function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r/g, "\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
       el.addEventListener("paste", (e) => {
@@ -2469,7 +1795,6 @@
         if (typeof pasted !== "string") return;
         pushUndoStep();
         const cleaned = sanitizer(pasted);
-
         e.preventDefault();
         const start = el.selectionStart ?? el.value.length;
         const end = el.selectionEnd ?? el.value.length;
@@ -2485,31 +1810,15 @@
       clearAllSelections();
       hideSavePrompt();
       closeFolderModal(false);
-
       subTextInput.value = "";
       bottomTextInput.value = "";
       updateSubRoleSuggestions();
-
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      hasImage = false;
-      subjectPos = { x: 0, y: 0 };
-      subjectScale = 1;
-      currentSubjectRect = null;
-      currentSubjectSource = null;
-      resetSavedSubjectGuard();
-      subjectFileHandle = null;
-      lastSubjectFileModified = 0;
-
+      hasImage = false; subjectPos = { x: 0, y: 0 }; subjectScale = 1; currentSubjectRect = null; currentSubjectSource = null;
+      resetSavedSubjectGuard(); subjectFileHandle = null; lastSubjectFileModified = 0;
       bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      hasBacfontImage = false;
-      bacfontPos = { x: 0, y: 0 };
-      bacfontScale = 1;
-      bacfontRightMaskInset = 0;
-      cachedBacfontRawBounds = null;
-      currentBacfontRect = null;
-      bacfontFileHandle = null;
-      lastBacfontFileModified = 0;
-
+      hasBacfontImage = false; bacfontPos = { x: 0, y: 0 }; bacfontScale = 1; bacfontRightMaskInset = 0;
+      cachedBacfontRawBounds = null; currentBacfontRect = null; bacfontFileHandle = null; lastBacfontFileModified = 0;
       syncTextSnapshots();
     }
 
@@ -2517,11 +1826,8 @@
       if (!sourceImg) return;
       try {
         const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
-        const c = document.createElement("canvas");
-        c.width = CANVAS_W;
-        c.height = CANVAS_H;
-        const g = c.getContext("2d");
-        g.imageSmoothingEnabled = true;
+        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
+        const g = c.getContext("2d"); g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
         localStorage.setItem(LOGO_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
@@ -2532,10 +1838,7 @@
         const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
         if (!savedDataUrl) return;
         const img = new Image();
-        img.onload = () => {
-          logo2Img = img;
-          render();
-        };
+        img.onload = () => { logo2Img = img; render(); };
         img.src = savedDataUrl;
       } catch (e) {}
     }
@@ -2544,11 +1847,8 @@
       if (!sourceImg) return;
       try {
         const fitted = getFittedRect(sourceImg.naturalWidth || sourceImg.width, sourceImg.naturalHeight || sourceImg.height);
-        const c = document.createElement("canvas");
-        c.width = CANVAS_W;
-        c.height = CANVAS_H;
-        const g = c.getContext("2d");
-        g.imageSmoothingEnabled = true;
+        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
+        const g = c.getContext("2d"); g.imageSmoothingEnabled = true;
         g.drawImage(sourceImg, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
         localStorage.setItem(FILTER_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
@@ -2559,68 +1859,39 @@
         const savedDataUrl = localStorage.getItem(FILTER_STORAGE_KEY);
         if (!savedDataUrl) return;
         const img = new Image();
-        img.onload = () => {
-          filterImg = img;
-          hasFilterImage = true;
-          render();
-        };
+        img.onload = () => { filterImg = img; hasFilterImage = true; render(); };
         img.src = savedDataUrl;
       } catch (e) {}
     }
 
-    function invalidateMainLayoutCache() {
-      cachedLayoutKey = "";
-    }
-
-    function clearActiveCanvasSelection() {
-      canvasTextSelecting = false;
-      canvasSelAnchor = null;
-      canvasSelFocus = null;
-      activeCanvasSelection = null;
-    }
-
-    function clearAllSelections() {
-      subjectSelected = false;
-      bacfontSelected = false;
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
-    }
+    function invalidateMainLayoutCache() { cachedLayoutKey = ""; }
+    function clearActiveCanvasSelection() { canvasTextSelecting = false; canvasSelAnchor = null; canvasSelFocus = null; activeCanvasSelection = null; }
+    function clearAllSelections() { subjectSelected = false; bacfontSelected = false; clearActiveCanvasSelection(); hideHighlightPopover(); }
 
     function loadSavedBg() {
       try {
         const savedDataUrl = localStorage.getItem(BG_STORAGE_KEY);
         if (!savedDataUrl) return;
         const img = new Image();
-        img.onload = () => {
-          bgImg = img;
-          render();
-        };
+        img.onload = () => { bgImg = img; render(); };
         img.src = savedDataUrl;
       } catch (e) {}
     }
 
     function saveBgAsDefault(sourceImg) {
       try {
-        const c = document.createElement("canvas");
-        c.width = CANVAS_W;
-        c.height = CANVAS_H;
+        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
         const g = c.getContext("2d");
         const scale = Math.max(CANVAS_W / sourceImg.width, CANVAS_H / sourceImg.height);
-        const drawW = sourceImg.width * scale;
-        const drawH = sourceImg.height * scale;
-        g.drawImage(sourceImg, (CANVAS_W - drawW) / 2, (CANVAS_H - drawH) / 2, drawW, drawH);
+        g.drawImage(sourceImg, (CANVAS_W - sourceImg.width * scale) / 2, (CANVAS_H - sourceImg.height * scale) / 2, sourceImg.width * scale, sourceImg.height * scale);
         localStorage.setItem(BG_STORAGE_KEY, c.toDataURL("image/jpeg", 0.88));
       } catch (e) {}
     }
 
     function saveBorderPngAsDefault(sourceImg) {
       try {
-        const c = document.createElement("canvas");
-        c.width = CANVAS_W;
-        c.height = CANVAS_H;
-        const g = c.getContext("2d");
-        g.imageSmoothingEnabled = true;
-        g.drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
+        const c = document.createElement("canvas"); c.width = CANVAS_W; c.height = CANVAS_H;
+        const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(sourceImg, 0, 0, CANVAS_W, CANVAS_H);
         localStorage.setItem(BORDER_STORAGE_KEY, c.toDataURL("image/png"));
       } catch (e) {}
     }
@@ -2630,26 +1901,17 @@
         const savedDataUrl = localStorage.getItem(BORDER_STORAGE_KEY);
         if (!savedDataUrl) return;
         const img = new Image();
-        img.onload = () => {
-          borderPngImg = img;
-          render();
-        };
+        img.onload = () => { borderPngImg = img; render(); };
         img.src = savedDataUrl;
       } catch (e) {}
     }
 
-    function saveMarginsAsDefault() {
-      try {
-        localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(marginsState));
-      } catch (e) {}
-    }
-
+    function saveMarginsAsDefault() { try { localStorage.setItem(MARGIN_STORAGE_KEY, JSON.stringify(marginsState)); } catch (e) {} }
     function loadSavedMargins() {
       marginsState = { ...DEFAULT_MARGINS };
       try {
-        const raw = localStorage.getItem(MARGIN_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(localStorage.getItem(MARGIN_STORAGE_KEY) || "null");
+        if (!parsed) return;
         marginsState = {
           top: Number.isFinite(parsed.top) ? Math.max(0, Math.min(400, Math.round(parsed.top))) : DEFAULT_MARGINS.top,
           bottom: Number.isFinite(parsed.bottom) ? Math.max(0, Math.min(400, Math.round(parsed.bottom))) : DEFAULT_MARGINS.bottom,
@@ -2660,80 +1922,42 @@
       } catch (e) {}
     }
 
-    quoteToggleBtn.addEventListener("click", () => {
-      const isCollapsed = quoteBox.classList.toggle("collapsed");
-      quoteArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    bgToggleBtn.addEventListener("click", () => {
-      const isCollapsed = bgBox.classList.toggle("collapsed");
-      bgArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    borderToggleBtn.addEventListener("click", () => {
-      const isCollapsed = borderBox.classList.toggle("collapsed");
-      borderArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
-
-    logoToggleBtn.addEventListener("click", () => {
-      const isCollapsed = logoBox.classList.toggle("collapsed");
-      logoArrow.textContent = isCollapsed ? "▸" : "▾";
-    });
+    quoteToggleBtn.addEventListener("click", () => { quoteArrow.textContent = quoteBox.classList.toggle("collapsed") ? "▸" : "▾"; });
+    bgToggleBtn.addEventListener("click", () => { bgArrow.textContent = bgBox.classList.toggle("collapsed") ? "▸" : "▾"; });
+    borderToggleBtn.addEventListener("click", () => { borderArrow.textContent = borderBox.classList.toggle("collapsed") ? "▸" : "▾"; });
+    logoToggleBtn.addEventListener("click", () => { logoArrow.textContent = logoBox.classList.toggle("collapsed") ? "▸" : "▾"; });
 
     lockMarginsChk.addEventListener("change", () => {
       pushUndoStep();
-      if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") {
-        draggingGuide = null;
-      }
+      if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") draggingGuide = null;
     });
 
-    function getMargins() {
-      return marginsState;
-    }
-
-    function getSubBgMinTopY() {
-      const { mid } = getMargins();
-      return mid + SUB_MID_GAP;
-    }
+    function getMargins() { return marginsState; }
+    function getSubBgMinTopY() { return getMargins().mid + SUB_MID_GAP; }
 
     function getSubTextBgBox(left, right, bottom, subStartY, rawSubText, subSize1, subSize2) {
       const subMaxWidth = Math.max(0, CANVAS_W - left - right);
       const subMaxHeight = Math.max(0, CANVAS_H - bottom - subStartY);
       if (!rawSubText.trim() || subMaxWidth <= 0 || subMaxHeight <= 0) return null;
-
       const pad = 6;
       const subLines = buildSubTextLines(rawSubText, Math.max(10, subMaxWidth - pad * 2), subSize1, subSize2);
       if (!subLines.length) return null;
-
-      let maxAdvanceW = 0;
+      let maxAdvanceW = 0, runningY = 0;
       const lineEntries = [];
-      let runningY = 0;
-
       for (const item of subLines) {
         const advanceW = measureTextWithCommaFont(item.text, item.size, item.fontFamily);
         if (advanceW > maxAdvanceW) maxAdvanceW = advanceW;
         const baseGlyphH = Math.round(item.size * 1.02);
         const baseAscent = Math.round(item.size * 0.8);
-        lineEntries.push({
-          text: item.text,
-          size: item.size,
-          fontFamily: item.fontFamily,
-          baseAscent,
-          baseGlyphH,
-          offsetY: runningY
-        });
+        lineEntries.push({ text: item.text, size: item.size, fontFamily: item.fontFamily, baseAscent, baseGlyphH, offsetY: runningY });
         runningY += baseGlyphH + Math.max(2, Math.round(item.size * 0.12));
       }
-
       const lastEntry = lineEntries[lineEntries.length - 1];
-      const bgW = Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2));
-      const bgH = Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2));
-
       return {
         x: left,
         y: subStartY,
-        w: bgW,
-        h: bgH,
+        w: Math.min(subMaxWidth, Math.ceil(maxAdvanceW + pad * 2)),
+        h: Math.min(subMaxHeight, Math.ceil(Math.max(1, lastEntry.offsetY + lastEntry.baseGlyphH) + pad * 2)),
         pad,
         lineEntries
       };
@@ -2743,174 +1967,94 @@
       const raw = text.replace(/\r\n/g, "\n");
       const lines = [];
       let paraStart = 0;
-
       while (paraStart <= raw.length) {
         const newlineIdx = raw.indexOf("\n", paraStart);
         const paraEnd = newlineIdx === -1 ? raw.length : newlineIdx;
         const para = raw.slice(paraStart, paraEnd);
-
-        if (para === "") {
-          lines.push({ text: "", start: paraStart, end: paraStart });
-        } else {
-          const tokenRegex = /\S+/g;
-          const tokens = [];
+        if (para === "") lines.push({ text: "", start: paraStart, end: paraStart });
+        else {
+          const tokenRegex = /\S+/g, tokens = [];
           let m;
-          while ((m = tokenRegex.exec(para)) !== null) {
-            tokens.push({
-              word: m[0],
-              start: paraStart + m.index,
-              end: paraStart + m.index + m[0].length
-            });
-          }
-
-          let currentTokens = [];
-          let currentStr = "";
-
+          while ((m = tokenRegex.exec(para)) !== null) tokens.push({ word: m[0], start: paraStart + m.index, end: paraStart + m.index + m[0].length });
+          let currentTokens = [], currentStr = "";
           const flushTokens = () => {
             if (!currentTokens.length) return;
-            lines.push({
-              text: currentTokens.map((t) => t.word).join(" "),
-              start: currentTokens[0].start,
-              end: currentTokens[currentTokens.length - 1].end
-            });
-            currentTokens = [];
-            currentStr = "";
+            lines.push({ text: currentTokens.map((t) => t.word).join(" "), start: currentTokens[0].start, end: currentTokens[currentTokens.length - 1].end });
+            currentTokens = []; currentStr = "";
           };
-
           for (const tok of tokens) {
             const testStr = currentStr ? currentStr + " " + tok.word : tok.word;
-            if (measureTextWithCommaFont(testStr, fontSize, fontFamily) <= maxWidth) {
-              currentTokens.push(tok);
-              currentStr = testStr;
-            } else {
+            if (measureTextWithCommaFont(testStr, fontSize, fontFamily) <= maxWidth) { currentTokens.push(tok); currentStr = testStr; }
+            else {
               if (currentTokens.length > 0) flushTokens();
-              let chunkStr = "";
-              let chunkStart = tok.start;
+              let chunkStr = "", chunkStart = tok.start;
               for (let i = 0; i < tok.word.length; i++) {
-                const ch = tok.word[i];
-                const tChunk = chunkStr + ch;
-                if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) {
-                  if (!chunkStr) chunkStart = tok.start + i;
-                  chunkStr = tChunk;
-                } else {
-                  if (chunkStr) {
-                    lines.push({ text: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length });
-                  }
-                  chunkStart = tok.start + i;
-                  chunkStr = ch;
+                const ch = tok.word[i], tChunk = chunkStr + ch;
+                if (measureTextWithCommaFont(tChunk, fontSize, fontFamily) <= maxWidth) { if (!chunkStr) chunkStart = tok.start + i; chunkStr = tChunk; }
+                else {
+                  if (chunkStr) lines.push({ text: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length });
+                  chunkStart = tok.start + i; chunkStr = ch;
                 }
               }
-              if (chunkStr) {
-                currentTokens = [{ word: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length }];
-                currentStr = chunkStr;
-              }
+              if (chunkStr) { currentTokens = [{ word: chunkStr, start: chunkStart, end: chunkStart + chunkStr.length }]; currentStr = chunkStr; }
             }
           }
           flushTokens();
         }
-
         if (newlineIdx === -1) break;
         paraStart = newlineIdx + 1;
       }
-
       return lines;
     }
 
-    function wrapLines(text, maxWidth, fontSize, fontFamily) {
-      return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text);
-    }
+    function wrapLines(text, maxWidth, fontSize, fontFamily) { return wrapLinesWithOffsets(text, maxWidth, fontSize, fontFamily).map((l) => l.text); }
 
     function getLastLineGlyphBottom(lines, fontSize, fontFamily) {
       if (!lines.length) return 0;
-      const lineHeight = fontSize * LINE_GAP_RATIO;
-      const lastIndex = lines.length - 1;
+      const lineHeight = fontSize * LINE_GAP_RATIO, lastIndex = lines.length - 1;
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       measureCtx.textBaseline = "top";
       const metrics = measureCtx.measureText(lines[lastIndex] || "কখগঘ");
-      const descent = metrics.actualBoundingBoxDescent || fontSize * 0.78;
-      return lastIndex * lineHeight + descent;
+      return lastIndex * lineHeight + (metrics.actualBoundingBoxDescent || fontSize * 0.78);
     }
 
     function fitTextToLine(text, boxWidth, textBoxTop, lineY, fontFamily) {
       const availHeight = Math.max(4, lineY - textBoxTop);
-      if (!text.trim() || boxWidth <= 8 || availHeight <= 4) {
-        return { fontSize: 14, lineItems: [] };
-      }
-
+      if (!text.trim() || boxWidth <= 8 || availHeight <= 4) return { fontSize: 14, lineItems: [] };
       const safeWidth = Math.max(8, boxWidth - 2);
-      let low = 10;
-      let high = Math.max(16, Math.floor(availHeight * 1.15));
-      let bestSize = low;
+      let low = 10, high = Math.max(16, Math.floor(availHeight * 1.15)), bestSize = low;
       let bestItems = wrapLinesWithOffsets(text, safeWidth, low, fontFamily);
-
       while (low <= high) {
         const midSize = Math.floor((low + high) / 2);
         const items = wrapLinesWithOffsets(text, safeWidth, midSize, fontFamily);
         const plainLines = items.map((it) => it.text);
-        const totalHeight = getLastLineGlyphBottom(plainLines, midSize, fontFamily);
-
-        let fitsWidth = true;
-        for (const ln of plainLines) {
-          if (measureTextWithCommaFont(ln, midSize, fontFamily) > safeWidth) {
-            fitsWidth = false;
-            break;
-          }
-        }
-
-        if (fitsWidth && totalHeight <= availHeight) {
-          bestSize = midSize;
-          bestItems = items;
-          low = midSize + 1;
-        } else {
-          high = midSize - 1;
-        }
+        const fitsWidth = plainLines.every((ln) => measureTextWithCommaFont(ln, midSize, fontFamily) <= safeWidth);
+        if (fitsWidth && getLastLineGlyphBottom(plainLines, midSize, fontFamily) <= availHeight) {
+          bestSize = midSize; bestItems = items; low = midSize + 1;
+        } else high = midSize - 1;
       }
-
       return { fontSize: bestSize, lineItems: bestItems };
     }
 
     function getMainTextLayout(rawText, left, right, top, mid) {
-      const textBoxLeft = left;
-      const textBoxTop = top + 10;
-      const textBoxWidth = Math.max(0, CANVAS_W - left - right);
-
-      if (!rawText.trim() || textBoxWidth <= 0 || mid <= textBoxTop + 4) {
-        cachedLayoutKey = "";
-        cachedMainLayout = null;
-        return null;
-      }
-
+      const textBoxLeft = left, textBoxTop = top + 10, textBoxWidth = Math.max(0, CANVAS_W - left - right);
+      if (!rawText.trim() || textBoxWidth <= 0 || mid <= textBoxTop + 4) { cachedLayoutKey = ""; cachedMainLayout = null; return null; }
       const hltKey = highlightRanges.map((r) => `${r.start}-${r.end}`).join(",");
       const key = `${rawText}|||${left}|${right}|${top}|${mid}|||${hltKey}`;
       if (key === cachedLayoutKey && cachedMainLayout) return cachedMainLayout;
-
       const { fontSize, lineItems } = fitTextToLine(rawText, textBoxWidth, textBoxTop, mid, MAIN_FONT);
-      const layout = {
-        lineItems,
-        fontSize,
-        fontFamily: MAIN_FONT,
-        lineHeight: fontSize * LINE_GAP_RATIO,
-        textBoxLeft,
-        textBoxTop,
-        textBoxWidth
-      };
-
       cachedLayoutKey = key;
-      cachedMainLayout = layout;
-      return layout;
+      cachedMainLayout = { lineItems, fontSize, fontFamily: MAIN_FONT, lineHeight: fontSize * LINE_GAP_RATIO, textBoxLeft, textBoxTop, textBoxWidth };
+      return cachedMainLayout;
     }
 
-    function lineTopBase(i, textBoxTop, lineHeight) {
-      return textBoxTop + i * lineHeight;
-    }
+    function lineTopBase(i, textBoxTop, lineHeight) { return textBoxTop + i * lineHeight; }
 
     function rangeToLineSegments(selStart, selEnd, layout) {
       if (!layout || selStart >= selEnd) return [];
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop } = layout;
-
       measureCtx.font = `normal ${fontSize}px ${fontFamily}`;
       measureCtx.textBaseline = "top";
-
       const baseRef = measureCtx.measureText("কখগঘ");
       const matraLineOffset = baseRef.actualBoundingBoxAscent || fontSize * 0.22;
       const baseDescent = baseRef.actualBoundingBoxDescent || fontSize * 0.78;
@@ -2918,85 +2062,48 @@
       const bgTop = Math.round(lineTopBase(0, textBoxTop, lineHeight) + matraLineOffset - microPad);
       const bgBottom = Math.round(lineTopBase(0, textBoxTop, lineHeight) + baseDescent + microPad);
       const bandHeight = Math.max(2, bgBottom - bgTop);
-
       const segments = [];
       for (let i = 0; i < lineItems.length; i++) {
         const item = lineItems[i];
         if (!item.text || item.start >= item.end) continue;
-        const overlapStart = Math.max(selStart, item.start);
-        const overlapEnd = Math.min(selEnd, item.end);
+        const overlapStart = Math.max(selStart, item.start), overlapEnd = Math.min(selEnd, item.end);
         if (overlapStart >= overlapEnd) continue;
-
-        const localStart = overlapStart - item.start;
-        const localEnd = overlapEnd - item.start;
-        const prefixText = item.text.slice(0, localStart);
-        const segText = item.text.slice(localStart, localEnd);
+        const localStart = overlapStart - item.start, localEnd = overlapEnd - item.start;
+        const prefixText = item.text.slice(0, localStart), segText = item.text.slice(localStart, localEnd);
         if (!segText) continue;
-
         const prefixW = prefixText ? measureTextWithCommaFont(prefixText, fontSize, fontFamily) : 0;
         const segW = measureTextWithCommaFont(segText, fontSize, fontFamily);
-        const x = textBoxLeft + prefixW;
-        const lineTop = textBoxTop + i * lineHeight;
-
-        segments.push({
-          lineIndex: i,
-          text: segText,
-          x,
-          yTop: lineTop,
-          bgLeft: Math.floor(x),
-          bgTop: Math.round(lineTop + matraLineOffset - microPad),
-          bgWidth: Math.ceil(segW),
-          bgHeight: bandHeight
-        });
+        const x = textBoxLeft + prefixW, lineTop = textBoxTop + i * lineHeight;
+        segments.push({ lineIndex: i, text: segText, x, yTop: lineTop, bgLeft: Math.floor(x), bgTop: Math.round(lineTop + matraLineOffset - microPad), bgWidth: Math.ceil(segW), bgHeight: bandHeight });
       }
       return segments;
     }
 
-    function hideHighlightPopover() {
-      highlightPopover.classList.remove("visible");
-      pendingSelection = null;
-      targetHighlightIdToRemove = null;
-    }
+    function hideHighlightPopover() { highlightPopover.classList.remove("visible"); pendingSelection = null; targetHighlightIdToRemove = null; }
 
     function showHighlightPopoverAtClientPos(clientX, clientY, options) {
       const { canAdd, canRemove } = options;
       confirmHighlightBtn.style.display = canAdd ? "inline-block" : "none";
       removeHighlightBtn.style.display = canRemove ? "inline-block" : "none";
-      if (!canAdd && !canRemove) {
-        hideHighlightPopover();
-        return;
-      }
-
+      if (!canAdd && !canRemove) { hideHighlightPopover(); return; }
       highlightPopover.classList.add("visible");
-      const popRect = highlightPopover.getBoundingClientRect();
-      const pad = 10;
-      let left = clientX - popRect.width / 2;
-      let top = clientY - popRect.height - 10;
+      const popRect = highlightPopover.getBoundingClientRect(), pad = 10;
+      let left = clientX - popRect.width / 2, top = clientY - popRect.height - 10;
       if (left < pad) left = pad;
       if (left + popRect.width > window.innerWidth - pad) left = window.innerWidth - popRect.width - pad;
       if (top < pad) top = clientY + 14;
-
       highlightPopover.style.left = `${Math.round(left)}px`;
       highlightPopover.style.top = `${Math.round(top)}px`;
     }
 
     function addHighlightRange(start, end) {
-      const s = Math.max(0, Math.min(start, end));
-      const e = Math.max(0, Math.max(start, end));
+      const s = Math.max(0, Math.min(start, end)), e = Math.max(0, Math.max(start, end));
       if (s >= e) return;
-
       pushUndoStep();
-
       const overlapping = highlightRanges.filter((r) => !(e < r.start || s > r.end));
       const others = highlightRanges.filter((r) => e < r.start || s > r.end);
-
-      let mergedStart = s;
-      let mergedEnd = e;
-      for (const ov of overlapping) {
-        mergedStart = Math.min(mergedStart, ov.start);
-        mergedEnd = Math.max(mergedEnd, ov.end);
-      }
-
+      let mergedStart = s, mergedEnd = e;
+      for (const ov of overlapping) { mergedStart = Math.min(mergedStart, ov.start); mergedEnd = Math.max(mergedEnd, ov.end); }
       others.push({ id: nextHighlightId++, start: mergedStart, end: mergedEnd });
       others.sort((a, b) => a.start - b.start);
       highlightRanges = others;
@@ -3007,33 +2114,19 @@
 
     clearAllHighlightsBtn.addEventListener("click", () => {
       if (highlightRanges.length > 0) pushUndoStep();
-      highlightRanges = [];
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
-      invalidateMainLayoutCache();
-      render();
+      highlightRanges = []; clearActiveCanvasSelection(); hideHighlightPopover(); invalidateMainLayoutCache(); render();
     });
 
-    confirmHighlightBtn.addEventListener("click", () => {
-      if (pendingSelection) addHighlightRange(pendingSelection.start, pendingSelection.end);
-      hideHighlightPopover();
-    });
-
+    confirmHighlightBtn.addEventListener("click", () => { if (pendingSelection) addHighlightRange(pendingSelection.start, pendingSelection.end); hideHighlightPopover(); });
     removeHighlightBtn.addEventListener("click", () => {
       if (targetHighlightIdToRemove !== null) {
         pushUndoStep();
         highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
-        invalidateMainLayoutCache();
-        render();
+        invalidateMainLayoutCache(); render();
       }
       hideHighlightPopover();
     });
-
-    cancelHighlightBtn.addEventListener("click", () => {
-      clearActiveCanvasSelection();
-      hideHighlightPopover();
-      render();
-    });
+    cancelHighlightBtn.addEventListener("click", () => { clearActiveCanvasSelection(); hideHighlightPopover(); render(); });
 
     document.addEventListener("mousedown", (e) => {
       if (highlightPopover.contains(e.target) || e.target === canvas) return;
@@ -3045,25 +2138,14 @@
     function getCharIndexAtCanvasPoint(pos, layout) {
       if (!layout || !layout.lineItems.length) return null;
       const { lineItems, fontSize, fontFamily, lineHeight, textBoxLeft, textBoxTop, textBoxWidth } = layout;
-
-      let targetLineIdx = pos.y <= textBoxTop
-        ? 0
-        : Math.max(0, Math.min(lineItems.length - 1, Math.floor((pos.y - textBoxTop) / lineHeight)));
-
+      const targetLineIdx = pos.y <= textBoxTop ? 0 : Math.max(0, Math.min(lineItems.length - 1, Math.floor((pos.y - textBoxTop) / lineHeight)));
       const item = lineItems[targetLineIdx];
       if (!item || !item.text) return item ? item.start : 0;
-
       const relX = Math.max(0, Math.min(textBoxWidth, pos.x - textBoxLeft));
-      let bestIdx = 0;
-      let bestDist = Infinity;
-
+      let bestIdx = 0, bestDist = Infinity;
       for (let i = 0; i <= item.text.length; i++) {
-        const w = measureTextWithCommaFont(item.text.slice(0, i), fontSize, fontFamily);
-        const d = Math.abs(w - relX);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
+        const d = Math.abs(measureTextWithCommaFont(item.text.slice(0, i), fontSize, fontFamily) - relX);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
       }
       return item.start + bestIdx;
     }
@@ -3076,9 +2158,7 @@
         if (!item.text) continue;
         const lineTop = textBoxTop + i * lineHeight;
         const lineW = measureTextWithCommaFont(item.text, fontSize, fontFamily);
-        if (pos.y >= lineTop - fontSize * 0.05 && pos.y <= lineTop + lineHeight && pos.x >= textBoxLeft - 6 && pos.x <= textBoxLeft + lineW + 8) {
-          return true;
-        }
+        if (pos.y >= lineTop - fontSize * 0.05 && pos.y <= lineTop + lineHeight && pos.x >= textBoxLeft - 6 && pos.x <= textBoxLeft + lineW + 8) return true;
       }
       return false;
     }
@@ -3087,9 +2167,7 @@
       if (!layout || !highlightRanges.length) return null;
       for (const hr of highlightRanges) {
         for (const s of rangeToLineSegments(hr.start, hr.end, layout)) {
-          if (pos.x >= s.bgLeft && pos.x <= s.bgLeft + s.bgWidth && pos.y >= s.bgTop && pos.y <= s.bgTop + s.bgHeight) {
-            return hr.id;
-          }
+          if (pos.x >= s.bgLeft && pos.x <= s.bgLeft + s.bgWidth && pos.y >= s.bgTop && pos.y <= s.bgTop + s.bgHeight) return hr.id;
         }
       }
       return null;
@@ -3097,44 +2175,24 @@
 
     function hitTestQuote(pos) {
       if (!currentQuoteRect) return false;
-      return (
-        pos.x >= currentQuoteRect.x - 10 &&
-        pos.x <= currentQuoteRect.x + currentQuoteRect.w + 10 &&
-        pos.y >= currentQuoteRect.y - 10 &&
-        pos.y <= currentQuoteRect.y + currentQuoteRect.h + 10
-      );
+      return pos.x >= currentQuoteRect.x - 10 && pos.x <= currentQuoteRect.x + currentQuoteRect.w + 10 && pos.y >= currentQuoteRect.y - 10 && pos.y <= currentQuoteRect.y + currentQuoteRect.h + 10;
     }
 
     function getSubjectTopHandleRect() {
       if (!hasImage || !subjectSelected || !currentSubjectRect) return null;
-      const handleSize = 22;
-      const cx = currentSubjectRect.x + currentSubjectRect.w / 2;
-      const cy = currentSubjectRect.y;
+      const handleSize = 22, cx = currentSubjectRect.x + currentSubjectRect.w / 2, cy = currentSubjectRect.y;
       return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
     }
 
     function hitTestSubjectTopHandle(pos) {
       const hRect = getSubjectTopHandleRect();
-      if (!hRect) return false;
-      return (
-        pos.x >= hRect.x - 6 &&
-        pos.x <= hRect.x + hRect.w + 6 &&
-        pos.y >= hRect.y - 6 &&
-        pos.y <= hRect.y + hRect.h + 6
-      );
+      return hRect && pos.x >= hRect.x - 6 && pos.x <= hRect.x + hRect.w + 6 && pos.y >= hRect.y - 6 && pos.y <= hRect.y + hRect.h + 6;
     }
 
     function hitTestSubject(pos) {
       if (!hasImage || !currentSubjectRect) return false;
-      if (
-        pos.x < currentSubjectRect.x ||
-        pos.x > currentSubjectRect.x + currentSubjectRect.w ||
-        pos.y < currentSubjectRect.y ||
-        pos.y > currentSubjectRect.y + currentSubjectRect.h
-      ) return false;
-
-      const origX = Math.floor((pos.x - subjectPos.x) / subjectScale);
-      const origY = Math.floor((pos.y - subjectPos.y) / subjectScale);
+      if (pos.x < currentSubjectRect.x || pos.x > currentSubjectRect.x + currentSubjectRect.w || pos.y < currentSubjectRect.y || pos.y > currentSubjectRect.y + currentSubjectRect.h) return false;
+      const origX = Math.floor((pos.x - subjectPos.x) / subjectScale), origY = Math.floor((pos.y - subjectPos.y) / subjectScale);
       if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
       return subjectCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
@@ -3145,98 +2203,54 @@
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
+            if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y;
           }
         }
       }
       if (maxX < minX || maxY < minY) return null;
-      return {
-        x: subjectPos.x + minX * subjectScale,
-        y: subjectPos.y + minY * subjectScale,
-        w: (maxX - minX + 1) * subjectScale,
-        h: (maxY - minY + 1) * subjectScale,
-        rawMinX: minX,
-        rawMinY: minY,
-        rawMaxX: maxX,
-        rawMaxY: maxY
-      };
+      return { x: subjectPos.x + minX * subjectScale, y: subjectPos.y + minY * subjectScale, w: (maxX - minX + 1) * subjectScale, h: (maxY - minY + 1) * subjectScale, rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
     }
 
     function placeSubjectBottomLeftInitial() {
       const { left } = getMargins();
       const { data } = subjectCtx.getImageData(0, 0, CANVAS_W, CANVAS_H);
-      let minX = CANVAS_W, minY = CANVAS_H, maxX = -1, maxY = -1;
+      let minX = CANVAS_W, maxY = -1;
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
-          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
-          }
+          if (data[(y * CANVAS_W + x) * 4 + 3] > 0) { if (x < minX) minX = x; if (y > maxY) maxY = y; }
         }
       }
-      if (maxX < minX || maxY < minY) {
-        subjectScale = 1;
-        subjectPos = { x: left, y: 0 };
-        return;
-      }
+      if (maxY < 0) { subjectScale = 1; subjectPos = { x: left, y: 0 }; return; }
       subjectScale = 1;
       subjectPos = { x: left - minX, y: CANVAS_H - (maxY + 1) };
     }
 
     function getBacfontTopHandleRect() {
       if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null;
-      const handleSize = 22;
-      const cx = currentBacfontRect.x + currentBacfontRect.w / 2;
-      const cy = currentBacfontRect.y;
+      const handleSize = 22, cx = currentBacfontRect.x + currentBacfontRect.w / 2, cy = currentBacfontRect.y;
       return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
     }
 
     function hitTestBacfontTopHandle(pos) {
       const hRect = getBacfontTopHandleRect();
-      if (!hRect) return false;
-      return (
-        pos.x >= hRect.x - 6 &&
-        pos.x <= hRect.x + hRect.w + 6 &&
-        pos.y >= hRect.y - 6 &&
-        pos.y <= hRect.y + hRect.h + 6
-      );
+      return hRect && pos.x >= hRect.x - 6 && pos.x <= hRect.x + hRect.w + 6 && pos.y >= hRect.y - 6 && pos.y <= hRect.y + hRect.h + 6;
     }
 
     function getBacfontRightMaskHandleRect() {
       if (!hasBacfontImage || !bacfontSelected || !currentBacfontRect) return null;
-      const handleSize = 24;
-      const cx = currentBacfontRect.x + currentBacfontRect.w;
-      const cy = currentBacfontRect.y + currentBacfontRect.h / 2;
+      const handleSize = 24, cx = currentBacfontRect.x + currentBacfontRect.w, cy = currentBacfontRect.y + currentBacfontRect.h / 2;
       return { x: cx - handleSize / 2, y: cy - handleSize / 2, w: handleSize, h: handleSize, cx, cy };
     }
 
     function hitTestBacfontRightMaskHandle(pos) {
       const hRect = getBacfontRightMaskHandleRect();
-      if (!hRect) return false;
-      return (
-        pos.x >= hRect.x - 10 &&
-        pos.x <= hRect.x + hRect.w + 10 &&
-        pos.y >= hRect.y - 10 &&
-        pos.y <= hRect.y + hRect.h + 10
-      );
+      return hRect && pos.x >= hRect.x - 10 && pos.x <= hRect.x + hRect.w + 10 && pos.y >= hRect.y - 10 && pos.y <= hRect.y + hRect.h + 10;
     }
 
     function hitTestBacfont(pos) {
       if (!hasBacfontImage || !currentBacfontRect) return false;
-      if (
-        pos.x < currentBacfontRect.x ||
-        pos.x > currentBacfontRect.x + currentBacfontRect.w ||
-        pos.y < currentBacfontRect.y ||
-        pos.y > currentBacfontRect.y + currentBacfontRect.h
-      ) return false;
-
-      const origX = Math.floor((pos.x - bacfontPos.x) / bacfontScale);
-      const origY = Math.floor((pos.y - bacfontPos.y) / bacfontScale);
+      if (pos.x < currentBacfontRect.x || pos.x > currentBacfontRect.x + currentBacfontRect.w || pos.y < currentBacfontRect.y || pos.y > currentBacfontRect.y + currentBacfontRect.h) return false;
+      const origX = Math.floor((pos.x - bacfontPos.x) / bacfontScale), origY = Math.floor((pos.y - bacfontPos.y) / bacfontScale);
       if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
       return bacfontCtx.getImageData(origX, origY, 1, 1).data[3] > 20;
     }
@@ -3247,77 +2261,44 @@
       for (let y = 0; y < CANVAS_H; y++) {
         for (let x = 0; x < CANVAS_W; x++) {
           if (data[(y * CANVAS_W + x) * 4 + 3] > 0) {
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
+            if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y;
           }
         }
       }
-      if (maxX < minX || maxY < minY) return null;
-      return { rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
+      return (maxX < minX || maxY < minY) ? null : { rawMinX: minX, rawMinY: minY, rawMaxX: maxX, rawMaxY: maxY };
     }
 
     function computeBacfontVisualBounds() {
-      if (!cachedBacfontRawBounds) {
-        cachedBacfontRawBounds = scanBacfontRawPixelBounds();
-      }
+      if (!cachedBacfontRawBounds) cachedBacfontRawBounds = scanBacfontRawPixelBounds();
       if (!cachedBacfontRawBounds) return null;
-
       const { rawMinX, rawMinY, rawMaxX, rawMaxY } = cachedBacfontRawBounds;
       const rawLeft = bacfontPos.x + rawMinX * bacfontScale;
       const rawRight = bacfontPos.x + (rawMaxX + 1) * bacfontScale;
       const unmaskedCanvasRight = bacfontPos.x + CANVAS_W * bacfontScale;
       const maskLimitX = bacfontRightMaskInset > 0 ? unmaskedCanvasRight - bacfontRightMaskInset : rawRight;
       const clampedRight = Math.max(rawLeft + 4, Math.min(rawRight, maskLimitX));
-
-      return {
-        x: rawLeft,
-        y: bacfontPos.y + rawMinY * bacfontScale,
-        w: clampedRight - rawLeft,
-        h: (rawMaxY - rawMinY + 1) * bacfontScale,
-        rawMinX,
-        rawMinY,
-        rawMaxX,
-        rawMaxY
-      };
+      return { x: rawLeft, y: bacfontPos.y + rawMinY * bacfontScale, w: clampedRight - rawLeft, h: (rawMaxY - rawMinY + 1) * bacfontScale, rawMinX, rawMinY, rawMaxX, rawMaxY };
     }
 
     function placeBacfontBottomLeftInitial() {
       const { left } = getMargins();
       cachedBacfontRawBounds = scanBacfontRawPixelBounds();
       bacfontRightMaskInset = 0;
-      if (!cachedBacfontRawBounds) {
-        bacfontScale = 1;
-        bacfontPos = { x: left, y: Math.max(0, getSubBgMinTopY()) };
-        return;
-      }
+      if (!cachedBacfontRawBounds) { bacfontScale = 1; bacfontPos = { x: left, y: Math.max(0, getSubBgMinTopY()) }; return; }
       const { rawMinX, rawMinY, rawMaxY } = cachedBacfontRawBounds;
       bacfontScale = 1;
-      const initialY = CANVAS_H - (rawMaxY + 1);
-      const minAllowedCanvasY = getSubBgMinTopY() - rawMinY;
-      bacfontPos = {
-        x: left - rawMinX,
-        y: Math.max(initialY, minAllowedCanvasY)
-      };
+      bacfontPos = { x: left - rawMinX, y: Math.max(CANVAS_H - (rawMaxY + 1), getSubBgMinTopY() - rawMinY) };
     }
 
     function buildSubTextLines(text, maxWidth, size1, size2) {
-      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter((p) => p !== "");
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n").map((p) => p.trim()).filter(Boolean);
       if (!paragraphs.length) return [];
-
       const result = [];
       let lineIndex = 0;
       for (const para of paragraphs) {
-        const initialSize = lineIndex === 0 ? size1 : size2;
-        const initialFont = lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT;
-        for (const wLine of wrapLines(para, maxWidth, initialSize, initialFont)) {
+        for (const wLine of wrapLines(para, maxWidth, lineIndex === 0 ? size1 : size2, lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT)) {
           if (!wLine.trim()) continue;
-          result.push({
-            text: wLine,
-            size: lineIndex === 0 ? size1 : size2,
-            fontFamily: lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT
-          });
+          result.push({ text: wLine, size: lineIndex === 0 ? size1 : size2, fontFamily: lineIndex === 0 ? SUB_UP_FONT : SUB_DOWN_FONT });
           lineIndex++;
         }
       }
@@ -3326,32 +2307,21 @@
 
     function getFittedRect(imgW, imgH) {
       const scale = Math.min(CANVAS_W / imgW, CANVAS_H / imgH);
-      const drawW = Math.round(imgW * scale);
-      const drawH = Math.round(imgH * scale);
-      return {
-        dx: Math.round((CANVAS_W - drawW) / 2),
-        dy: Math.round((CANVAS_H - drawH) / 2),
-        drawW,
-        drawH
-      };
+      const drawW = Math.round(imgW * scale), drawH = Math.round(imgH * scale);
+      return { dx: Math.round((CANVAS_W - drawW) / 2), dy: Math.round((CANVAS_H - drawH) / 2), drawW, drawH };
     }
 
     function getCanvasCoords(e) {
       const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
-        y: ((e.clientY - rect.top) / rect.height) * CANVAS_H
-      };
+      const w = rect.width || 1, h = rect.height || 1;
+      return { x: ((e.clientX - rect.left) / w) * CANVAS_W, y: ((e.clientY - rect.top) / h) * CANVAS_H };
     }
 
     function hitTestGuide(pos) {
       if (!showMarginsChk.checked) return null;
       const { top, bottom, left, right, mid } = getMargins();
-      const locked = lockMarginsChk.checked;
-      const hitDist = 18;
       const candidates = [];
-
-      if (!locked) {
+      if (!lockMarginsChk.checked) {
         candidates.push(
           { name: "top", d: Math.abs(pos.y - top) },
           { name: "bottom", d: Math.abs(pos.y - (CANVAS_H - bottom)) },
@@ -3360,8 +2330,7 @@
         );
       }
       candidates.push({ name: "mid", d: Math.abs(pos.y - mid) });
-
-      const matched = candidates.filter((c) => c.d <= hitDist);
+      const matched = candidates.filter((c) => c.d <= 18);
       if (!matched.length) return null;
       matched.sort((a, b) => a.d - b.d);
       return matched[0].name;
@@ -3369,14 +2338,10 @@
 
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         const scale = Math.max(CANVAS_W / bgImg.naturalWidth, CANVAS_H / bgImg.naturalHeight);
-        const drawW = bgImg.naturalWidth * scale;
-        const drawH = bgImg.naturalHeight * scale;
-        ctx.drawImage(bgImg, (CANVAS_W - drawW) / 2, (CANVAS_H - drawH) / 2, drawW, drawH);
+        ctx.drawImage(bgImg, (CANVAS_W - bgImg.naturalWidth * scale) / 2, (CANVAS_H - bgImg.naturalHeight * scale) / 2, bgImg.naturalWidth * scale, bgImg.naturalHeight * scale);
       }
-
       const { left, right, top, bottom, mid } = getMargins();
       const subStartY = getSubBgMinTopY();
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
@@ -3386,31 +2351,15 @@
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
-        const rightMaskX = bacfontRightMaskInset > 0
-          ? Math.max(0, bacfontPos.x + CANVAS_W * bacfontScale - bacfontRightMaskInset)
-          : null;
-
+        const rightMaskX = bacfontRightMaskInset > 0 ? Math.max(0, bacfontPos.x + CANVAS_W * bacfontScale - bacfontRightMaskInset) : null;
         bacfontCompositeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         bacfontCompositeCtx.save();
         bacfontCompositeCtx.imageSmoothingEnabled = true;
         bacfontCompositeCtx.drawImage(bacfontCanvas, bacfontPos.x, bacfontPos.y, CANVAS_W * bacfontScale, CANVAS_H * bacfontScale);
-        if (maskLimitY > 0) {
-          bacfontCompositeCtx.globalCompositeOperation = "destination-out";
-          bacfontCompositeCtx.fillStyle = "#000000";
-          bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
-        }
-        if (rightMaskX !== null) {
-          bacfontCompositeCtx.globalCompositeOperation = "destination-out";
-          bacfontCompositeCtx.fillStyle = "#000000";
-          bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H);
-        }
+        if (maskLimitY > 0) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
+        if (rightMaskX !== null) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
         bacfontCompositeCtx.restore();
-
-        ctx.save();
-        ctx.globalCompositeOperation = "multiply";
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(bacfontCompositeCanvas, 0, 0);
-        ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
 
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -3420,22 +2369,10 @@
           bacfontColorLayerCtx.globalCompositeOperation = "source-atop";
           bacfontColorLayerCtx.fillStyle = bacfontMultiplyColorInput.value || "#ffaa00";
           bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-          if (maskLimitY > 0) {
-            bacfontColorLayerCtx.globalCompositeOperation = "destination-out";
-            bacfontColorLayerCtx.fillStyle = "#000000";
-            bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY);
-          }
-          if (rightMaskX !== null) {
-            bacfontColorLayerCtx.globalCompositeOperation = "destination-out";
-            bacfontColorLayerCtx.fillStyle = "#000000";
-            bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H);
-          }
+          if (maskLimitY > 0) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
+          if (rightMaskX !== null) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
           bacfontColorLayerCtx.restore();
-
-          ctx.save();
-          ctx.globalCompositeOperation = "multiply";
-          ctx.drawImage(bacfontColorLayerCanvas, 0, 0);
-          ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
         }
 
         if (hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
@@ -3447,21 +2384,14 @@
           filterOverlayCtx.globalCompositeOperation = "destination-in";
           filterOverlayCtx.drawImage(bacfontCompositeCanvas, 0, 0);
           filterOverlayCtx.restore();
-
-          ctx.save();
-          ctx.globalCompositeOperation = "multiply";
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(filterOverlayCanvas, 0, 0);
-          ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(filterOverlayCanvas, 0, 0); ctx.restore();
         }
-
         currentBacfontRect = computeBacfontVisualBounds();
       }
 
       currentSubjectRect = null;
       if (hasImage) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
+        ctx.save(); ctx.imageSmoothingEnabled = true;
         ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
         currentSubjectRect = computeSubjectVisualBounds();
@@ -3469,18 +2399,13 @@
 
       if (logo2Img && logo2Img.complete && logo2Img.naturalWidth > 0 && logo2Img.naturalHeight > 0) {
         const fit = getFittedRect(logo2Img.naturalWidth, logo2Img.naturalHeight);
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(logo2Img, fit.dx, fit.dy, fit.drawW, fit.drawH);
-        ctx.restore();
+        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(logo2Img, fit.dx, fit.dy, fit.drawW, fit.drawH); ctx.restore();
       }
 
       const quoteSize = parseInt(quoteSlider.value, 10) || 280;
       const quoteLiftSpace = Math.max(10, Math.round(quoteSize * 0.14));
       ctx.save();
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#000000"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       ctx.font = `normal ${quoteSize}px ${QUOTE_FONT}, "Hind Siliguri", sans-serif`;
       const qMetrics = ctx.measureText(BANGLA_QUOTE);
       const qLeftOffset = qMetrics.actualBoundingBoxLeft || 0;
@@ -3489,138 +2414,63 @@
       const qDrawX = left + qLeftOffset + quoteOffsetsState.x;
       const qBaselineY = top - qDescent - quoteLiftSpace + quoteOffsetsState.y;
       ctx.fillText(BANGLA_QUOTE, qDrawX, qBaselineY);
-      currentQuoteRect = {
-        x: qDrawX - qLeftOffset,
-        y: qBaselineY - qAscent,
-        w: Math.max(24, qMetrics.width || quoteSize * 0.45),
-        h: Math.max(24, qAscent + qDescent)
-      };
+      currentQuoteRect = { x: qDrawX - qLeftOffset, y: qBaselineY - qAscent, w: Math.max(24, qMetrics.width || quoteSize * 0.45), h: Math.max(24, qAscent + qDescent) };
       ctx.restore();
 
       const layout = getMainTextLayout(textInput.value, left, right, top, mid);
       if (layout && layout.lineItems.length > 0) {
         const { lineItems, fontSize, lineHeight, textBoxLeft, textBoxTop } = layout;
         const layers = doubleLayerChk.checked ? 2 : 1;
-
         for (const hr of highlightRanges) {
           const segs = rangeToLineSegments(hr.start, hr.end, layout);
           if (!segs.length) continue;
-          ctx.save();
-          ctx.fillStyle = highlightCanvasTexture || HIGHLIGHT_COLOR;
+          ctx.save(); ctx.fillStyle = highlightCanvasTexture || HIGHLIGHT_COLOR;
           for (const seg of segs) ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
           ctx.restore();
         }
-
-        const selRange = activeCanvasSelection ||
-          (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null
-            ? { start: Math.min(canvasSelAnchor, canvasSelFocus), end: Math.max(canvasSelAnchor, canvasSelFocus) }
-            : null);
-
+        const selRange = activeCanvasSelection || (canvasTextSelecting && canvasSelAnchor !== null && canvasSelFocus !== null ? { start: Math.min(canvasSelAnchor, canvasSelFocus), end: Math.max(canvasSelAnchor, canvasSelFocus) } : null);
         if (selRange && selRange.end > selRange.start) {
           const previewSegs = rangeToLineSegments(selRange.start, selRange.end, layout);
           if (previewSegs.length > 0) {
-            ctx.save();
-            ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
+            ctx.save(); ctx.fillStyle = "rgba(33, 150, 243, 0.35)";
             for (const seg of previewSegs) ctx.fillRect(seg.bgLeft, seg.bgTop, seg.bgWidth, seg.bgHeight);
             ctx.restore();
           }
         }
-
-        ctx.save();
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "left";
+        ctx.save(); ctx.fillStyle = "#000000"; ctx.textAlign = "left";
         for (let layer = 0; layer < layers; layer++) {
           let curY = textBoxTop;
-          for (const item of lineItems) {
-            drawTextWithCommaFont(ctx, item.text, textBoxLeft, curY, fontSize, MAIN_FONT, "top");
-            curY += lineHeight;
-          }
+          for (const item of lineItems) { drawTextWithCommaFont(ctx, item.text, textBoxLeft, curY, fontSize, MAIN_FONT, "top"); curY += lineHeight; }
         }
         ctx.restore();
       }
 
       if (subBgBox) {
-        ctx.save();
-        ctx.globalCompositeOperation = "multiply";
-        ctx.fillStyle = "#8b0000";
-        ctx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h);
-        ctx.restore();
-
-        ctx.save();
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "left";
-        for (const entry of subBgBox.lineEntries) {
-          drawTextWithCommaFont(
-            ctx,
-            entry.text,
-            subBgBox.x + subBgBox.pad,
-            subBgBox.y + subBgBox.pad + entry.offsetY + entry.baseAscent,
-            entry.size,
-            entry.fontFamily,
-            "alphabetic"
-          );
-        }
+        ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = "#8b0000"; ctx.fillRect(subBgBox.x, subBgBox.y, subBgBox.w, subBgBox.h); ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+        for (const entry of subBgBox.lineEntries) drawTextWithCommaFont(ctx, entry.text, subBgBox.x + subBgBox.pad, subBgBox.y + subBgBox.pad + entry.offsetY + entry.baseAscent, entry.size, entry.fontFamily, "alphabetic");
         ctx.restore();
       }
 
       if (hasBacfontImage && bacfontSelected && currentBacfontRect) {
         const { x, y, w, h } = currentBacfontRect;
-        const bfHandle = getBacfontTopHandleRect();
-        const bfRightMaskHandle = getBacfontRightMaskHandleRect();
-        ctx.save();
-        ctx.strokeStyle = "#00e5ff";
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 5]);
-        ctx.strokeRect(x, y, w, h);
-        ctx.setLineDash([]);
-        if (bfHandle) {
-          ctx.fillStyle = "#00e5ff";
-          ctx.strokeStyle = "#12121c";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(bfHandle.cx, bfHandle.cy, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-        if (bfRightMaskHandle) {
-          ctx.fillStyle = "#ffeb3b";
-          ctx.strokeStyle = "#12121c";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(bfRightMaskHandle.cx, bfRightMaskHandle.cy, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+        const bfHandle = getBacfontTopHandleRect(), bfRightMaskHandle = getBacfontRightMaskHandleRect();
+        ctx.save(); ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+        if (bfHandle) { ctx.fillStyle = "#00e5ff"; ctx.strokeStyle = "#12121c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bfHandle.cx, bfHandle.cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        if (bfRightMaskHandle) { ctx.fillStyle = "#ffeb3b"; ctx.strokeStyle = "#12121c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bfRightMaskHandle.cx, bfRightMaskHandle.cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
         ctx.restore();
       }
 
       if (hasImage && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
-        ctx.save();
-        ctx.strokeStyle = "#00e5ff";
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 5]);
-        ctx.strokeRect(x, y, w, h);
-        ctx.setLineDash([]);
-        if (handleRect) {
-          ctx.fillStyle = "#00e5ff";
-          ctx.strokeStyle = "#12121c";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(handleRect.cx, handleRect.cy, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+        ctx.save(); ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+        if (handleRect) { ctx.fillStyle = "#00e5ff"; ctx.strokeStyle = "#12121c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(handleRect.cx, handleRect.cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
         ctx.restore();
       }
 
       if (borderPngImg && borderPngImg.complete && borderPngImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H);
-        ctx.restore();
+        ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(borderPngImg, 0, 0, CANVAS_W, CANVAS_H); ctx.restore();
       }
 
       const footerTopY = CANVAS_H - bottom + 8;
@@ -3628,62 +2478,38 @@
       const dateWidth = measureTextWithCommaFont(autoDateStr, AUTO_DATE_SIZE, FOOTER_FONT);
       const dateDrawX = Math.max(left, (CANVAS_W - right) - dateWidth);
 
-      ctx.save();
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "left";
+      ctx.save(); ctx.fillStyle = "#000000"; ctx.textAlign = "left";
       drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, AUTO_DATE_SIZE, FOOTER_FONT, "top");
-
       const rawBottomText = bottomTextInput.value.trim();
       const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : DEFAULT_NO_SOURCE_TEXT;
-      const availLeftWidth = Math.max(20, dateDrawX - left - 16);
-      const bottomLines = wrapLines(fullBottomText, availLeftWidth, BOTTOM_TEXT_SIZE, FOOTER_FONT);
-      const bottomLineH = BOTTOM_TEXT_SIZE * 1.15;
-
+      const bottomLines = wrapLines(fullBottomText, Math.max(20, dateDrawX - left - 16), BOTTOM_TEXT_SIZE, FOOTER_FONT);
       let curBottomY = footerTopY;
       for (const bLine of bottomLines) {
         if (curBottomY + BOTTOM_TEXT_SIZE > CANVAS_H - 4) break;
         drawTextWithCommaFont(ctx, bLine, left, curBottomY, BOTTOM_TEXT_SIZE, FOOTER_FONT, "top");
-        curBottomY += bottomLineH;
+        curBottomY += BOTTOM_TEXT_SIZE * 1.15;
       }
       ctx.restore();
 
       if (showMarginsChk.checked) {
-        ctx.save();
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
+        ctx.save(); ctx.strokeStyle = "#000000"; ctx.lineWidth = 2; ctx.beginPath();
         ctx.moveTo(0, top); ctx.lineTo(CANVAS_W, top);
         ctx.moveTo(0, CANVAS_H - bottom); ctx.lineTo(CANVAS_W, CANVAS_H - bottom);
         ctx.moveTo(left, 0); ctx.lineTo(left, CANVAS_H);
         ctx.moveTo(CANVAS_W - right, 0); ctx.lineTo(CANVAS_W - right, CANVAS_H);
         ctx.moveTo(0, mid); ctx.lineTo(CANVAS_W, mid);
-        ctx.stroke();
-        ctx.restore();
+        ctx.stroke(); ctx.restore();
       }
     }
 
     function getCleanCanvasBlobWithoutMargins() {
       return new Promise((resolve) => {
-        const prevShowMargins = showMarginsChk.checked;
-        const prevSubjectSelected = subjectSelected;
-        const prevBacfontSelected = bacfontSelected;
-        const prevActiveSel = activeCanvasSelection;
-
-        showMarginsChk.checked = false;
-        subjectSelected = false;
-        bacfontSelected = false;
-        activeCanvasSelection = null;
-        hideHighlightPopover();
-
+        const prevShowMargins = showMarginsChk.checked, prevSubjectSelected = subjectSelected, prevBacfontSelected = bacfontSelected, prevActiveSel = activeCanvasSelection;
+        showMarginsChk.checked = false; subjectSelected = false; bacfontSelected = false; activeCanvasSelection = null; hideHighlightPopover();
         render();
-
         canvas.toBlob((blob) => {
-          showMarginsChk.checked = prevShowMargins;
-          subjectSelected = prevSubjectSelected;
-          bacfontSelected = prevBacfontSelected;
-          activeCanvasSelection = prevActiveSel;
-          render();
-          resolve(blob);
+          showMarginsChk.checked = prevShowMargins; subjectSelected = prevSubjectSelected; bacfontSelected = prevBacfontSelected; activeCanvasSelection = prevActiveSel;
+          render(); resolve(blob);
         }, "image/png");
       });
     }
@@ -3691,246 +2517,134 @@
     function getNextScheduleTimestamp() {
       const now = new Date();
       const minAllowedMs = now.getTime() + 20 * 60 * 1000;
-
       const candidate = new Date(now.getTime());
       candidate.setSeconds(0, 0);
-      const mins = candidate.getMinutes();
-      const nextQuarter = Math.ceil(mins / 15) * 15;
-      candidate.setMinutes(nextQuarter);
-
-      while (candidate.getTime() < minAllowedMs) {
-        candidate.setMinutes(candidate.getMinutes() + 15);
-      }
-
-      return {
-        unixSeconds: Math.floor(candidate.getTime() / 1000),
-        dateObj: candidate
-      };
+      candidate.setMinutes(Math.ceil(candidate.getMinutes() / 15) * 15);
+      while (candidate.getTime() < minAllowedMs) candidate.setMinutes(candidate.getMinutes() + 15);
+      return { unixSeconds: Math.floor(candidate.getTime() / 1000), dateObj: candidate };
     }
 
-    function setFbStatus(text, type = "") {
-      fbStatusLabel.textContent = text;
-      fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : "");
-    }
+    function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
     async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
-      fbPublishNowBtn.disabled = true;
-      fbScheduleBtn.disabled = true;
-
+      fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
         const blob = await getCleanCanvasBlobWithoutMargins();
         if (!blob) throw new Error("ক্যানভাস থেকে ছবি তৈরি করা যায়নি।");
-
         const formData = new FormData();
         formData.append("access_token", FB_PAGE_ACCESS_TOKEN);
         formData.append("source", blob, `post-${Date.now()}.png`);
-
-        let scheduledInfoText = "";
-        let scheduledDateObj = null;
+        let scheduledInfoText = "", scheduledDateObj = null;
         if (isSchedule) {
           const { unixSeconds, dateObj } = getNextScheduleTimestamp();
           scheduledDateObj = dateObj;
           formData.append("published", "false");
           formData.append("scheduled_publish_time", String(unixSeconds));
-          scheduledInfoText = dateObj.toLocaleTimeString("bn-BD", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true
-          });
-        } else {
-          formData.append("published", "true");
-        }
+          scheduledInfoText = dateObj.toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit", hour12: true });
+        } else formData.append("published", "true");
 
-        const resp = await fetch(`https://graph.facebook.com/v19.0/${FB_PAGE_ID}/photos`, {
-          method: "POST",
-          body: formData
-        });
+        const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: formData });
         const data = await resp.json();
-
-        if (!resp.ok || data.error) {
-          const errMsg = (data.error && data.error.message) ? data.error.message : "ফেসবুকে পোস্ট করা যায়নি।";
-          throw new Error(errMsg);
-        }
+        if (!resp.ok || data.error) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
 
         if (isSchedule) {
+          let verifiedText = "";
+          if (data && data.id) {
+            try {
+              const verifyUrl = `https://graph.facebook.com/${GRAPH_API_VERSION}/${encodeURIComponent(data.id)}?fields=id,is_published,scheduled_publish_time&access_token=${encodeURIComponent(FB_PAGE_ACCESS_TOKEN)}`;
+              const vResp = await fetch(verifyUrl);
+              const vData = await vResp.json();
+              if (vResp.ok && !vData.error) {
+                verifiedText = (vData.is_published === false && Boolean(vData.scheduled_publish_time)) ? " (ভেরিফায়েড)" : " (যাচাই অসম্পূর্ণ)";
+              }
+            } catch (vErr) {}
+          }
           if (scheduledDateObj) markSlotScheduled(scheduledDateObj);
-          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
-        } else {
-          setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
-        }
+          setFbStatus(`শিডিউল সফল: ${scheduledInfoText}${verifiedText}`, "success");
+        } else setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
       } catch (err) {
         console.error("Facebook Post Error:", err);
         setFbStatus(`ত্রুটি: ${err.message}`, "error");
-      } finally {
-        fbPublishNowBtn.disabled = false;
-        fbScheduleBtn.disabled = false;
-      }
+      } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
     }
 
-    fbPublishNowBtn.addEventListener("click", () => {
-      postCanvasToFacebookPage({ isSchedule: false });
-    });
-
-    fbScheduleBtn.addEventListener("click", () => {
-      postCanvasToFacebookPage({ isSchedule: true });
-    });
+    fbPublishNowBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: false }));
+    fbScheduleBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: true }));
 
     function exportCleanPngWithoutMargins() {
-      const prevShowMargins = showMarginsChk.checked;
-      const prevSubjectSelected = subjectSelected;
-      const prevBacfontSelected = bacfontSelected;
-      const prevActiveSel = activeCanvasSelection;
-
-      showMarginsChk.checked = false;
-      subjectSelected = false;
-      bacfontSelected = false;
-      activeCanvasSelection = null;
-      hideHighlightPopover();
-
+      const prevShowMargins = showMarginsChk.checked, prevSubjectSelected = subjectSelected, prevBacfontSelected = bacfontSelected, prevActiveSel = activeCanvasSelection;
+      showMarginsChk.checked = false; subjectSelected = false; bacfontSelected = false; activeCanvasSelection = null; hideHighlightPopover();
       render();
-
       const dataUrl = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = `canvas-${new Date().toISOString().slice(0, 10)}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      showMarginsChk.checked = prevShowMargins;
-      subjectSelected = prevSubjectSelected;
-      bacfontSelected = prevBacfontSelected;
-      activeCanvasSelection = prevActiveSel;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showMarginsChk.checked = prevShowMargins; subjectSelected = prevSubjectSelected; bacfontSelected = prevBacfontSelected; activeCanvasSelection = prevActiveSel;
       render();
     }
 
-    downloadNoMarginBtn.addEventListener("click", () => {
-      exportCleanPngWithoutMargins();
-    });
+    downloadNoMarginBtn.addEventListener("click", exportCleanPngWithoutMargins);
 
     function updateCanvasCursorAt(pos, modPressed = false) {
       if (canvasPanning) { canvas.style.cursor = "grabbing"; return; }
       if (modPressed || spaceHandHeld) { canvas.style.cursor = "grab"; return; }
       if (draggingQuote || draggingSubject || draggingBacfont) { canvas.style.cursor = "grabbing"; return; }
-      if (maskingBacfontRight || hitTestBacfontRightMaskHandle(pos)) {
-        canvas.style.cursor = "ew-resize";
-        return;
-      }
-      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) {
-        canvas.style.cursor = "ns-resize";
-        return;
-      }
-
+      if (maskingBacfontRight || hitTestBacfontRightMaskHandle(pos)) { canvas.style.cursor = "ew-resize"; return; }
+      if (resizingSubjectTop || hitTestSubjectTopHandle(pos) || resizingBacfontTop || hitTestBacfontTopHandle(pos)) { canvas.style.cursor = "ns-resize"; return; }
       const hovered = hitTestGuide(pos);
-      if (hovered === "top" || hovered === "bottom" || hovered === "mid") {
-        canvas.style.cursor = "ns-resize";
-      } else if (hovered === "left" || hovered === "right") {
-        canvas.style.cursor = "ew-resize";
-      } else if (hitTestQuote(pos) || hitTestSubject(pos) || hitTestBacfont(pos)) {
-        canvas.style.cursor = "grab";
-      } else if (
-        cachedMainLayout &&
-        (isPointOverMainText(pos, cachedMainLayout) || findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)
-      ) {
-        canvas.style.cursor = "text";
-      } else {
-        canvas.style.cursor = "default";
-      }
+      if (hovered === "top" || hovered === "bottom" || hovered === "mid") canvas.style.cursor = "ns-resize";
+      else if (hovered === "left" || hovered === "right") canvas.style.cursor = "ew-resize";
+      else if (hitTestQuote(pos) || hitTestSubject(pos) || hitTestBacfont(pos)) canvas.style.cursor = "grab";
+      else if (cachedMainLayout && (isPointOverMainText(pos, cachedMainLayout) || findHighlightAtCanvasPoint(pos, cachedMainLayout) !== null)) canvas.style.cursor = "text";
+      else canvas.style.cursor = "default";
     }
 
-    function syncLabels() {
-      quoteVal.textContent = quoteSlider.value + " px";
-      subSizeVal.textContent = subSizeSlider.value;
-      subLine2Val.textContent = subLine2Slider.value;
-    }
+    function syncLabels() { quoteVal.textContent = quoteSlider.value + " px"; subSizeVal.textContent = subSizeSlider.value; subLine2Val.textContent = subLine2Slider.value; }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, options = {}) {
       const { sourceFile = null } = options;
-      pushUndoStep();
-      clearAllSelections();
-      resetSavedSubjectGuard();
-      subjectScale = 1;
-      subjectPos = { x: 0, y: 0 };
-
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-
+      pushUndoStep(); clearAllSelections(); resetSavedSubjectGuard();
+      subjectScale = 1; subjectPos = { x: 0, y: 0 };
+      const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
         const fitted = getFittedRect(img.width, img.height);
-        const { dx, dy, drawW, drawH } = fitted;
-
         subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        subjectCtx.drawImage(img, dx, dy, drawW, drawH);
-
-        hasImage = true;
-        placeSubjectBottomLeftInitial();
-
-        currentSubjectSource = {
-          id: ++subjectInstanceCounter,
-          file: sourceFile || null,
-          dataUrl: !sourceFile && !revokeAfter ? imgUrl : null
-        };
-
+        subjectCtx.drawImage(img, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
+        hasImage = true; placeSubjectBottomLeftInitial();
+        currentSubjectSource = { id: ++subjectInstanceCounter, file: sourceFile || null, dataUrl: !sourceFile && !revokeAfter ? imgUrl : null };
         render();
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
-
-      img.onerror = () => {
-        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
-      };
-
+      img.onerror = () => { if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl); };
       img.src = imgUrl;
     }
 
     async function loadBacfontImageFromUrl(imgUrl, revokeAfter = false) {
-      pushUndoStep();
-      clearAllSelections();
-      bacfontScale = 1;
-      bacfontPos = { x: 0, y: 0 };
-      bacfontRightMaskInset = 0;
-      cachedBacfontRawBounds = null;
-
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-
+      pushUndoStep(); clearAllSelections();
+      bacfontScale = 1; bacfontPos = { x: 0, y: 0 }; bacfontRightMaskInset = 0; cachedBacfontRawBounds = null;
+      const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
         const fitted = getFittedRect(img.width, img.height);
-        const { dx, dy, drawW, drawH } = fitted;
-
         bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        bacfontCtx.drawImage(img, dx, dy, drawW, drawH);
-
-        hasBacfontImage = true;
-        placeBacfontBottomLeftInitial();
+        bacfontCtx.drawImage(img, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
+        hasBacfontImage = true; placeBacfontBottomLeftInitial();
         render();
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
-
-      img.onerror = () => {
-        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
-      };
-
+      img.onerror = () => { if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl); };
       img.src = imgUrl;
     }
 
     async function loadFilterImageFromUrl(imgUrl, revokeAfter = false) {
       pushUndoStep();
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-
+      const img = new Image(); img.crossOrigin = "anonymous";
       img.onload = () => {
-        filterImg = img;
-        hasFilterImage = true;
-        saveFilterAsDefault(img);
-        render();
+        filterImg = img; hasFilterImage = true; saveFilterAsDefault(img); render();
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
-
-      img.onerror = () => {
-        if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
-      };
-
+      img.onerror = () => { if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl); };
       img.src = imgUrl;
     }
 
@@ -3942,12 +2656,9 @@
         const file = await subjectFileHandle.getFile();
         if (forceReload || file.lastModified !== lastSubjectFileModified) {
           lastSubjectFileModified = file.lastModified;
-          const url = URL.createObjectURL(file);
-          await loadSubjectImageFromUrl(url, true, { sourceFile: file });
+          await loadSubjectImageFromUrl(URL.createObjectURL(file), true, { sourceFile: file });
         }
-      } catch (err) {
-        console.warn("Subject ফাইল সিঙ্ক করা যায়নি:", err);
-      }
+      } catch (err) {}
     }
 
     async function syncBacfontFromHandle(forceReload = false) {
@@ -3956,76 +2667,36 @@
         const file = await bacfontFileHandle.getFile();
         if (forceReload || file.lastModified !== lastBacfontFileModified) {
           lastBacfontFileModified = file.lastModified;
-          const url = URL.createObjectURL(file);
-          await loadBacfontImageFromUrl(url, true);
+          await loadBacfontImageFromUrl(URL.createObjectURL(file), true);
         }
-      } catch (err) {
-        console.warn("subject bg ফাইল সিঙ্ক করা যায়নি:", err);
-      }
+      } catch (err) {}
     }
 
     chooseSubjectBtn.addEventListener("click", async () => {
-      if (!supportsFilePicker) {
-        imgInput.click();
-        return;
-      }
+      if (!supportsFilePicker) { imgInput.click(); return; }
       try {
-        const [handle] = await window.showOpenFilePicker({
-          types: [
-            {
-              description: "Images",
-              accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] }
-            }
-          ],
-          multiple: false
-        });
+        const [handle] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }], multiple: false });
         if (!handle) return;
         subjectFileHandle = handle;
         const file = await subjectFileHandle.getFile();
         lastSubjectFileModified = file.lastModified;
-
-        const url = URL.createObjectURL(file);
-        await loadSubjectImageFromUrl(url, true, { sourceFile: file });
-      } catch (err) {
-        if (err && err.name !== "AbortError") {
-          console.error(err);
-        }
-      }
+        await loadSubjectImageFromUrl(URL.createObjectURL(file), true, { sourceFile: file });
+      } catch (err) {}
     });
 
     chooseBacfontBtn.addEventListener("click", async () => {
-      if (!supportsFilePicker) {
-        bacfontInput.click();
-        return;
-      }
+      if (!supportsFilePicker) { bacfontInput.click(); return; }
       try {
-        const [handle] = await window.showOpenFilePicker({
-          types: [
-            {
-              description: "Images",
-              accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] }
-            }
-          ],
-          multiple: false
-        });
+        const [handle] = await window.showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] } }], multiple: false });
         if (!handle) return;
         bacfontFileHandle = handle;
         const file = await bacfontFileHandle.getFile();
         lastBacfontFileModified = file.lastModified;
-
-        const url = URL.createObjectURL(file);
-        await loadBacfontImageFromUrl(url, true);
-      } catch (err) {
-        if (err && err.name !== "AbortError") {
-          console.error(err);
-        }
-      }
+        await loadBacfontImageFromUrl(URL.createObjectURL(file), true);
+      } catch (err) {}
     });
 
-    chooseFilterBtn.addEventListener("click", () => {
-      filterInput.value = "";
-      filterInput.click();
-    });
+    chooseFilterBtn.addEventListener("click", () => { filterInput.value = ""; filterInput.click(); });
 
     window.addEventListener("focus", () => {
       if (subjectFileHandle) syncSubjectFromHandle(false);
@@ -4033,6 +2704,7 @@
       if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
       renderScheduleTimeBox();
     });
+
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         if (subjectFileHandle) syncSubjectFromHandle(false);
@@ -4044,56 +2716,30 @@
 
     async function extractImageUrlFromDataTransfer(dataTransfer) {
       if (!dataTransfer) return null;
-
       if (dataTransfer.files && dataTransfer.files.length > 0) {
         const file = Array.from(dataTransfer.files).find((f) => f.type.startsWith("image/"));
-        if (file) {
-          return { url: URL.createObjectURL(file), revokeAfter: true, file };
-        }
+        if (file) return { url: URL.createObjectURL(file), revokeAfter: true, file };
       }
-
       const uriList = dataTransfer.getData("text/uri-list") || dataTransfer.getData("text/plain") || "";
       const htmlData = dataTransfer.getData("text/html") || "";
       let candidateUrl = "";
-
-      if (htmlData) {
-        const match = htmlData.match(/<img[^>]+src=["']([^"']+)["']/i);
-        if (match && match[1]) candidateUrl = match[1];
-      }
-      if (!candidateUrl && uriList) {
-        candidateUrl = uriList.split(/\r?\n/).map((s) => s.trim()).find((s) => s && !s.startsWith("#")) || "";
-      }
+      if (htmlData) { const m = htmlData.match(/<img[^>]+src=["']([^"']+)["']/i); if (m && m[1]) candidateUrl = m[1]; }
+      if (!candidateUrl && uriList) candidateUrl = uriList.split(/\r?\n/).map((s) => s.trim()).find((s) => s && !s.startsWith("#")) || "";
       if (!candidateUrl) return null;
-
-      if (candidateUrl.startsWith("data:image/")) {
-        return { url: candidateUrl, revokeAfter: false, file: null };
-      }
-
+      if (candidateUrl.startsWith("data:image/")) return { url: candidateUrl, revokeAfter: false, file: null };
       try {
         const resp = await fetch(candidateUrl, { mode: "cors" });
-        if (resp.ok) {
-          const blob = await resp.blob();
-          if (blob.type.startsWith("image/")) {
-            return { url: URL.createObjectURL(blob), revokeAfter: true, file: blob };
-          }
-        }
+        if (resp.ok) { const blob = await resp.blob(); if (blob.type.startsWith("image/")) return { url: URL.createObjectURL(blob), revokeAfter: true, file: blob }; }
       } catch (e) {}
-
       return { url: candidateUrl, revokeAfter: false, file: null };
     }
 
     async function handleDroppedImageData(dataTransfer, target = "subject") {
       const extracted = await extractImageUrlFromDataTransfer(dataTransfer);
       if (!extracted) return;
-      if (target === "bacfont") {
-        bacfontFileHandle = null;
-        await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter);
-      } else if (target === "filter") {
-        await loadFilterImageFromUrl(extracted.url, extracted.revokeAfter);
-      } else {
-        subjectFileHandle = null;
-        await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file });
-      }
+      if (target === "bacfont") { bacfontFileHandle = null; await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter); }
+      else if (target === "filter") await loadFilterImageFromUrl(extracted.url, extracted.revokeAfter);
+      else { subjectFileHandle = null; await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file }); }
     }
 
     [subjectDropGroup, previewArea].forEach((zone) => {
@@ -4103,225 +2749,114 @@
         if (zone === subjectDropGroup) subjectDropGroup.classList.add("drop-highlight");
         else previewArea.classList.add("drop-active");
       });
-
       zone.addEventListener("dragleave", (e) => {
-        if (zone === subjectDropGroup && !subjectDropGroup.contains(e.relatedTarget)) {
-          subjectDropGroup.classList.remove("drop-highlight");
-        }
-        if (zone === previewArea && !previewArea.contains(e.relatedTarget)) {
-          previewArea.classList.remove("drop-active");
-        }
+        if (zone === subjectDropGroup && !subjectDropGroup.contains(e.relatedTarget)) subjectDropGroup.classList.remove("drop-highlight");
+        if (zone === previewArea && !previewArea.contains(e.relatedTarget)) previewArea.classList.remove("drop-active");
       });
-
       zone.addEventListener("drop", async (e) => {
-        e.preventDefault();
-        subjectDropGroup.classList.remove("drop-highlight");
-        previewArea.classList.remove("drop-active");
+        e.preventDefault(); subjectDropGroup.classList.remove("drop-highlight"); previewArea.classList.remove("drop-active");
         await handleDroppedImageData(e.dataTransfer, "subject");
       });
     });
 
-    bacfontDropGroup.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-      bacfontDropGroup.classList.add("drop-highlight");
-    });
-
-    bacfontDropGroup.addEventListener("dragleave", (e) => {
-      if (!bacfontDropGroup.contains(e.relatedTarget)) {
-        bacfontDropGroup.classList.remove("drop-highlight");
-      }
-    });
-
-    bacfontDropGroup.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      bacfontDropGroup.classList.remove("drop-highlight");
-      await handleDroppedImageData(e.dataTransfer, "bacfont");
-    });
-
-    filterDropGroup.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-      filterDropGroup.classList.add("drop-highlight");
-    });
-
-    filterDropGroup.addEventListener("dragleave", (e) => {
-      if (!filterDropGroup.contains(e.relatedTarget)) {
-        filterDropGroup.classList.remove("drop-highlight");
-      }
-    });
-
-    filterDropGroup.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      filterDropGroup.classList.remove("drop-highlight");
-      await handleDroppedImageData(e.dataTransfer, "filter");
+    [bacfontDropGroup, filterDropGroup].forEach((zone) => {
+      const target = zone === bacfontDropGroup ? "bacfont" : "filter";
+      zone.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; zone.classList.add("drop-highlight"); });
+      zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove("drop-highlight"); });
+      zone.addEventListener("drop", async (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove("drop-highlight"); await handleDroppedImageData(e.dataTransfer, target); });
     });
 
     bgInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        bgImg = img;
-        saveBgAsDefault(img);
-        URL.revokeObjectURL(url);
-        render();
-      };
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => { bgImg = img; saveBgAsDefault(img); URL.revokeObjectURL(url); render(); };
       img.src = url;
     });
 
     borderInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        borderPngImg = img;
-        saveBorderPngAsDefault(img);
-        URL.revokeObjectURL(url);
-        render();
-      };
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => { borderPngImg = img; saveBorderPngAsDefault(img); URL.revokeObjectURL(url); render(); };
       img.src = url;
     });
 
     logo2Input.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        logo2Img = img;
-        saveLogoAsDefault(img);
-        URL.revokeObjectURL(url);
-        render();
-      };
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => { logo2Img = img; saveLogoAsDefault(img); URL.revokeObjectURL(url); render(); };
       img.src = url;
     });
 
     bacfontInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      bacfontFileHandle = null;
-      const imgUrl = URL.createObjectURL(file);
-      await loadBacfontImageFromUrl(imgUrl, true);
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      bacfontFileHandle = null; await loadBacfontImageFromUrl(URL.createObjectURL(file), true);
     });
 
     filterInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const imgUrl = URL.createObjectURL(file);
-      await loadFilterImageFromUrl(imgUrl, true);
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      await loadFilterImageFromUrl(URL.createObjectURL(file), true);
     });
 
     imgInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      subjectFileHandle = null;
-      const imgUrl = URL.createObjectURL(file);
-      await loadSubjectImageFromUrl(imgUrl, true, { sourceFile: file });
+      const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+      subjectFileHandle = null; await loadSubjectImageFromUrl(URL.createObjectURL(file), true, { sourceFile: file });
     });
 
-    showMarginsChk.addEventListener("change", () => {
-      pushUndoStep();
-      render();
-    });
-    doubleLayerChk.addEventListener("change", () => {
-      pushUndoStep();
-      render();
-    });
-
-    textInput.addEventListener("focus", () => {
-      lastTextSnapshot = textInput.value;
-    });
+    showMarginsChk.addEventListener("change", () => { pushUndoStep(); render(); });
+    doubleLayerChk.addEventListener("change", () => { pushUndoStep(); render(); });
+    textInput.addEventListener("focus", () => { lastTextSnapshot = textInput.value; });
 
     const handleMainTextChange = (evtInfo = {}) => {
       const isPastedNewText = Boolean(evtInfo && evtInfo.isPaste);
-
-      if (!isRestoringUndo) {
-        if (lastTextSnapshot !== textInput.value) {
-          undoStack.push({
-            snap: { ...captureSnapshot(), mainText: lastTextSnapshot },
-            serialized: ""
-          });
-          if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
-          lastTextSnapshot = textInput.value;
-        }
+      if (!isRestoringUndo && lastTextSnapshot !== textInput.value) {
+        const prevSnap = { ...captureSnapshot(), mainText: lastTextSnapshot };
+        undoStack.push({ snap: prevSnap, serialized: JSON.stringify(prevSnap) });
+        if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+        lastTextSnapshot = textInput.value;
       }
-
-      if (isPastedNewText) {
-        resetEverythingForNewPastedMainText();
-      } else {
+      if (isPastedNewText) resetEverythingForNewPastedMainText();
+      else {
         const len = textInput.value.length;
-        highlightRanges = highlightRanges
-          .map((r) => ({ ...r, start: Math.max(0, Math.min(len, r.start)), end: Math.max(0, Math.min(len, r.end)) }))
-          .filter((r) => r.end > r.start);
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
+        highlightRanges = highlightRanges.map((r) => ({ ...r, start: Math.max(0, Math.min(len, r.start)), end: Math.max(0, Math.min(len, r.end)) })).filter((r) => r.end > r.start);
+        clearActiveCanvasSelection(); hideHighlightPopover();
       }
-
-      invalidateMainLayoutCache();
-      render();
+      invalidateMainLayoutCache(); render();
     };
 
     textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => handleMainTextChange(info));
-
-    subTextInput.addEventListener("focus", () => {
-      lastSubTextSnapshot = subTextInput.value;
-    });
+    subTextInput.addEventListener("focus", () => { lastSubTextSnapshot = subTextInput.value; });
 
     subTextInput.addEventListener("click", async () => {
-      if (subRoleDirectoryHandle) {
-        await readSubRolesFileFromDir(subRoleDirectoryHandle);
-      }
+      if (subRoleDirectoryHandle) await readSubRolesFileFromDir(subRoleDirectoryHandle);
       updateSubRoleSuggestions();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
-      subFolderCheckTimer = setTimeout(async () => {
-        await checkAndOpenMatchingSubfolder({ fromClick: true });
-      }, 60);
+      subFolderCheckTimer = setTimeout(() => checkAndOpenMatchingSubfolder({ fromClick: true }), 60);
     });
 
     const handleSubTextChange = () => {
       if (!isRestoringUndo && subTextInput.value !== lastSubTextSnapshot) {
-        undoStack.push({
-          snap: { ...captureSnapshot(), subText: lastSubTextSnapshot },
-          serialized: ""
-        });
+        const prevSnap = { ...captureSnapshot(), subText: lastSubTextSnapshot };
+        undoStack.push({ snap: prevSnap, serialized: JSON.stringify(prevSnap) });
         if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
         lastSubTextSnapshot = subTextInput.value;
         resetSavedSubjectGuard();
       }
-
-      if (subRoleDirectoryHandle) {
-        readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
-      } else {
-        updateSubRoleSuggestions();
-      }
+      if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
+      else updateSubRoleSuggestions();
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
-      subFolderCheckTimer = setTimeout(async () => {
-        await checkAndOpenMatchingSubfolder({ fromClick: false });
-      }, 220);
+      subFolderCheckTimer = setTimeout(() => checkAndOpenMatchingSubfolder({ fromClick: false }), 220);
     };
 
     subTextInput.addEventListener("input", handleSubTextChange);
     attachCleanPasteHandler(subTextInput, sanitizeGeneralTextPaste, handleSubTextChange);
-
-    bottomTextInput.addEventListener("focus", () => {
-      lastBottomTextSnapshot = bottomTextInput.value;
-    });
+    bottomTextInput.addEventListener("focus", () => { lastBottomTextSnapshot = bottomTextInput.value; });
 
     const handleBottomTextChange = () => {
       if (!isRestoringUndo && bottomTextInput.value !== lastBottomTextSnapshot) {
-        undoStack.push({
-          snap: { ...captureSnapshot(), bottomText: lastBottomTextSnapshot },
-          serialized: ""
-        });
+        const prevSnap = { ...captureSnapshot(), bottomText: lastBottomTextSnapshot };
+        undoStack.push({ snap: prevSnap, serialized: JSON.stringify(prevSnap) });
         if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
         lastBottomTextSnapshot = bottomTextInput.value;
       }
@@ -4333,301 +2868,134 @@
 
     let sliderUndoCaptured = false;
     [subSizeSlider, subLine2Slider, quoteSlider].forEach((sl) => {
-      sl.addEventListener("pointerdown", () => {
-        if (!sliderUndoCaptured) {
-          pushUndoStep();
-          sliderUndoCaptured = true;
-        }
-      });
-      sl.addEventListener("change", () => {
-        sliderUndoCaptured = false;
-      });
+      sl.addEventListener("pointerdown", () => { if (!sliderUndoCaptured) { pushUndoStep(); sliderUndoCaptured = true; } });
+      sl.addEventListener("change", () => { sliderUndoCaptured = false; });
+      sl.addEventListener("input", () => { syncLabels(); render(); });
     });
-
-    subSizeSlider.addEventListener("input", () => { syncLabels(); render(); });
-    subLine2Slider.addEventListener("input", () => { syncLabels(); render(); });
-    quoteSlider.addEventListener("input", () => { syncLabels(); render(); });
 
     previewArea.addEventListener("wheel", (e) => {
       if (!e.altKey) return;
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
-      stageZoom = Math.max(0.25, Math.min(4.0, stageZoom * factor));
+      stageZoom = Math.max(0.25, Math.min(4.0, stageZoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
       applyStageTransform();
     }, { passive: false });
 
     previewArea.addEventListener("mousedown", (e) => {
       if (!e.altKey && !spaceHandHeld) return;
-      e.preventDefault();
-      canvasPanning = true;
-      panStartClient = { x: e.clientX, y: e.clientY };
-      panStartOffset = { x: stagePan.x, y: stagePan.y };
+      e.preventDefault(); canvasPanning = true;
+      panStartClient = { x: e.clientX, y: e.clientY }; panStartOffset = { x: stagePan.x, y: stagePan.y };
       canvas.style.cursor = "grabbing";
     });
 
     function handleActiveCanvasInteraction(e) {
       if (canvasPanning) return;
       const pos = getCanvasCoords(e);
-
       if (draggingQuote) {
-        quoteOffsetsState = {
-          x: Math.max(-450, Math.min(450, Math.round(pos.x - quoteDragOffset.x))),
-          y: Math.max(-450, Math.min(450, Math.round(pos.y - quoteDragOffset.y)))
-        };
-        canvas.style.cursor = "grabbing";
-        scheduleRender();
-        return;
+        quoteOffsetsState = { x: Math.max(-450, Math.min(450, Math.round(pos.x - quoteDragOffset.x))), y: Math.max(-450, Math.min(450, Math.round(pos.y - quoteDragOffset.y))) };
+        canvas.style.cursor = "grabbing"; scheduleRender(); return;
       }
-
       if (maskingBacfontRight && cachedBacfontRawBounds) {
         const rawLeft = bacfontPos.x + cachedBacfontRawBounds.rawMinX * bacfontScale;
         const unmaskedRight = bacfontPos.x + (cachedBacfontRawBounds.rawMaxX + 1) * bacfontScale;
         const unmaskedCanvasRight = bacfontPos.x + CANVAS_W * bacfontScale;
-        const minAllowedX = rawLeft + 6;
-        const clampedX = Math.max(minAllowedX, Math.min(unmaskedRight, pos.x));
-        bacfontRightMaskInset = Math.max(0, unmaskedCanvasRight - clampedX);
-        canvas.style.cursor = "ew-resize";
-        scheduleRender();
-        return;
+        bacfontRightMaskInset = Math.max(0, unmaskedCanvasRight - Math.max(rawLeft + 6, Math.min(unmaskedRight, pos.x)));
+        canvas.style.cursor = "ew-resize"; scheduleRender(); return;
       }
-
       if (resizingBacfontTop && currentBacfontRect) {
-        const clampedTopY = Math.min(bacfontTopResizeAnchor.bottomY - 20, pos.y);
-        const newHeight = Math.max(20, bacfontTopResizeAnchor.bottomY - clampedTopY);
-        const ratio = newHeight / Math.max(1, bacfontTopResizeAnchor.initialHeight);
-        const nextScale = Math.max(0.08, bacfontTopResizeAnchor.initialScale * ratio);
+        const newHeight = Math.max(20, bacfontTopResizeAnchor.bottomY - Math.min(bacfontTopResizeAnchor.bottomY - 20, pos.y));
+        const nextScale = Math.max(0.08, bacfontTopResizeAnchor.initialScale * (newHeight / Math.max(1, bacfontTopResizeAnchor.initialHeight)));
         const rawCenterX = (currentBacfontRect.rawMinX + currentBacfontRect.rawMaxX + 1) / 2;
         const currentScreenCenterX = currentBacfontRect.x + currentBacfontRect.w / 2;
-
         bacfontScale = nextScale;
         bacfontPos.y = bacfontTopResizeAnchor.bottomY - (currentBacfontRect.rawMaxY + 1) * nextScale;
         bacfontPos.x = currentScreenCenterX - rawCenterX * nextScale;
-        canvas.style.cursor = "ns-resize";
-        scheduleRender();
-        return;
+        canvas.style.cursor = "ns-resize"; scheduleRender(); return;
       }
-
-      if (draggingBacfont) {
-        bacfontPos = { x: pos.x - bacfontDragOffset.x, y: pos.y - bacfontDragOffset.y };
-        canvas.style.cursor = "grabbing";
-        scheduleRender();
-        return;
-      }
-
+      if (draggingBacfont) { bacfontPos = { x: pos.x - bacfontDragOffset.x, y: pos.y - bacfontDragOffset.y }; canvas.style.cursor = "grabbing"; scheduleRender(); return; }
       if (resizingSubjectTop && currentSubjectRect) {
-        const minTopY = subjectTopResizeAnchor.bottomY - 30;
-        const clampedTopY = Math.min(minTopY, pos.y);
-        const newHeight = Math.max(30, subjectTopResizeAnchor.bottomY - clampedTopY);
-        const ratio = newHeight / Math.max(1, subjectTopResizeAnchor.initialHeight);
-        const nextScale = Math.max(0.08, subjectTopResizeAnchor.initialScale * ratio);
+        const newHeight = Math.max(30, subjectTopResizeAnchor.bottomY - Math.min(subjectTopResizeAnchor.bottomY - 30, pos.y));
+        const nextScale = Math.max(0.08, subjectTopResizeAnchor.initialScale * (newHeight / Math.max(1, subjectTopResizeAnchor.initialHeight)));
         const rawCenterX = (currentSubjectRect.rawMinX + currentSubjectRect.rawMaxX + 1) / 2;
         const currentScreenCenterX = currentSubjectRect.x + currentSubjectRect.w / 2;
-
         subjectScale = nextScale;
         subjectPos.y = subjectTopResizeAnchor.bottomY - (currentSubjectRect.rawMaxY + 1) * nextScale;
         subjectPos.x = currentScreenCenterX - rawCenterX * nextScale;
-        canvas.style.cursor = "ns-resize";
-        scheduleRender();
-        return;
+        canvas.style.cursor = "ns-resize"; scheduleRender(); return;
       }
-
-      if (draggingSubject) {
-        subjectPos = { x: pos.x - subjectDragOffset.x, y: pos.y - subjectDragOffset.y };
-        canvas.style.cursor = "grabbing";
-        scheduleRender();
-        return;
-      }
-
+      if (draggingSubject) { subjectPos = { x: pos.x - subjectDragOffset.x, y: pos.y - subjectDragOffset.y }; canvas.style.cursor = "grabbing"; scheduleRender(); return; }
       if (draggingGuide) {
-        if (draggingGuide === "top" && !lockMarginsChk.checked) {
-          marginsState.top = Math.max(0, Math.min(400, Math.round(pos.y)));
-        } else if (draggingGuide === "bottom" && !lockMarginsChk.checked) {
-          marginsState.bottom = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
-        } else if (draggingGuide === "left" && !lockMarginsChk.checked) {
-          marginsState.left = Math.max(0, Math.min(350, Math.round(pos.x)));
-        } else if (draggingGuide === "right" && !lockMarginsChk.checked) {
-          marginsState.right = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
-        } else if (draggingGuide === "mid") {
-          marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
-        }
-        saveMarginsAsDefault();
-        invalidateMainLayoutCache();
-        scheduleRender();
-        return;
+        if (draggingGuide === "top" && !lockMarginsChk.checked) marginsState.top = Math.max(0, Math.min(400, Math.round(pos.y)));
+        else if (draggingGuide === "bottom" && !lockMarginsChk.checked) marginsState.bottom = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
+        else if (draggingGuide === "left" && !lockMarginsChk.checked) marginsState.left = Math.max(0, Math.min(350, Math.round(pos.x)));
+        else if (draggingGuide === "right" && !lockMarginsChk.checked) marginsState.right = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
+        else if (draggingGuide === "mid") marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
+        saveMarginsAsDefault(); invalidateMainLayoutCache(); scheduleRender(); return;
       }
-
-      if (canvasTextSelecting && cachedMainLayout) {
-        canvasSelFocus = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
-        scheduleRender();
-        return;
-      }
-
+      if (canvasTextSelecting && cachedMainLayout) { canvasSelFocus = getCharIndexAtCanvasPoint(pos, cachedMainLayout); scheduleRender(); return; }
       updateCanvasCursorAt(pos, e.altKey);
     }
 
     canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
-
     canvas.addEventListener("mouseleave", () => {
-      if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) {
-        canvas.style.cursor = "default";
-      }
+      if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) canvas.style.cursor = "default";
     });
 
     canvas.addEventListener("mousedown", (e) => {
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
-
       if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
-        pushUndoStep();
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        resizingSubjectTop = true;
-        subjectTopResizeAnchor = {
-          bottomY: currentSubjectRect.y + currentSubjectRect.h,
-          anchorX: currentSubjectRect.x + currentSubjectRect.w / 2,
-          initialHeight: Math.max(1, currentSubjectRect.h),
-          initialScale: subjectScale
-        };
-        canvas.style.cursor = "ns-resize";
-        render();
-        return;
+        pushUndoStep(); clearActiveCanvasSelection(); hideHighlightPopover(); resizingSubjectTop = true;
+        subjectTopResizeAnchor = { bottomY: currentSubjectRect.y + currentSubjectRect.h, anchorX: currentSubjectRect.x + currentSubjectRect.w / 2, initialHeight: Math.max(1, currentSubjectRect.h), initialScale: subjectScale };
+        canvas.style.cursor = "ns-resize"; render(); return;
       }
-
       if (bacfontSelected && hitTestBacfontRightMaskHandle(pos) && currentBacfontRect) {
-        pushUndoStep();
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        maskingBacfontRight = true;
-        canvas.style.cursor = "ew-resize";
-        render();
-        return;
+        pushUndoStep(); clearActiveCanvasSelection(); hideHighlightPopover(); maskingBacfontRight = true;
+        canvas.style.cursor = "ew-resize"; render(); return;
       }
-
       if (bacfontSelected && hitTestBacfontTopHandle(pos) && currentBacfontRect) {
-        pushUndoStep();
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        resizingBacfontTop = true;
-        bacfontTopResizeAnchor = {
-          bottomY: currentBacfontRect.y + currentBacfontRect.h,
-          anchorX: currentBacfontRect.x + currentBacfontRect.w / 2,
-          initialHeight: Math.max(1, currentBacfontRect.h),
-          initialScale: bacfontScale,
-          rawMinX: currentBacfontRect.rawMinX,
-          rawMinY: currentBacfontRect.rawMinY,
-          rawMaxX: currentBacfontRect.rawMaxX,
-          rawMaxY: currentBacfontRect.rawMaxY
-        };
-        canvas.style.cursor = "ns-resize";
-        render();
-        return;
+        pushUndoStep(); clearActiveCanvasSelection(); hideHighlightPopover(); resizingBacfontTop = true;
+        bacfontTopResizeAnchor = { bottomY: currentBacfontRect.y + currentBacfontRect.h, anchorX: currentBacfontRect.x + currentBacfontRect.w / 2, initialHeight: Math.max(1, currentBacfontRect.h), initialScale: bacfontScale };
+        canvas.style.cursor = "ns-resize"; render(); return;
       }
-
       if (hitTestQuote(pos)) {
-        pushUndoStep();
-        clearAllSelections();
-        draggingQuote = true;
+        pushUndoStep(); clearAllSelections(); draggingQuote = true;
         quoteDragOffset = { x: pos.x - quoteOffsetsState.x, y: pos.y - quoteOffsetsState.y };
-        canvas.style.cursor = "grabbing";
-        render();
-        return;
+        canvas.style.cursor = "grabbing"; render(); return;
       }
-
       const hovered = hitTestGuide(pos);
-      if (hovered) {
-        pushUndoStep();
-        clearAllSelections();
-        draggingGuide = hovered;
-        render();
-        return;
-      }
-
+      if (hovered) { pushUndoStep(); clearAllSelections(); draggingGuide = hovered; render(); return; }
       if (hitTestSubject(pos)) {
-        pushUndoStep();
-        subjectSelected = true;
-        bacfontSelected = false;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        draggingSubject = true;
+        pushUndoStep(); subjectSelected = true; bacfontSelected = false; clearActiveCanvasSelection(); hideHighlightPopover(); draggingSubject = true;
         subjectDragOffset = { x: pos.x - subjectPos.x, y: pos.y - subjectPos.y };
-        canvas.style.cursor = "grabbing";
-        render();
-        return;
+        canvas.style.cursor = "grabbing"; render(); return;
       }
-
       if (hitTestBacfont(pos)) {
-        pushUndoStep();
-        bacfontSelected = true;
-        subjectSelected = false;
-        bacfontTopResizeAnchor = {
-          bottomY: currentBacfontRect.y + currentBacfontRect.h,
-          anchorX: currentBacfontRect.x + currentBacfontRect.w / 2,
-          initialHeight: Math.max(1, currentBacfontRect.h),
-          initialScale: bacfontScale,
-          rawMinX: currentBacfontRect.rawMinX,
-          rawMinY: currentBacfontRect.rawMinY,
-          rawMaxX: currentBacfontRect.rawMaxX,
-          rawMaxY: currentBacfontRect.rawMaxY
-        };
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        draggingBacfont = true;
+        pushUndoStep(); bacfontSelected = true; subjectSelected = false; clearActiveCanvasSelection(); hideHighlightPopover(); draggingBacfont = true;
         bacfontDragOffset = { x: pos.x - bacfontPos.x, y: pos.y - bacfontPos.y };
-        canvas.style.cursor = "grabbing";
-        render();
-        return;
+        canvas.style.cursor = "grabbing"; render(); return;
       }
-
       if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
         clearAllSelections();
         const idx = getCharIndexAtCanvasPoint(pos, cachedMainLayout);
-        if (idx !== null) {
-          canvasTextSelecting = true;
-          canvasSelAnchor = idx;
-          canvasSelFocus = idx;
-          render();
-        }
+        if (idx !== null) { canvasTextSelecting = true; canvasSelAnchor = idx; canvasSelFocus = idx; render(); }
         return;
       }
-
       if (cachedMainLayout) {
         const hitHltId = findHighlightAtCanvasPoint(pos, cachedMainLayout);
         if (hitHltId !== null) {
-          clearAllSelections();
-          pendingSelection = null;
-          targetHighlightIdToRemove = hitHltId;
+          clearAllSelections(); pendingSelection = null; targetHighlightIdToRemove = hitHltId;
           showHighlightPopoverAtClientPos(e.clientX, e.clientY, { canAdd: false, canRemove: true });
-          render();
-          return;
+          render(); return;
         }
       }
-
       const hadSelection = Boolean(activeCanvasSelection) || subjectSelected || bacfontSelected;
       clearAllSelections();
       if (hadSelection) render();
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (canvasPanning) {
-        stagePan = {
-          x: panStartOffset.x + (e.clientX - panStartClient.x),
-          y: panStartOffset.y + (e.clientY - panStartClient.y)
-        };
-        applyStageTransform();
-        return;
-      }
-      if (
-        draggingQuote ||
-        maskingBacfontRight ||
-        resizingBacfontTop ||
-        draggingBacfont ||
-        resizingSubjectTop ||
-        draggingSubject ||
-        draggingGuide ||
-        canvasTextSelecting
-      ) {
-        handleActiveCanvasInteraction(e);
-      }
+      if (canvasPanning) { stagePan = { x: panStartOffset.x + (e.clientX - panStartClient.x), y: panStartOffset.y + (e.clientY - panStartClient.y) }; applyStageTransform(); return; }
+      if (draggingQuote || maskingBacfontRight || resizingBacfontTop || draggingBacfont || resizingSubjectTop || draggingSubject || draggingGuide || canvasTextSelecting) handleActiveCanvasInteraction(e);
     });
 
     window.addEventListener("mouseup", (e) => {
@@ -4637,157 +3005,76 @@
       if (maskingBacfontRight) maskingBacfontRight = false;
       if (draggingSubject) draggingSubject = false;
       if (draggingBacfont) draggingBacfont = false;
-
-      if (draggingQuote) {
-        draggingQuote = false;
-        saveQuoteOffsets();
-      }
-
+      if (draggingQuote) { draggingQuote = false; saveQuoteOffsets(); }
       const rect = canvas.getBoundingClientRect();
       const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-      if (inside) {
-        updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
-      } else {
-        canvas.style.cursor = spaceHandHeld ? "grab" : "default";
-      }
-
+      canvas.style.cursor = inside ? "default" : (spaceHandHeld ? "grab" : "default");
+      if (inside) updateCanvasCursorAt(getCanvasCoords(e), e.altKey);
       draggingGuide = null;
-
       if (canvasTextSelecting) {
         canvasTextSelecting = false;
-        const a = canvasSelAnchor;
-        const b = canvasSelFocus;
-        canvasSelAnchor = null;
-        canvasSelFocus = null;
-
+        const a = canvasSelAnchor, b = canvasSelFocus;
+        canvasSelAnchor = null; canvasSelFocus = null;
         if (a !== null && b !== null && Math.abs(b - a) > 0) {
-          const start = Math.min(a, b);
-          const end = Math.max(a, b);
-          activeCanvasSelection = { start, end };
-          pendingSelection = { start, end };
-          targetHighlightIdToRemove = null;
+          const start = Math.min(a, b), end = Math.max(a, b);
+          activeCanvasSelection = { start, end }; pendingSelection = { start, end }; targetHighlightIdToRemove = null;
           render();
           showHighlightPopoverAtClientPos(e.clientX, e.clientY, { canAdd: true, canRemove: false });
-        } else {
-          activeCanvasSelection = null;
-          render();
-        }
+        } else { activeCanvasSelection = null; render(); }
       }
     });
 
     function deleteSelectedOnCanvas() {
       let didDelete = false;
-
       if (activeCanvasSelection && activeCanvasSelection.end > activeCanvasSelection.start) {
         pushUndoStep();
-        const { start, end } = activeCanvasSelection;
-        const curVal = textInput.value;
+        const { start, end } = activeCanvasSelection, curVal = textInput.value;
         textInput.value = curVal.slice(0, start) + curVal.slice(end);
         const removedLen = end - start;
-        highlightRanges = highlightRanges
-          .map((r) => {
-            if (r.end <= start) return r;
-            if (r.start >= end) return { ...r, start: r.start - removedLen, end: r.end - removedLen };
-            const newStart = Math.min(r.start, start);
-            const newEnd = Math.max(start, r.end - removedLen);
-            return { ...r, start: newStart, end: newEnd };
-          })
-          .filter((r) => r.end > r.start);
-        lastTextSnapshot = textInput.value;
-        clearActiveCanvasSelection();
-        hideHighlightPopover();
-        invalidateMainLayoutCache();
-        didDelete = true;
+        highlightRanges = highlightRanges.map((r) => {
+          if (r.end <= start) return r;
+          if (r.start >= end) return { ...r, start: r.start - removedLen, end: r.end - removedLen };
+          return { ...r, start: Math.min(r.start, start), end: Math.max(start, r.end - removedLen) };
+        }).filter((r) => r.end > r.start);
+        lastTextSnapshot = textInput.value; clearActiveCanvasSelection(); hideHighlightPopover(); invalidateMainLayoutCache(); didDelete = true;
       } else if (targetHighlightIdToRemove !== null) {
-        pushUndoStep();
-        highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove);
-        hideHighlightPopover();
-        invalidateMainLayoutCache();
-        didDelete = true;
+        pushUndoStep(); highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove); hideHighlightPopover(); invalidateMainLayoutCache(); didDelete = true;
       } else if (subjectSelected && hasImage) {
-        pushUndoStep();
-        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        hasImage = false;
-        subjectSelected = false;
-        currentSubjectRect = null;
-        currentSubjectSource = null;
-        resetSavedSubjectGuard();
-        hideSavePrompt();
-        didDelete = true;
+        pushUndoStep(); subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasImage = false; subjectSelected = false; currentSubjectRect = null; currentSubjectSource = null; resetSavedSubjectGuard(); hideSavePrompt(); didDelete = true;
       } else if (bacfontSelected && hasBacfontImage) {
-        pushUndoStep();
-        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-        hasBacfontImage = false;
-        bacfontSelected = false;
-        currentBacfontRect = null;
-        cachedBacfontRawBounds = null;
-        bacfontRightMaskInset = 0;
-        didDelete = true;
+        pushUndoStep(); bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasBacfontImage = false; bacfontSelected = false; currentBacfontRect = null; cachedBacfontRawBounds = null; bacfontRightMaskInset = 0; didDelete = true;
       }
-
-      if (didDelete) {
-        render();
-      }
+      if (didDelete) render();
     }
 
     window.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "z" || e.key === "Z")) {
-        if (undoStack.length > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          performUndo();
-          return;
-        }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "z" || e.key === "Z") && undoStack.length > 0) {
+        e.preventDefault(); e.stopPropagation(); performUndo(); return;
       }
-
-      if (e.key === "Backspace" && !isTypingTarget(e.target)) {
-        if (
-          (activeCanvasSelection && activeCanvasSelection.end > activeCanvasSelection.start) ||
-          targetHighlightIdToRemove !== null ||
-          (subjectSelected && hasImage) ||
-          (bacfontSelected && hasBacfontImage)
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          deleteSelectedOnCanvas();
-          return;
-        }
+      if (e.key === "Backspace" && !isTypingTarget(e.target) && ((activeCanvasSelection && activeCanvasSelection.end > activeCanvasSelection.start) || targetHighlightIdToRemove !== null || (subjectSelected && hasImage) || (bacfontSelected && hasBacfontImage))) {
+        e.preventDefault(); e.stopPropagation(); deleteSelectedOnCanvas(); return;
       }
-
       if (e.code === "Space" && !isTypingTarget(e.target)) {
-        e.preventDefault();
-        e.stopPropagation();
+        e.preventDefault(); e.stopPropagation();
         if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
-        if (!spaceHandHeld) {
-          spaceHandHeld = true;
-          if (!canvasPanning) canvas.style.cursor = "grab";
-        }
+        if (!spaceHandHeld) { spaceHandHeld = true; if (!canvasPanning) canvas.style.cursor = "grab"; }
         return;
       }
       if (e.key === "Alt" && !canvasPanning) canvas.style.cursor = "grab";
       if (e.key === "Escape") {
-        if (folderModalBackdrop.classList.contains("open")) {
-          closeFolderModal(true);
-          return;
-        }
-        clearAllSelections();
-        render();
+        if (folderModalBackdrop.classList.contains("open")) { closeFolderModal(true); return; }
+        clearAllSelections(); render();
       }
     }, true);
 
     window.addEventListener("keyup", (e) => {
       if (e.code === "Space") {
-        if (!isTypingTarget(e.target)) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
+        if (!isTypingTarget(e.target)) { e.preventDefault(); e.stopPropagation(); }
         spaceHandHeld = false;
         if (!canvasPanning) canvas.style.cursor = "default";
         return;
       }
-      if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) {
-        canvas.style.cursor = "default";
-      }
+      if (e.key === "Alt" && !canvasPanning && !spaceHandHeld) canvas.style.cursor = "default";
     }, true);
 
     renderScheduleTimeBox();
@@ -4803,10 +3090,7 @@
     syncTextSnapshots();
     applyStageTransform();
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        invalidateMainLayoutCache();
-        render();
-      });
+      document.fonts.ready.then(() => { invalidateMainLayoutCache(); render(); });
     }
     render();
   </script>
