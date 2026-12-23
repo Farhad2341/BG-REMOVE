@@ -1539,7 +1539,11 @@
           subjectFileHandle = entry.handle || null;
           if (chosenFile) lastSubjectFileModified = chosenFile.lastModified;
           const loadUrl = chosenFile ? URL.createObjectURL(chosenFile) : (img.currentSrc || entry.url);
-          await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), { sourceFile: chosenFile });
+          await loadSubjectImageFromUrl(loadUrl, Boolean(chosenFile), {
+            sourceFile: chosenFile,
+            sourceFolderName: currentOpenedFolderName,
+            fromExistingSubjectFolder: true
+          });
         });
         folderModalBody.appendChild(card);
       });
@@ -2594,6 +2598,14 @@
     // The original source filename is used so the same image is not duplicated in its role folder.
     async function autoSaveSubjectImageForPost() {
       if (!hasImage) return { ok: true, skipped: true };
+      // Images selected from the Sub Text-matched folder are already stored there.
+      // Do not create another copy when the Facebook post succeeds.
+      if (currentSubjectSource && currentSubjectSource.fromExistingSubjectFolder) {
+        const existingFolder = currentSubjectSource.sourceFolderName || getFirstSubTextLineName();
+        folderStatusLabel.textContent = `আগের ফোল্ডার থেকেই নেওয়া হয়েছে—পুনরায় সেভ হয়নি: ${existingFolder}`;
+        folderStatusLabel.classList.add("active");
+        return { ok: true, skipped: true, existing: true };
+      }
       const targetName = getFirstSubTextLineName();
       if (!targetName) {
         folderStatusLabel.textContent = "অটো-সেভ হয়নি: Sub Text-এর প্রথম লাইনে ফোল্ডারের নাম নেই।";
@@ -2751,7 +2763,7 @@
     function syncLabels() { quoteVal.textContent = quoteSlider.value + " px"; subSizeVal.textContent = subSizeSlider.value; subLine2Val.textContent = subLine2Slider.value; }
 
     async function loadSubjectImageFromUrl(imgUrl, revokeAfter = false, options = {}) {
-      const { sourceFile = null } = options;
+      const { sourceFile = null, sourceFolderName = "", fromExistingSubjectFolder = false } = options;
       pushUndoStep(); clearAllSelections(); resetSavedSubjectGuard();
       subjectScale = 1; subjectPos = { x: 0, y: 0 };
       const img = new Image(); img.crossOrigin = "anonymous";
@@ -2760,7 +2772,13 @@
         subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         subjectCtx.drawImage(img, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
         hasImage = true; placeSubjectBottomLeftInitial();
-        currentSubjectSource = { id: ++subjectInstanceCounter, file: sourceFile || null, dataUrl: !sourceFile && !revokeAfter ? imgUrl : null };
+        currentSubjectSource = {
+          id: ++subjectInstanceCounter,
+          file: sourceFile || null,
+          dataUrl: !sourceFile && !revokeAfter ? imgUrl : null,
+          fromExistingSubjectFolder: Boolean(fromExistingSubjectFolder),
+          sourceFolderName: sourceFolderName || ""
+        };
         render();
         if (revokeAfter && imgUrl.startsWith("blob:")) URL.revokeObjectURL(imgUrl);
       };
