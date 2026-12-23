@@ -1812,7 +1812,7 @@
       } catch (e) {}
     }
 
-    function sanitizeMainTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
+    function sanitizeMainTextPaste(str) { return str.replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
     function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r/g, "\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
