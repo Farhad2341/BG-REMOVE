@@ -432,6 +432,8 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Main Text</span>
+        <button type="button" id="wordDictionaryBtn" class="btn-clear-hlt" title="শব্দের TXT ফাইল নির্বাচন করুন" style="white-space:nowrap;">📁 শব্দের ফাইল</button>
+        <span id="wordDictionaryCount" style="font-size:10px;color:#9fe3a8;white-space:nowrap;" title="ফাইলে থাকা আলাদা শব্দের সংখ্যা">০</span>
         <button type="button" class="btn-clear-hlt" id="clearAllHighlightsBtn" title="Clear all yellow highlights">Clear HLT</button>
         <label class="chk-row" title="Double Layer">
           <input type="checkbox" id="doubleLayerChk" checked />
@@ -1812,7 +1814,7 @@
       } catch (e) {}
     }
 
-    function sanitizeMainTextPaste(str) { return str.replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
+    function sanitizeMainTextPaste(str) { return str.replace(/[*;>]/g, "").replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
     function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r/g, "\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
@@ -2969,6 +2971,113 @@
 
     showMarginsChk.addEventListener("change", () => { pushUndoStep(); render(); });
     doubleLayerChk.addEventListener("change", () => { pushUndoStep(); render(); });
+
+    // Slash-word dictionary: selected TXT file is read and updated in place.
+    const wordDictionaryBtn = document.getElementById("wordDictionaryBtn");
+    const wordDictionaryCount = document.getElementById("wordDictionaryCount");
+    let wordDictionaryHandle = null;
+    let wordDictionaryText = "";
+    const slashWordMap = new Map();
+
+    function getSlashWordsFromText(source) {
+      const found = [];
+      const re = /[\u0980-\u09FF]+(?:\/[\u0980-\u09FF]+)+/g;
+      let match;
+      while ((match = re.exec(source || "")) !== null) found.push(match[0]);
+      return found;
+    }
+
+    function refreshSlashWordMap() {
+      slashWordMap.clear();
+      getSlashWordsFromText(wordDictionaryText).forEach(marked => {
+        const plain = marked.replace(/\//g, "");
+        if (plain) slashWordMap.set(plain, marked);
+      });
+      wordDictionaryCount.textContent = String(slashWordMap.size);
+      wordDictionaryCount.title = `ফাইলে থাকা আলাদা শব্দ: ${slashWordMap.size}`;
+    }
+
+    async function writeSlashWordDictionary(newWords) {
+      if (!wordDictionaryHandle || !newWords.length) return;
+      const known = new Set(getSlashWordsFromText(wordDictionaryText));
+      const additions = [...new Set(newWords)].filter(w => !known.has(w));
+      if (!additions.length) return;
+      const separator = wordDictionaryText && !/[\r\n]$/.test(wordDictionaryText) ? "\n" : "";
+      wordDictionaryText += separator + additions.join("\n") + "\n";
+      try {
+        const writable = await wordDictionaryHandle.createWritable();
+        await writable.write(wordDictionaryText);
+        await writable.close();
+        refreshSlashWordMap();
+      } catch (err) {
+        console.error("শব্দের ফাইলে সংরক্ষণ করা যায়নি:", err);
+        alert("TXT ফাইলে সংরক্ষণ করা যায়নি। ফাইলের Write permission অনুমতি দিন।");
+      }
+    }
+
+    wordDictionaryBtn.addEventListener("click", async () => {
+      if (!window.showOpenFilePicker) {
+        alert("এই সুবিধার জন্য Chrome বা Edge-এর আপডেটেড ভার্সন ব্যবহার করুন।");
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{ description: "Text file", accept: { "text/plain": [".txt"] } }]
+        });
+        const file = await handle.getFile();
+        wordDictionaryHandle = handle;
+        wordDictionaryText = await file.text();
+        refreshSlashWordMap();
+        applySlashDictionaryToMainText();
+        wordDictionaryBtn.textContent = "📁 " + file.name;
+        wordDictionaryBtn.title = "নির্বাচিত ফাইল: " + file.name;
+        // Request write access now, so future learned words can be saved automatically.
+        let permission = await handle.queryPermission({ mode: "readwrite" });
+        if (permission !== "granted") permission = await handle.requestPermission({ mode: "readwrite" });
+        if (permission !== "granted") {
+          alert("ফাইলে স্বয়ংক্রিয়ভাবে সংরক্ষণের জন্য Write permission দিতে হবে।");
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          console.error(err);
+          alert("TXT ফাইলটি খোলা যায়নি।");
+        }
+      }
+    });
+
+    function applySlashDictionaryToMainText() {
+      if (!slashWordMap.size || !textInput.value) return;
+      const oldValue = textInput.value;
+      const cursor = textInput.selectionStart ?? oldValue.length;
+      let newValue = "";
+      let newCursor = cursor;
+      const re = /[\u0980-\u09FF]+/g;
+      let last = 0, match;
+      while ((match = re.exec(oldValue)) !== null) {
+        const start = match.index, end = start + match[0].length;
+        const marked = slashWordMap.get(match[0]);
+        const nextChar = oldValue[end] || "";
+        const isStillTypingThisWord = end === cursor && /[\u0980-\u09FF]/.test(nextChar);
+        if (!marked || isStillTypingThisWord || (cursor > start && cursor < end)) continue;
+        newValue += oldValue.slice(last, start) + marked;
+        if (start < cursor) newCursor += marked.length - match[0].length;
+        last = end;
+      }
+      if (last) {
+        newValue += oldValue.slice(last);
+        if (newValue !== oldValue) {
+          textInput.value = newValue;
+          textInput.setSelectionRange(newCursor, newCursor);
+        }
+      }
+    }
+
+    async function learnSlashWordsFromMainText() {
+      const words = getSlashWordsFromText(textInput.value);
+      if (words.length) await writeSlashWordDictionary(words);
+    }
+
     textInput.addEventListener("focus", () => { lastTextSnapshot = textInput.value; });
 
     const handleMainTextChange = (evtInfo = {}) => {
@@ -2988,8 +3097,16 @@
       invalidateMainLayoutCache(); render();
     };
 
-    textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
-    attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => handleMainTextChange(info));
+    textInput.addEventListener("input", () => {
+      applySlashDictionaryToMainText();
+      handleMainTextChange({ isPaste: false });
+      learnSlashWordsFromMainText();
+    });
+    attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => {
+      applySlashDictionaryToMainText();
+      handleMainTextChange(info);
+      learnSlashWordsFromMainText();
+    });
     subTextInput.addEventListener("focus", () => { lastSubTextSnapshot = subTextInput.value; });
 
     subTextInput.addEventListener("click", async () => {
