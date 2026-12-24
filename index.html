@@ -319,6 +319,10 @@
       max-height: calc(100% - 112px);
     }
     canvas { max-height: 100%; }
+    .source-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .gemini-source-suggestion { display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:12px; color:#b9c5d8; }
+    .gemini-source-suggestion button { border:0; border-radius:5px; padding:4px 9px; cursor:pointer; color:#fff; background:#2563eb; }
+    .gemini-source-suggestion button:last-child { background:#64748b; }
     .gemini-inline-panel {
       flex: 0 0 auto;
       width: min(560px, 92%);
@@ -539,7 +543,14 @@
 
     <div class="box">
       <div class="group">
-        <label for="bottomTextInput">তথ্যসূত্রঃ</label>
+        <div class="source-label-row">
+          <label for="bottomTextInput">তথ্যসূত্রঃ</label>
+          <span id="geminiSourceSuggestion" class="gemini-source-suggestion" hidden>
+            Gemini: <strong id="geminiSourceValue"></strong>
+            <button type="button" id="confirmGeminiSource">কনফার্ম</button>
+            <button type="button" id="skipGeminiSource">স্কিপ</button>
+          </span>
+        </div>
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
       </div>
       <div class="time-slot-box" id="scheduleTimeBox"></div>
@@ -3367,20 +3378,49 @@
       const subInput = document.getElementById("subTextInput");
       const sourceInput = document.getElementById("bottomTextInput");
       const RESULT_STORAGE = "gemini_quote_analyzer_last_result_v1";
+      const PENDING_SOURCE_STORAGE = "gemini_quote_analyzer_pending_source_v1";
+      const sourceSuggestion = document.getElementById("geminiSourceSuggestion");
+      const sourceSuggestionValue = document.getElementById("geminiSourceValue");
+      const confirmSourceButton = document.getElementById("confirmGeminiSource");
+      const skipSourceButton = document.getElementById("skipGeminiSource");
+      let pendingGeminiSource = "";
+      function showPendingSource(value) {
+        pendingGeminiSource = (value || "").trim();
+        if (!pendingGeminiSource || pendingGeminiSource === "উল্লেখ নেই") {
+          sourceSuggestion.hidden = true;
+          return;
+        }
+        sourceSuggestionValue.textContent = pendingGeminiSource;
+        sourceSuggestion.hidden = false;
+      }
       try {
         keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
         const saved = JSON.parse(localStorage.getItem(RESULT_STORAGE) || "null");
         if (saved) {
           mainInput.value = saved.main || "";
           subInput.value = saved.sub || "";
-          sourceInput.value = saved.source || "";
-          [mainInput, subInput, sourceInput].forEach(el => {
+          [mainInput, subInput].forEach(el => {
             el.dispatchEvent(new Event("input", { bubbles: true }));
             el.dispatchEvent(new Event("change", { bubbles: true }));
           });
           localStorage.removeItem(RESULT_STORAGE);
         }
+        showPendingSource(localStorage.getItem(PENDING_SOURCE_STORAGE) || "");
       } catch (_) {}
+      confirmSourceButton.addEventListener("click", () => {
+        if (!pendingGeminiSource) return;
+        sourceInput.value = pendingGeminiSource;
+        sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
+        sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+        localStorage.removeItem(PENDING_SOURCE_STORAGE);
+        pendingGeminiSource = "";
+        sourceSuggestion.hidden = true;
+      });
+      skipSourceButton.addEventListener("click", () => {
+        localStorage.removeItem(PENDING_SOURCE_STORAGE);
+        pendingGeminiSource = "";
+        sourceSuggestion.hidden = true;
+      });
       keyInput.addEventListener("input", () => {
         try { localStorage.setItem(KEY_STORAGE, keyInput.value.trim()); } catch (_) {}
       });
@@ -3480,16 +3520,23 @@
 
           mainInput.value = info.main_statement;
           subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
-          sourceInput.value = info.source_outlet;
+          // Gemini's source is only a suggestion; the user must confirm it.
+          try {
+            if (info.source_outlet && info.source_outlet !== "উল্লেখ নেই") {
+              localStorage.setItem(PENDING_SOURCE_STORAGE, info.source_outlet);
+            } else {
+              localStorage.removeItem(PENDING_SOURCE_STORAGE);
+            }
+          } catch (_) {}
 
-          [mainInput, subInput, sourceInput].forEach(el => {
+          [mainInput, subInput].forEach(el => {
             el.dispatchEvent(new Event("input", { bubbles: true }));
             el.dispatchEvent(new Event("change", { bubbles: true }));
           });
           setStatus("বিশ্লেষণ সম্পন্ন — পেজ রিলোড হচ্ছে...");
           try {
             localStorage.setItem(RESULT_STORAGE, JSON.stringify({
-              main: mainInput.value, sub: subInput.value, source: sourceInput.value
+              main: mainInput.value, sub: subInput.value
             }));
           } catch (_) {}
           setTimeout(() => window.location.reload(), 350);
