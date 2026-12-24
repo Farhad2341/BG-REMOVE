@@ -3583,30 +3583,55 @@
       const subInput = document.getElementById("subTextInput");
       const sourceInput = document.getElementById("bottomTextInput");
       const PENDING_SOURCE_STORAGE = "gemini_quote_analyzer_pending_source_v1";
+      const CONFIRMED_SOURCE_STORAGE = "gemini_quote_analyzer_confirmed_source_v1";
       const sourceSuggestion = document.getElementById("geminiSourceSuggestion");
       const sourceSuggestionValue = document.getElementById("geminiSourceValue");
       const confirmSourceButton = document.getElementById("confirmGeminiSource");
       let pendingGeminiSource = "";
+      let confirmedGeminiSource = "";
       function showPendingSource(value) {
-        pendingGeminiSource = (value || "").trim();
-        if (!pendingGeminiSource || pendingGeminiSource === "উল্লেখ নেই") {
+        const candidate = (value || "").trim();
+        pendingGeminiSource = candidate;
+        if (!candidate || candidate === "উল্লেখ নেই") {
           sourceSuggestion.hidden = true;
           return;
         }
-        sourceSuggestionValue.textContent = pendingGeminiSource;
+        // আগে কনফার্ম করা একই তথ্যসূত্র হলে আর কনফার্ম প্রস্তাব দেখাবে না;
+        // নতুন ছবিতে একই তথ্যসূত্র পাওয়া গেলে সেটি সরাসরি তথ্যসূত্র ঘরে বসবে।
+        if (candidate === confirmedGeminiSource) {
+          sourceInput.value = candidate;
+          sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
+          sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+          pendingGeminiSource = "";
+          sourceSuggestion.hidden = true;
+          try { localStorage.removeItem(PENDING_SOURCE_STORAGE); } catch (_) {}
+          return;
+        }
+        sourceSuggestionValue.textContent = candidate;
         sourceSuggestion.hidden = false;
       }
       try {
         keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
+        confirmedGeminiSource = (localStorage.getItem(CONFIRMED_SOURCE_STORAGE) || "").trim();
         showPendingSource(localStorage.getItem(PENDING_SOURCE_STORAGE) || "");
       } catch (_) {}
       confirmSourceButton.addEventListener("click", () => {
-        if (!pendingGeminiSource) return;
-        sourceInput.value = pendingGeminiSource;
+        const acceptedSource = (pendingGeminiSource || sourceSuggestionValue.textContent || "").trim();
+        if (!acceptedSource) return;
+
+        // কনফার্ম করা মাত্র প্রস্তাবের পাশের লেখা সরিয়ে তথ্যসূত্র ইনপুটে বসাও।
+        sourceInput.value = acceptedSource;
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
-        localStorage.removeItem(PENDING_SOURCE_STORAGE);
+
+        confirmedGeminiSource = acceptedSource;
+        try {
+          localStorage.setItem(CONFIRMED_SOURCE_STORAGE, acceptedSource);
+          localStorage.removeItem(PENDING_SOURCE_STORAGE);
+        } catch (_) {}
+
         pendingGeminiSource = "";
+        sourceSuggestionValue.textContent = "";
         sourceSuggestion.hidden = true;
       });
       keyInput.addEventListener("input", () => {
@@ -3708,9 +3733,10 @@
 
           mainInput.value = info.main_statement;
           subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
-          // Gemini's source is only a suggestion; the user must confirm it.
+          // আগে কনফার্ম করা তথ্যসূত্র হলে পুনরায় কনফার্ম চাইবে না;
+          // নতুন/ভিন্ন তথ্যসূত্র হলে কেবল সেটির জন্য কনফার্ম দেখাবে।
           try {
-            if (info.source_outlet && info.source_outlet !== "উল্লেখ নেই") {
+            if (info.source_outlet && info.source_outlet !== "উল্লেখ নেই" && info.source_outlet !== confirmedGeminiSource) {
               localStorage.setItem(PENDING_SOURCE_STORAGE, info.source_outlet);
             } else {
               localStorage.removeItem(PENDING_SOURCE_STORAGE);
