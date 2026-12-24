@@ -3534,20 +3534,45 @@
         }
       }
 
-      function clearSourceForNewImage() {
-        // নতুন ছবি এলে আগের ছবির কনফার্ম করা তথ্যসূত্র ও অপেক্ষমাণ সাজেশন—দুটিই মুছে যাবে।
+      function clearPreviousImageContent() {
+        // নতুন Gemini ছবি এলে আগের ছবির তথ্যসূত্র, Subject Image ও Subject BG সরিয়ে দাও।
         sourceInput.value = "";
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
         pendingGeminiSource = "";
         sourceSuggestion.hidden = true;
         try { localStorage.removeItem(PENDING_SOURCE_STORAGE); } catch (_) {}
+
+        pushUndoStep();
+        clearAllSelections();
+
+        subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        hasImage = false;
+        subjectSelected = false;
+        draggingSubject = false;
+        currentSubjectRect = null;
+        currentSubjectSource = null;
+        subjectFileHandle = null;
+        lastSubjectFileModified = 0;
+        resetSavedSubjectGuard();
+
+        bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        hasBacfontImage = false;
+        bacfontSelected = false;
+        draggingBacfont = false;
+        currentBacfontRect = null;
+        bacfontFileHandle = null;
+        lastBacfontFileModified = 0;
+        bacfontRightMaskInset = 0;
+        cachedBacfontRawBounds = null;
+
+        render();
       }
 
       function acceptFiles(files) {
         const file = Array.from(files || []).find(f => f.type.startsWith("image/"));
         if (!file) return setStatus("একটি ছবি নির্বাচন করুন।", true);
-        clearSourceForNewImage();
+        clearPreviousImageContent();
         analyze(file);
       }
       window.addEventListener("gemini-image-drop", e => acceptFiles(e.detail?.files));
