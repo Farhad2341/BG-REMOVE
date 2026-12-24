@@ -1383,7 +1383,7 @@
         subSuggestChips.innerHTML = "";
         return;
       }
-      const matches = getMatchingRolesForName(line1, 1);
+      const matches = getMatchingRolesForName(line1, 0.9);
       if (!matches.length) {
         subSuggestBox.classList.remove("visible");
         subSuggestChips.innerHTML = "";
@@ -3739,6 +3739,14 @@
 
         pushUndoStep();
         clearAllSelections();
+
+        // নতুন Gemini ছবির জন্য আগের ছবির সব Highlight ও selection মুছে ফেলো।
+        highlightRanges = [];
+        nextHighlightId = 1;
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+        targetHighlightIdToRemove = null;
+        invalidateMainLayoutCache();
 
         subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         hasImage = false;
