@@ -1638,7 +1638,7 @@
       if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
       if (rootDirectoryHandle) {
         try {
-          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
+          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 0.8);
           if (!matched || !matched.handle) return;
           const matchedLower = matched.folderName.toLowerCase();
           if (dismissedFolderNames.has(matchedLower)) return;
@@ -1674,7 +1674,7 @@
         for (const [, entry] of folderMap.entries()) {
           if (entry.folderName.toLowerCase() === lowerQ) { bestEntry = { folderName: entry.folderName, files: entry.files, score: 1 }; break; }
           const sc = computeNameSimilarity(queryName, entry.folderName);
-          if (sc >= 1 && (!bestEntry || sc > bestEntry.score)) bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
+          if (sc >= 0.8 && (!bestEntry || sc > bestEntry.score)) bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
         }
         if (bestEntry && bestEntry.files.length > 0) {
           const bestLower = bestEntry.folderName.toLowerCase();
@@ -2985,21 +2985,22 @@
       else { subjectFileHandle = null; await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file }); }
     }
 
-    [subjectDropGroup, previewArea].forEach((zone) => {
-      zone.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-        if (zone === subjectDropGroup) subjectDropGroup.classList.add("drop-highlight");
-        else previewArea.classList.add("drop-active");
-      });
-      zone.addEventListener("dragleave", (e) => {
-        if (zone === subjectDropGroup && !subjectDropGroup.contains(e.relatedTarget)) subjectDropGroup.classList.remove("drop-highlight");
-        if (zone === previewArea && !previewArea.contains(e.relatedTarget)) previewArea.classList.remove("drop-active");
-      });
-      zone.addEventListener("drop", async (e) => {
-        e.preventDefault(); subjectDropGroup.classList.remove("drop-highlight"); previewArea.classList.remove("drop-active");
-        await handleDroppedImageData(e.dataTransfer, "subject");
-      });
+    // Only the dedicated Subject Image drop area accepts ordinary image drops.
+    // The canvas/preview area intentionally does not handle dropped files.
+    subjectDropGroup.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      subjectDropGroup.classList.add("drop-highlight");
+    });
+    subjectDropGroup.addEventListener("dragleave", (e) => {
+      if (!subjectDropGroup.contains(e.relatedTarget)) subjectDropGroup.classList.remove("drop-highlight");
+    });
+    subjectDropGroup.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      subjectDropGroup.classList.remove("drop-highlight");
+      await handleDroppedImageData(e.dataTransfer, "subject");
     });
 
     [bacfontDropGroup, filterDropGroup].forEach((zone) => {
