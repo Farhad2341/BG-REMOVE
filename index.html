@@ -510,6 +510,10 @@
         </label>
       </div>
       <div class="group">
+        <div class="row" style="align-items:center;">
+          <button type="button" class="btn-dir" id="chooseBipFolderBtn" title="Bip.txt রাখা ফোল্ডার নির্বাচন করুন">Folder</button>
+          <span class="dir-status" id="bipFolderStatus">Bip ফোল্ডার সিলেক্ট করা হয়নি</span>
+        </div>
         <textarea id="textInput" placeholder="এখানে লেখা দিন এবং ক্যানভাসে সিলেক্ট করে হাইলাইট করুন..."></textarea>
       </div>
     </div>
@@ -947,6 +951,8 @@
     const logo2Input = document.getElementById("logo2Input");
     const doubleLayerChk = document.getElementById("doubleLayerChk");
     const textInput = document.getElementById("textInput");
+    const chooseBipFolderBtn = document.getElementById("chooseBipFolderBtn");
+    const bipFolderStatus = document.getElementById("bipFolderStatus");
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
     const highlightPopover = document.getElementById("highlightPopover");
     const confirmHighlightBtn = document.getElementById("confirmHighlightBtn");
@@ -3101,6 +3107,127 @@
     };
 
     textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
+
+    // Bip শব্দভান্ডার: Bip.txt-এ থাকা হ/ত্যা ধরনের শব্দ মিলিয়ে স্বয়ংক্রিয়ভাবে বসানো হয়।
+    let bipDirectoryHandle = null;
+    let bipFileHandle = null;
+    let bipWordMap = new Map();
+    let bipApplyTimer = null;
+    let bipSaveTimer = null;
+
+    function parseBipWords(content) {
+      const map = new Map();
+      (content || "").split(/\r?\n/).forEach(line => {
+        const marked = line.trim();
+        if (!marked || marked.startsWith("#") || !marked.includes("/")) return;
+        const plain = marked.replace(/\//g, "").trim();
+        if (plain && plain !== marked) map.set(plain, marked);
+      });
+      return map;
+    }
+
+    async function readBipFile() {
+      if (!bipDirectoryHandle) return;
+      try {
+        bipFileHandle = await bipDirectoryHandle.getFileHandle("Bip.txt", { create: true });
+        const file = await bipFileHandle.getFile();
+        bipWordMap = parseBipWords(await file.text());
+        bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ)`;
+        bipFolderStatus.classList.add("active");
+        applyBipWordsToMainText();
+      } catch (err) {
+        bipFolderStatus.textContent = "Bip.txt পড়া যায়নি";
+        bipFolderStatus.classList.remove("active");
+        console.error("Bip dictionary read failed", err);
+      }
+    }
+
+    async function writeBipFile() {
+      if (!bipFileHandle) return;
+      try {
+        const writable = await bipFileHandle.createWritable();
+        const lines = Array.from(bipWordMap.entries()).map(([plain, marked]) => marked);
+        await writable.write(lines.join("\n") + (lines.length ? "\n" : ""));
+        await writable.close();
+        bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ) ✓`;
+      } catch (err) {
+        bipFolderStatus.textContent = "Bip.txt-এ সেভ করা যায়নি";
+        console.error("Bip dictionary save failed", err);
+      }
+    }
+
+    function saveSlashWordsFromText() {
+      if (!bipFileHandle) return;
+      const candidates = (textInput.value.match(/[^\s,।.!?;:()\[\]{}“”"']*\/[^\s,।.!?;:()\[\]{}“”"']*/g) || []);
+      let changed = false;
+      for (const token of candidates) {
+        const marked = token.trim();
+        const plain = marked.replace(/\//g, "").trim();
+        if (plain && marked.includes("/") && !bipWordMap.has(plain)) {
+          bipWordMap.set(plain, marked);
+          changed = true;
+        }
+      }
+      if (changed) {
+        clearTimeout(bipSaveTimer);
+        bipSaveTimer = setTimeout(writeBipFile, 250);
+      }
+    }
+
+    function applyBipWordsToMainText() {
+      if (!bipWordMap.size) return;
+      let value = textInput.value;
+      const original = value;
+      const start = textInput.selectionStart;
+      const end = textInput.selectionEnd;
+      let changed = false;
+      // দীর্ঘ শব্দ আগে বসালে ছোট শব্দের সঙ্গে আংশিক সংঘর্ষ কমে।
+      const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
+      for (const [plain, marked] of entries) {
+        if (!value.includes(plain)) continue;
+        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const next = value.replace(new RegExp(escaped, "g"), marked);
+        if (next !== value) { value = next; changed = true; }
+      }
+      if (changed) {
+        const transformPrefix = (prefix) => {
+          let result = prefix;
+          for (const [plain, marked] of entries) {
+            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            result = result.replace(new RegExp(escaped, "g"), marked);
+          }
+          return result;
+        };
+        const nextStart = transformPrefix(original.slice(0, start)).length;
+        const nextEnd = transformPrefix(original.slice(0, end)).length;
+        textInput.value = value;
+        textInput.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
+        handleMainTextChange({ isPaste: false });
+      }
+    }
+
+    textInput.addEventListener("input", () => {
+      saveSlashWordsFromText();
+      clearTimeout(bipApplyTimer);
+      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 650);
+    });
+
+    chooseBipFolderBtn.addEventListener("click", async () => {
+      if (!window.showDirectoryPicker) {
+        bipFolderStatus.textContent = "Chrome/Edge-এ লোকাল ফোল্ডার সিলেক্ট করুন";
+        return;
+      }
+      try {
+        bipDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        await readBipFile();
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          bipFolderStatus.textContent = "ফোল্ডার খোলা যায়নি";
+          console.error(err);
+        }
+      }
+    });
+
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => handleMainTextChange(info));
     subTextInput.addEventListener("focus", () => { lastSubTextSnapshot = subTextInput.value; });
 
