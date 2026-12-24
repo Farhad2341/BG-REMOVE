@@ -206,6 +206,7 @@
     .btn-sub-save { flex: 0 0 auto; padding: 4px 8px; font-size: 10px; background: #1565c0; border: 1px solid #1e88e5; color: #ffffff; }
     .btn-sub-save:hover:not(:disabled) { background: #1976d2; }
     .dir-status { font-size: 10px; color: #9aa0c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    #bipFolderStatus { display: none !important; }
     .dir-status.active { color: #81c784; }
     .dir-status.pending { color: #ffd54f; }
     .sub-suggest-box {
@@ -3639,8 +3640,15 @@
           const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
           const info = normalize(JSON.parse(raw));
 
-          mainInput.value = info.main_statement;
-          subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
+          // আগের লেখা ও Highlight আগেই খালি করা হয়েছে; এবার নতুন ছবির তথ্য বসাও।
+          mainInput.value = info.main_statement || "";
+          subInput.value = `${info.speaker_name || ""}${info.speaker_role_and_party ? "\\n" + info.speaker_role_and_party : ""}`;
+          [mainInput, subInput].forEach(el => {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          invalidateMainLayoutCache();
+
           // Gemini's source is only a suggestion; the user must confirm it.
           try {
             if (info.source_outlet && info.source_outlet !== "উল্লেখ নেই") {
@@ -3650,12 +3658,8 @@
             }
           } catch (_) {}
 
-          [mainInput, subInput].forEach(el => {
-            el.dispatchEvent(new Event("input", { bubbles: true }));
-            el.dispatchEvent(new Event("change", { bubbles: true }));
-          });
           showPendingSource(info.source_outlet);
-          setStatus("বিশ্লেষণ সম্পন্ন — Main Text ও Sub Text নতুন ছবির তথ্য দিয়ে রিপ্লেস হয়েছে।");
+          setStatus("বিশ্লেষণ সম্পন্ন — আগের Main Text, Sub Text ও Highlight মুছে নতুন ছবির লেখা বসানো হয়েছে।");
         } catch (err) {
           setStatus(`ত্রুটি: ${err.message}`, true);
         }
@@ -3666,11 +3670,27 @@
         sourceInput.value = "";
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+
+        // নতুন ছবি বিশ্লেষণ শেষ হওয়ার আগে আগের Main Text ও Sub Text খালি করো।
+        pushUndoStep();
+        mainInput.value = "";
+        subInput.value = "";
+        [mainInput, subInput].forEach(el => {
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        // আগের সব Highlight-ও সরিয়ে দাও।
+        highlightRanges = [];
+        nextHighlightId = 1;
+        invalidateMainLayoutCache();
+        clearActiveCanvasSelection();
+        hideHighlightPopover();
+
         pendingGeminiSource = "";
         sourceSuggestion.hidden = true;
         try { localStorage.removeItem(PENDING_SOURCE_STORAGE); } catch (_) {}
 
-        pushUndoStep();
         clearAllSelections();
 
         subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
