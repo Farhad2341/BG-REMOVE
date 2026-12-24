@@ -3212,13 +3212,78 @@
       bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 650);
     });
 
+    const BIP_HANDLE_DB = "canvas-bip-folder-db";
+    const BIP_HANDLE_STORE = "handles";
+
+    function openBipHandleDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(BIP_HANDLE_DB, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(BIP_HANDLE_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveBipDirectoryHandle(handle) {
+      const db = await openBipHandleDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BIP_HANDLE_STORE, "readwrite");
+        tx.objectStore(BIP_HANDLE_STORE).put(handle, "selected-folder");
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+    async function loadBipDirectoryHandle() {
+      const db = await openBipHandleDB();
+      const handle = await new Promise((resolve, reject) => {
+        const tx = db.transaction(BIP_HANDLE_STORE, "readonly");
+        const request = tx.objectStore(BIP_HANDLE_STORE).get("selected-folder");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return handle;
+    }
+
+    let bipHandleNeedsPermission = false;
+
+    async function restoreBipDirectoryHandle() {
+      try {
+        const savedHandle = await loadBipDirectoryHandle();
+        if (!savedHandle) return;
+        bipDirectoryHandle = savedHandle;
+        const permission = await bipDirectoryHandle.queryPermission({ mode: "readwrite" });
+        if (permission === "granted") {
+          await readBipFile();
+        } else {
+          bipHandleNeedsPermission = true;
+          bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (অনুমতি দিতে Folder চাপুন)`;
+          bipFolderStatus.classList.add("pending");
+        }
+      } catch (err) {
+        console.error("Bip folder restore failed", err);
+      }
+    }
+
     chooseBipFolderBtn.addEventListener("click", async () => {
       if (!window.showDirectoryPicker) {
         bipFolderStatus.textContent = "Chrome/Edge-এ লোকাল ফোল্ডার সিলেক্ট করুন";
         return;
       }
       try {
+        if (bipDirectoryHandle && bipHandleNeedsPermission) {
+          const permission = await bipDirectoryHandle.requestPermission({ mode: "readwrite" });
+          if (permission === "granted") {
+            bipHandleNeedsPermission = false;
+            await readBipFile();
+            return;
+          }
+        }
         bipDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        await saveBipDirectoryHandle(bipDirectoryHandle);
+        bipHandleNeedsPermission = false;
         await readBipFile();
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -3227,6 +3292,8 @@
         }
       }
     });
+
+    restoreBipDirectoryHandle();
 
     attachCleanPasteHandler(textInput, sanitizeMainTextPaste, (info) => handleMainTextChange(info));
     subTextInput.addEventListener("focus", () => { lastSubTextSnapshot = subTextInput.value; });
