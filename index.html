@@ -3445,7 +3445,6 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }] }],
-              tools: [{ google_search: {} }],
               generationConfig: { responseMimeType: "application/json", responseSchema: schema }
             })
           });
@@ -3491,13 +3490,10 @@
           if (type === "drop") acceptFiles(e.dataTransfer.files);
         });
       });
-      // শুধু Gemini ছবির আপলোড বক্সে ফোকাস থাকা অবস্থায় Ctrl+V ছবি বিশ্লেষণ করবে।
-      // ক্যানভাস বা অন্য কোনো জায়গায় ছবি পেস্ট করলে Gemini সেটি নেবে না।
-      drop.addEventListener("paste", e => {
+      window.addEventListener("paste", e => {
         const image = Array.from(e.clipboardData?.items || [])
           .find(item => item.type.startsWith("image/"));
         if (image) {
-          e.preventDefault();
           const file = image.getAsFile();
           if (file) acceptFiles([file]);
         }
