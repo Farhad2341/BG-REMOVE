@@ -2985,8 +2985,19 @@
       else { subjectFileHandle = null; await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file }); }
     }
 
+    // Images dropped on the canvas are forwarded to the Gemini image drop box.
+    canvasStage.addEventListener("dragover", (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) {
+        e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy";
+      }
+    });
+    canvasStage.addEventListener("drop", (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+      e.preventDefault(); e.stopPropagation();
+      window.dispatchEvent(new CustomEvent("gemini-image-drop", { detail: { files: e.dataTransfer.files } }));
+    });
+
     // Only the dedicated Subject Image drop area accepts ordinary image drops.
-    // The canvas/preview area intentionally does not handle dropped files.
     subjectDropGroup.addEventListener("dragover", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -3355,8 +3366,21 @@
       const mainInput = document.getElementById("textInput");
       const subInput = document.getElementById("subTextInput");
       const sourceInput = document.getElementById("bottomTextInput");
-
-      try { keyInput.value = localStorage.getItem(KEY_STORAGE) || ""; } catch (_) {}
+      const RESULT_STORAGE = "gemini_quote_analyzer_last_result_v1";
+      try {
+        keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
+        const saved = JSON.parse(localStorage.getItem(RESULT_STORAGE) || "null");
+        if (saved) {
+          mainInput.value = saved.main || "";
+          subInput.value = saved.sub || "";
+          sourceInput.value = saved.source || "";
+          [mainInput, subInput, sourceInput].forEach(el => {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          localStorage.removeItem(RESULT_STORAGE);
+        }
+      } catch (_) {}
       keyInput.addEventListener("input", () => {
         try { localStorage.setItem(KEY_STORAGE, keyInput.value.trim()); } catch (_) {}
       });
@@ -3462,7 +3486,13 @@
             el.dispatchEvent(new Event("input", { bubbles: true }));
             el.dispatchEvent(new Event("change", { bubbles: true }));
           });
-          setStatus("বিশ্লেষণ সম্পন্ন — তথ্যগুলো সংশ্লিষ্ট বক্সে বসানো হয়েছে।");
+          setStatus("বিশ্লেষণ সম্পন্ন — পেজ রিলোড হচ্ছে...");
+          try {
+            localStorage.setItem(RESULT_STORAGE, JSON.stringify({
+              main: mainInput.value, sub: subInput.value, source: sourceInput.value
+            }));
+          } catch (_) {}
+          setTimeout(() => window.location.reload(), 350);
         } catch (err) {
           setStatus(`ত্রুটি: ${err.message}`, true);
         }
@@ -3473,6 +3503,7 @@
         if (!file) return setStatus("একটি ছবি নির্বাচন করুন।", true);
         analyze(file);
       }
+      window.addEventListener("gemini-image-drop", e => acceptFiles(e.detail?.files));
       drop.addEventListener("click", () => imageInput.click());
       drop.addEventListener("keydown", e => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); imageInput.click(); }
