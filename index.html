@@ -518,6 +518,7 @@
       <div class="box-title">
         <span>Sub Text</span>
         <div class="row" style="gap: 4px;">
+          <button type="button" class="btn-dir" id="refreshSubFolderBtn" title="আবার ফোল্ডার চেক করুন" aria-label="আবার ফোল্ডার চেক করুন">↻</button>
           <button type="button" class="btn-dir" id="chooseSubFolderBtn" title="Folder">Folder</button>
           <button type="button" class="btn-sub-save" id="saveSubRoleBtn" title="Save">Save</button>
         </div>
@@ -1434,6 +1435,18 @@
 
     saveSubRoleBtn.addEventListener("click", saveCurrentSubRoleToFolder);
 
+    document.getElementById("refreshSubFolderBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("refreshSubFolderBtn");
+      btn.disabled = true;
+      btn.style.opacity = "0.55";
+      try {
+        await checkAndOpenMatchingSubfolder({ fromClick: true, force: true });
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = "";
+      }
+    });
+
     function getFirstSubTextLineName() {
       const firstLine = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n")[0].trim();
       return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
@@ -1643,14 +1656,14 @@
       const queryName = getFirstSubTextLineName();
       if (!queryName) return;
       const lowerQ = queryName.toLowerCase();
-      if (dismissedFolderNames.has(lowerQ)) return;
-      if (folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
+      if (!options.force && dismissedFolderNames.has(lowerQ)) return;
+      if (!options.force && folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
       if (rootDirectoryHandle) {
         try {
           const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 0.8);
           if (!matched || !matched.handle) return;
           const matchedLower = matched.folderName.toLowerCase();
-          if (dismissedFolderNames.has(matchedLower)) return;
+          if (!options.force && dismissedFolderNames.has(matchedLower)) return;
           const items = [];
           for await (const [fName, fHandle] of matched.handle.entries()) {
             if (fHandle.kind === "file" && isImageFileName(fName)) {
@@ -1687,7 +1700,7 @@
         }
         if (bestEntry && bestEntry.files.length > 0) {
           const bestLower = bestEntry.folderName.toLowerCase();
-          if (dismissedFolderNames.has(bestLower)) return;
+          if (!options.force && dismissedFolderNames.has(bestLower)) return;
           const items = bestEntry.files.map((file) => {
             const url = URL.createObjectURL(file);
             currentModalThumbUrls.push(url);
@@ -3375,7 +3388,6 @@
       const mainInput = document.getElementById("textInput");
       const subInput = document.getElementById("subTextInput");
       const sourceInput = document.getElementById("bottomTextInput");
-      const RESULT_STORAGE = "gemini_quote_analyzer_last_result_v1";
       const PENDING_SOURCE_STORAGE = "gemini_quote_analyzer_pending_source_v1";
       const sourceSuggestion = document.getElementById("geminiSourceSuggestion");
       const sourceSuggestionValue = document.getElementById("geminiSourceValue");
@@ -3392,16 +3404,6 @@
       }
       try {
         keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
-        const saved = JSON.parse(localStorage.getItem(RESULT_STORAGE) || "null");
-        if (saved) {
-          mainInput.value = saved.main || "";
-          subInput.value = saved.sub || "";
-          [mainInput, subInput].forEach(el => {
-            el.dispatchEvent(new Event("input", { bubbles: true }));
-            el.dispatchEvent(new Event("change", { bubbles: true }));
-          });
-          localStorage.removeItem(RESULT_STORAGE);
-        }
         showPendingSource(localStorage.getItem(PENDING_SOURCE_STORAGE) || "");
       } catch (_) {}
       confirmSourceButton.addEventListener("click", () => {
@@ -3525,13 +3527,8 @@
             el.dispatchEvent(new Event("input", { bubbles: true }));
             el.dispatchEvent(new Event("change", { bubbles: true }));
           });
-          setStatus("বিশ্লেষণ সম্পন্ন — পেজ রিলোড হচ্ছে...");
-          try {
-            localStorage.setItem(RESULT_STORAGE, JSON.stringify({
-              main: mainInput.value, sub: subInput.value
-            }));
-          } catch (_) {}
-          setTimeout(() => window.location.reload(), 350);
+          showPendingSource(info.source_outlet);
+          setStatus("বিশ্লেষণ সম্পন্ন — Main Text ও Sub Text নতুন ছবির তথ্য দিয়ে রিপ্লেস হয়েছে।");
         } catch (err) {
           setStatus(`ত্রুটি: ${err.message}`, true);
         }
