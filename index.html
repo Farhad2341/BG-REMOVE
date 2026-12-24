@@ -306,6 +306,74 @@
       will-change: transform;
     }
     canvas { max-width: 100%; max-height: 90vh; width: auto; height: auto; aspect-ratio: 1000 / 1080; display: block; }
+
+    /* Gemini analyzer integrated below the canvas */
+    .preview-area {
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .checkerboard {
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: calc(100% - 112px);
+    }
+    canvas { max-height: 100%; }
+    .gemini-inline-panel {
+      flex: 0 0 auto;
+      width: min(560px, 92%);
+      padding: 9px 12px;
+      border: 1px solid #34344b;
+      border-radius: 8px;
+      background: #1e1e2d;
+      display: grid;
+      grid-template-columns: minmax(150px, 0.8fr) minmax(220px, 1.2fr);
+      gap: 8px 10px;
+      align-items: center;
+    }
+    .gemini-inline-panel label {
+      grid-column: 1 / -1;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e8e8f2;
+      margin-bottom: -4px;
+    }
+    .gemini-inline-panel input[type="password"] {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 9px;
+      color: #fff;
+      background: #12121c;
+      border: 1px solid #41415a;
+      border-radius: 5px;
+      outline: none;
+    }
+    .gemini-inline-drop {
+      min-height: 37px;
+      padding: 7px 10px;
+      border: 1px dashed #7777a0;
+      border-radius: 6px;
+      color: #dedeee;
+      text-align: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .gemini-inline-drop.dragover {
+      border-color: #63c8ff;
+      background: #252b40;
+    }
+    .gemini-inline-status {
+      grid-column: 1 / -1;
+      min-height: 15px;
+      color: #b9c5d8;
+      font-size: 11px;
+    }
+    @media (max-width: 700px) {
+      .gemini-inline-panel { grid-template-columns: 1fr; }
+      .gemini-inline-panel label, .gemini-inline-status { grid-column: 1; }
+      .checkerboard { max-width: 100%; }
+    }
+
     .highlight-popover {
       position: fixed;
       z-index: 9999;
@@ -481,6 +549,16 @@
   <div class="preview-area" id="previewArea">
     <div class="checkerboard" id="canvasStage">
       <canvas id="canvas" width="1000" height="1080"></canvas>
+    </div>
+
+    <div class="gemini-inline-panel" id="geminiInlinePanel">
+      <label for="geminiInlineApiKey">Gemini API Key</label>
+      <input type="password" id="geminiInlineApiKey" placeholder="Gemini API Key" autocomplete="off" />
+      <div class="gemini-inline-drop" id="geminiInlineDrop" tabindex="0" role="button">
+        ছবি আপলোড করুন / ড্রপ করুন
+      </div>
+      <input type="file" id="geminiInlineImage" accept="image/*" hidden />
+      <div class="gemini-inline-status" id="geminiInlineStatus"></div>
     </div>
   </div>
 
@@ -3264,6 +3342,164 @@
       document.fonts.ready.then(() => { invalidateMainLayoutCache(); render(); });
     }
     render();
+
+    // Gemini image analyzer: fills the existing Main Text, Sub Text and তথ্যসূত্র fields.
+    (() => {
+      const MODEL = "gemini-3.5-flash-lite";
+      const KEY_STORAGE = "gemini_quote_analyzer_api_key";
+      const keyInput = document.getElementById("geminiInlineApiKey");
+      const imageInput = document.getElementById("geminiInlineImage");
+      const drop = document.getElementById("geminiInlineDrop");
+      const status = document.getElementById("geminiInlineStatus");
+      const mainInput = document.getElementById("textInput");
+      const subInput = document.getElementById("subTextInput");
+      const sourceInput = document.getElementById("bottomTextInput");
+
+      try { keyInput.value = localStorage.getItem(KEY_STORAGE) || ""; } catch (_) {}
+      keyInput.addEventListener("input", () => {
+        try { localStorage.setItem(KEY_STORAGE, keyInput.value.trim()); } catch (_) {}
+      });
+
+      const schema = {
+        type: "OBJECT",
+        properties: {
+          main_statement: { type: "STRING" },
+          speaker_name: { type: "STRING" },
+          speaker_role_and_party: { type: "STRING" },
+          source_outlet: { type: "STRING" }
+        },
+        required: ["main_statement", "speaker_name", "speaker_role_and_party", "source_outlet"]
+      };
+
+      const roleToName = [
+        { keys: ["স্বরাষ্ট্রমন্ত্রী", "home minister"], name: "সালাহউদ্দিন আহমদ" },
+        { keys: ["প্রধানমন্ত্রী", "prime minister"], name: "তারেক রহমান" },
+        { keys: ["অর্থমন্ত্রী", "finance minister"], name: "আমির খসরু মাহমুদ চৌধুরী" },
+        { keys: ["পররাষ্ট্রমন্ত্রী", "foreign minister"], name: "ড. খলিলুর রহমান" }
+      ];
+      const nameToRole = [
+        { keys: ["সালাহউদ্দিন আহমদ", "সালাহউদ্দিন আহমেদ", "salahuddin ahmed"], role: "স্বরাষ্ট্রমন্ত্রী, বিএনপি" },
+        { keys: ["তারেক রহমান", "tarique rahman"], role: "প্রধানমন্ত্রী, বিএনপি" },
+        { keys: ["আমির খসরু মাহমুদ চৌধুরী"], role: "অর্থ ও পরিকল্পনা মন্ত্রী, বিএনপি" },
+        { keys: ["খলিলুর রহমান"], role: "পররাষ্ট্রমন্ত্রী" }
+      ];
+      const missing = value => !value || ["", "উল্লেখ নেই", "n/a", "unknown", "নেই"].includes(value.trim().toLowerCase());
+
+      function normalize(info) {
+        let name = (info.speaker_name || "").trim();
+        let role = (info.speaker_role_and_party || "").trim();
+        if (missing(name) && !missing(role)) {
+          const hit = roleToName.find(x => x.keys.some(k => role.toLowerCase().includes(k.toLowerCase())));
+          name = hit ? hit.name : "উল্লেখ নেই";
+        }
+        if (missing(role) && !missing(name)) {
+          const hit = nameToRole.find(x => x.keys.some(k => name.toLowerCase().includes(k.toLowerCase())));
+          role = hit ? hit.role : "উল্লেখ নেই";
+        }
+        return {
+          main_statement: (info.main_statement || "").trim(),
+          speaker_name: missing(name) ? "উল্লেখ নেই" : name,
+          speaker_role_and_party: missing(role) ? "উল্লেখ নেই" : role,
+          source_outlet: missing(info.source_outlet) ? "উল্লেখ নেই" : info.source_outlet.trim()
+        };
+      }
+
+      function setStatus(message, error = false) {
+        status.textContent = message;
+        status.style.color = error ? "#ff8d8d" : "#b9c5d8";
+      }
+
+      function fileBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function analyze(file) {
+        const apiKey = keyInput.value.trim();
+        if (!apiKey) {
+          setStatus("আগে Gemini API Key দিন।", true);
+          keyInput.focus();
+          return;
+        }
+        setStatus("ছবি বিশ্লেষণ করা হচ্ছে...");
+        try {
+          const base64 = await fileBase64(file);
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const prompt = `এই কোট কার্ড/পোস্টার থেকে শুধু নিচের তথ্যগুলো বের করো:
+- মূল বক্তব্য (সম্পূর্ণ ও হুবহু অর্থ বজায় রেখে, ডুপ্লিকেট ছাড়া)
+- ব্যক্তির নাম
+- পদবি/দল
+- তথ্যসূত্রের মাধ্যম/লোগো
+
+নিয়ম:
+১. ছবিতে পদবি থাকলে কিন্তু নাম না থাকলে, বাংলাদেশের বর্তমান দায়িত্বরত সংশ্লিষ্ট ব্যক্তির নাম বসাও (যেমন: স্বরাষ্ট্রমন্ত্রী হলে সালাহউদ্দিন আহমদ, প্রধানমন্ত্রী হলে তারেক রহমান)।
+২. ছবিতে নাম থাকলে কিন্তু পদবি না থাকলে, প্রচলিত/পরিচিত পদবি বসাও।
+৩. নাম ও পদবি—দুটোই ছবিতে না থাকলে দুটোতেই "উল্লেখ নেই" লেখো।
+৪. তারিখ, ডিজাইন, ব্যাকগ্রাউন্ড বা পোশাকের বর্ণনা দেবে না।`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }] }],
+              generationConfig: { responseMimeType: "application/json", responseSchema: schema }
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          const info = normalize(JSON.parse(raw));
+
+          mainInput.value = info.main_statement;
+          subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
+          sourceInput.value = info.source_outlet;
+
+          [mainInput, subInput, sourceInput].forEach(el => {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+          setStatus("বিশ্লেষণ সম্পন্ন — তথ্যগুলো সংশ্লিষ্ট বক্সে বসানো হয়েছে।");
+        } catch (err) {
+          setStatus(`ত্রুটি: ${err.message}`, true);
+        }
+      }
+
+      function acceptFiles(files) {
+        const file = Array.from(files || []).find(f => f.type.startsWith("image/"));
+        if (!file) return setStatus("একটি ছবি নির্বাচন করুন।", true);
+        analyze(file);
+      }
+      drop.addEventListener("click", () => imageInput.click());
+      drop.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); imageInput.click(); }
+      });
+      imageInput.addEventListener("change", () => {
+        acceptFiles(imageInput.files);
+        imageInput.value = "";
+      });
+      ["dragenter", "dragover"].forEach(type => {
+        drop.addEventListener(type, e => { e.preventDefault(); drop.classList.add("dragover"); });
+      });
+      ["dragleave", "drop"].forEach(type => {
+        drop.addEventListener(type, e => {
+          e.preventDefault();
+          drop.classList.remove("dragover");
+          if (type === "drop") acceptFiles(e.dataTransfer.files);
+        });
+      });
+      window.addEventListener("paste", e => {
+        const image = Array.from(e.clipboardData?.items || [])
+          .find(item => item.type.startsWith("image/"));
+        if (image) {
+          const file = image.getAsFile();
+          if (file) acceptFiles([file]);
+        }
+      });
+    })();
+
   </script>
 </body>
 </html>
