@@ -228,6 +228,38 @@
       overflow-wrap: anywhere;
     }
     .canvas-main-text-editor::selection { background: rgba(66,165,245,.45); }
+    .canvas-text-toolbar {
+      position: absolute;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 7px;
+      border: 1px solid #4b5875;
+      border-radius: 8px;
+      background: rgba(20, 25, 39, .97);
+      box-shadow: 0 8px 24px rgba(0,0,0,.38);
+      white-space: nowrap;
+    }
+    .canvas-text-toolbar-label {
+      color: #b9c8e5;
+      font: 600 10px "Hind Siliguri", sans-serif;
+      padding: 0 5px;
+    }
+    .canvas-text-toolbar button {
+      flex: 0 0 auto;
+      padding: 5px 9px;
+      border: 1px solid #46516b;
+      border-radius: 5px;
+      background: #29334a;
+      color: #edf3ff;
+      font: 600 11px "Hind Siliguri", sans-serif;
+    }
+    .canvas-text-toolbar button:hover { background: #3a4968; }
+    .canvas-text-toolbar button.primary {
+      background: #1769aa;
+      border-color: #328bd0;
+    }
     .canvas-edit-hint {
       position: fixed;
       z-index: 99998;
@@ -2003,6 +2035,10 @@
       closeFolderModal(false);
       subTextInput.value = "";
       bottomTextInput.value = "";
+      // নতুন Main Text দিলে আগের পোস্ট ক্যাপশনও নতুন কনটেন্টের অংশ নয়—তাই পরিষ্কার হবে।
+      postCaptionInput.value = "";
+      try { localStorage.removeItem(POST_CAPTION_STORAGE_KEY); } catch (e) {}
+      lastBipAppliedCaption = "";
       updateSubRoleSuggestions();
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       hasImage = false; subjectPos = { x: 0, y: 0 }; subjectScale = 1; currentSubjectRect = null; currentSubjectSource = null;
@@ -3596,17 +3632,45 @@
     canvasMainTextEditor.setAttribute("spellcheck", "false");
     canvasStage.appendChild(canvasMainTextEditor);
     let canvasEditorOpen = false;
+    let canvasEditorOriginalValue = "";
+    const canvasTextToolbar = document.createElement("div");
+    canvasTextToolbar.className = "canvas-text-toolbar";
+    canvasTextToolbar.innerHTML = `
+      <span class="canvas-text-toolbar-label">টেক্সট এডিট</span>
+      <button type="button" data-action="select">সব নির্বাচন</button>
+      <button type="button" data-action="cancel">বাতিল</button>
+      <button type="button" data-action="save" class="primary">সম্পন্ন</button>`;
+    canvasStage.appendChild(canvasTextToolbar);
 
-    function closeCanvasMainTextEditor(restoreFocus = false) {
+    function closeCanvasMainTextEditor(restoreFocus = false, commit = true) {
       if (!canvasEditorOpen) return;
       canvasEditorOpen = false;
       canvasMainTextEditor.style.display = "none";
-      if (textInput.value !== canvasMainTextEditor.value) {
+      canvasTextToolbar.style.display = "none";
+      if (!commit) canvasMainTextEditor.value = canvasEditorOriginalValue;
+      if (commit && textInput.value !== canvasMainTextEditor.value) {
         textInput.value = canvasMainTextEditor.value;
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      } else if (!commit) {
+        textInput.value = canvasEditorOriginalValue;
         textInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
       if (restoreFocus) textInput.focus();
     }
+
+    canvasTextToolbar.addEventListener("click", (e) => {
+      const button = e.target.closest("button[data-action]");
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === "select") {
+        canvasMainTextEditor.focus();
+        canvasMainTextEditor.select();
+      } else if (action === "cancel") {
+        closeCanvasMainTextEditor(false, false);
+      } else if (action === "save") {
+        closeCanvasMainTextEditor(true, true);
+      }
+    });
 
     function openCanvasMainTextEditor() {
       const layout = getMainTextLayout(textInput.value, getMargins().left, getMargins().right, getMargins().top, getMargins().mid);
@@ -3620,6 +3684,7 @@
       const top = canvasRect.top - stageRect.top + layout.textBoxTop * scaleY;
       const width = Math.max(80, layout.textBoxWidth * scaleX);
       const height = Math.max(70, (margins.mid - layout.textBoxTop - 4) * scaleY);
+      canvasEditorOriginalValue = textInput.value;
       canvasMainTextEditor.value = textInput.value;
       canvasMainTextEditor.style.left = `${left}px`;
       canvasMainTextEditor.style.top = `${top}px`;
@@ -3630,6 +3695,9 @@
       canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
       canvasMainTextEditor.style.display = "block";
       canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
+      canvasTextToolbar.style.left = `${left}px`;
+      canvasTextToolbar.style.top = `${Math.max(4, top - 38)}px`;
+      canvasTextToolbar.style.display = "flex";
       canvasEditorOpen = true;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
@@ -3645,7 +3713,7 @@
     canvasMainTextEditor.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        closeCanvasMainTextEditor(false);
+        closeCanvasMainTextEditor(false, false);
       }
     });
     canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
@@ -4002,6 +4070,10 @@
       }
 
       function clearPreviousImageContent() {
+        // নতুন Gemini ছবি এলে আগের ক্যাপশনও সরিয়ে দাও, যাতে পুরোনো পোস্টের লেখা থেকে না যায়।
+        postCaptionInput.value = "";
+        try { localStorage.removeItem(POST_CAPTION_STORAGE_KEY); } catch (_) {}
+        lastBipAppliedCaption = "";
         // নতুন Gemini ছবি এলে আগের ছবির তথ্যসূত্র, Subject Image ও Subject BG সরিয়ে দাও।
         sourceInput.value = "";
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
