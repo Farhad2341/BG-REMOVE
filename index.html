@@ -245,13 +245,14 @@
       width: 100%;
       height: 100%;
       margin: 0;
-      padding: 18px;
+      padding: 0;
+      box-sizing: border-box;
       resize: none;
       overflow: auto;
-      border: 1px solid #6aa9ff;
-      border-radius: 10px;
+      border: 1px solid rgba(106,169,255,.75);
+      border-radius: 4px;
       outline: none;
-      background: #171724;
+      background: rgba(23,23,36,.88);
       color: #fff;
       -webkit-text-fill-color: #fff;
       caret-color: #fff !important;
@@ -4012,9 +4013,22 @@
       if (!textInput.value.trim()) return;
       canvasEditorOriginalValue = textInput.value;
       canvasMainTextEditor.value = textInput.value;
-      canvasMainTextEditor.style.fontFamily = '"Hind Siliguri", sans-serif';
-      canvasMainTextEditor.style.fontSize = "18px";
-      canvasMainTextEditor.style.lineHeight = "1.6";
+      // Match the canvas text layout: same calculated font size, line spacing,
+      // text column width and starting position (scaled to the displayed canvas).
+      const { left, right, top, mid } = getMargins();
+      const layout = getMainTextLayout(textInput.value, left, right, top, mid);
+      const stageRect = canvasStage.getBoundingClientRect();
+      const scaleX = (stageRect.width || CANVAS_W) / CANVAS_W;
+      const scaleY = (stageRect.height || CANVAS_H) / CANVAS_H;
+      if (layout) {
+        canvasMainTextEditor.style.left = `${layout.textBoxLeft * scaleX}px`;
+        canvasMainTextEditor.style.top = `${layout.textBoxTop * scaleY}px`;
+        canvasMainTextEditor.style.width = `${layout.textBoxWidth * scaleX}px`;
+        canvasMainTextEditor.style.height = `${Math.max(40, (CANVAS_H - layout.textBoxTop - 8) * scaleY)}px`;
+        canvasMainTextEditor.style.fontFamily = `${MAIN_FONT}, \"Hind Siliguri\", sans-serif`;
+        canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
+        canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
+      }
       canvasMainTextPopup.classList.add("open");
       canvasEditorOpen = true;
       activeCanvasSelection = null;
