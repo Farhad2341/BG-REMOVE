@@ -3244,10 +3244,59 @@
     }
 
     postCaptionInput.addEventListener("input", () => {
+      syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
       clearTimeout(captionBipApplyTimer);
       captionBipApplyTimer = setTimeout(applyBipWordsToCaption, 180);
       try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
     });
+
+    function escapeBipRegExp(value) {
+      return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function wholeWordCount(value, word) {
+      if (!value || !word) return 0;
+      const re = new RegExp(`(^|[^\\p{L}\\p{M}])${escapeBipRegExp(word)}(?=$|[^\\p{L}\\p{M}])`, "gu");
+      return (value.match(re) || []).length;
+    }
+
+    function syncBipDictionaryFromEdit(inputEl, previousValue) {
+      if (!bipFileHandle) return;
+      const current = inputEl.value || "";
+      const previous = previousValue || "";
+      let changed = false;
+
+      // slash-সহ নতুন/ম্যানুয়ালি সম্পাদিত শব্দ অভিধানে যোগ বা আপডেট হবে।
+      const markedTokens = current.match(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu) || [];
+      for (const marked of markedTokens) {
+        if (!marked.includes("/")) continue;
+        const plain = marked.replace(/\//g, "");
+        if (!plain) continue;
+        if (bipWordMap.get(plain) !== marked) {
+          bipWordMap.set(plain, marked);
+          changed = true;
+        }
+      }
+
+      // আগে slash ছিল, ব্যবহারকারী সেটি মুছে দিলে অভিধান থেকেও ওই শব্দের নিয়ম বাদ যাবে।
+      for (const [plain, marked] of Array.from(bipWordMap.entries())) {
+        const oldMarkedCount = wholeWordCount(previous, marked);
+        const newMarkedCount = wholeWordCount(current, marked);
+        const newPlainCount = wholeWordCount(current, plain);
+        if (oldMarkedCount > newMarkedCount && newPlainCount > 0) {
+          // যদি একই শব্দের অন্য occurrence-এ slash রয়ে যায়, সেই নিয়ম রাখা হবে।
+          if (newMarkedCount === 0) {
+            bipWordMap.delete(plain);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        clearTimeout(bipSaveTimer);
+        bipSaveTimer = setTimeout(writeBipFile, 350);
+      }
+    }
 
     function parseBipWords(content) {
       const map = new Map();
@@ -3294,6 +3343,7 @@
     }
 
     textInput.addEventListener("input", () => {
+      syncBipDictionaryFromEdit(textInput, lastBipAppliedText);
       clearTimeout(bipApplyTimer);
       bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
     });
