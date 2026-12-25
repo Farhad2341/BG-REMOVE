@@ -222,7 +222,7 @@
       background: transparent;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      caret-color: #e53935;
+      caret-color: #000000;
       box-shadow: none;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -3672,7 +3672,7 @@
       try {
         const fileHandle = await dir.getFileHandle("তথ্যসূত্র.txt", { create: true });
         const file = await fileHandle.getFile();
-        const values = (await file.text()).split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+        const values = (await file.text()).replace(/\\r?\\n/g, "\n").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
         setSavedSources(values);
       } catch (e) { console.warn("তথ্যসূত্র ফাইল পড়া যায়নি", e); }
     }
@@ -3680,7 +3680,7 @@
       if (!sourceDirectoryHandle) throw new Error("তথ্যসূত্রের Folder নির্বাচন করা হয়নি।");
       const handle = await sourceDirectoryHandle.getFileHandle("তথ্যসূত্র.txt", { create: true });
       const writable = await handle.createWritable();
-      await writable.write(sourceFileValues.join("\\n") + (sourceFileValues.length ? "\\n" : ""));
+      await writable.write(sourceFileValues.join("\n"));
       await writable.close();
     }
     window.saveGeminiSourceToTxt = async (value) => {
@@ -3750,7 +3750,7 @@
     sourceFolderFallback.addEventListener("change", async () => {
       const file = Array.from(sourceFolderFallback.files || []).find(f => f.name === "তথ্যসূত্র.txt");
       if (!file) { alert("নির্বাচিত ফোল্ডারে তথ্যসূত্র.txt পাওয়া যায়নি।"); return; }
-      setSavedSources((await file.text()).split(/\\r?\\n/).map(x => x.trim()).filter(Boolean));
+      setSavedSources((await file.text()).split(/\r?\n/).map(x => x.trim()).filter(Boolean));
       alert("TXT ফাইলের তথ্যসূত্র পড়া হয়েছে। ব্রাউজারের নিরাপত্তার কারণে এই পদ্ধতিতে ফাইলে সরাসরি পরিবর্তন লেখা যাবে না; Chrome/Edge-এর Folder বাটন ব্যবহার করুন।");
     });
     (async () => {
