@@ -196,6 +196,49 @@
     .scheduled-post-message { color:#d6d6e8; white-space:pre-wrap; overflow-wrap:anywhere; }
     .scheduled-post-empty, .scheduled-post-error { color:#9aa0c2; font-size:10px; line-height:1.4; }
     .scheduled-post-error { color:#ef9a9a; }
+    .caption-editor-group { margin-top: 8px; }
+    .post-caption-input {
+      width: 100%;
+      min-height: 105px;
+      padding: 8px;
+      resize: vertical;
+      border-radius: 6px;
+      border: 1px solid #444466;
+      background: #151521;
+      color: #fff;
+      font: 12px/1.45 "Hind Siliguri", sans-serif;
+    }
+    .canvas-main-text-editor {
+      position: absolute;
+      z-index: 20;
+      display: none;
+      margin: 0;
+      padding: 0;
+      resize: none;
+      overflow: auto;
+      border: 0;
+      border-radius: 0;
+      outline: 1px dashed rgba(66, 165, 245, .75);
+      background: transparent;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      caret-color: #000000;
+      box-shadow: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .canvas-main-text-editor::selection { background: rgba(66,165,245,.45); }
+    .canvas-edit-hint {
+      position: fixed;
+      z-index: 99998;
+      display: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #1565c0;
+      color: #fff;
+      font: 11px "Hind Siliguri", sans-serif;
+      pointer-events: none;
+    }
     .scheduled-post-link { color:#90caf9; text-decoration:none; display:inline-block; margin-top:4px; }
     .btn-tool { background: #2b2b40; border: 1px solid #444466; }
     .btn-tool:hover:not(:disabled) { background: #363650; }
@@ -291,6 +334,8 @@
     }
     .preview-area.drop-active .checkerboard { outline: 3px dashed #00e5ff; outline-offset: 6px; }
     .checkerboard {
+      position: relative;
+      overflow: hidden;
       background-image:
         linear-gradient(45deg, #2a2a35 25%, transparent 25%),
         linear-gradient(-45deg, #2a2a35 25%, transparent 25%),
@@ -393,6 +438,29 @@
     .pop-btn-yes { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #f6ff00; color: #111111; border-radius: 5px; font-weight: bold; }
     .pop-btn-remove { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #d32f2f; color: #ffffff; border-radius: 5px; font-weight: bold; }
     .pop-btn-cancel { flex: 0 0 auto; padding: 4px 8px; font-size: 11px; background: #2f2f46; color: #e4e4f4; border-radius: 5px; }
+
+    .post-save-choice-backdrop {
+      position: fixed; inset: 0; z-index: 100000;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(5, 7, 16, .62);
+      backdrop-filter: blur(3px);
+    }
+    .post-save-choice-backdrop.open { display: flex; }
+    .post-save-choice {
+      width: min(340px, calc(100vw - 32px));
+      padding: 16px; border-radius: 12px;
+      background: linear-gradient(145deg, #222337, #171827);
+      border: 1px solid #454866;
+      box-shadow: 0 18px 55px rgba(0,0,0,.48);
+      text-align: center;
+    }
+    .post-save-choice-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+    .post-save-choice-desc { font-size: 11px; line-height: 1.5; color: #b9bdd2; margin-bottom: 13px; }
+    .post-save-choice-actions { display: flex; gap: 7px; }
+    .post-save-choice-actions button { padding: 8px 7px; font-size: 11px; }
+    .post-save-yes { background: #176b45; border: 1px solid #279765; }
+    .post-save-no { background: #303247; border: 1px solid #555a75; }
+
     .folder-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -557,6 +625,10 @@
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
       </div>
       <div class="time-slot-box" id="scheduleTimeBox"></div>
+      <div class="group caption-editor-group">
+        <label for="postCaptionInput">পোস্ট ক্যাপশন</label>
+        <textarea id="postCaptionInput" class="post-caption-input" placeholder="এখানে পোস্টের ক্যাপশন লিখুন। Publish বা Schedule করলে এই লেখাটি ছবির সঙ্গে পেজে প্রকাশ হবে..."></textarea>
+      </div>
     </div>
   </div>
 
@@ -702,6 +774,18 @@
         <button type="button" class="folder-modal-close" id="closeFolderModalBtn" title="বন্ধ করুন">✕</button>
       </div>
       <div class="folder-modal-body" id="folderModalBody"></div>
+    </div>
+  </div>
+
+
+  <div class="post-save-choice-backdrop" id="postSaveChoiceBackdrop" role="dialog" aria-modal="true" aria-labelledby="postSaveChoiceTitle">
+    <div class="post-save-choice">
+      <div class="post-save-choice-title" id="postSaveChoiceTitle">ফোল্ডারে সেভ করবেন?</div>
+      <div class="post-save-choice-desc">পাবলিশ/সিডিউল সম্পন্ন হলে Subject Image ও Sub Text-এর তথ্য ফোল্ডারে সেভ হবে কি না নির্বাচন করুন।</div>
+      <div class="post-save-choice-actions">
+        <button type="button" class="post-save-yes" id="postSaveChoiceYes">হ্যাঁ, সেভ হবে</button>
+        <button type="button" class="post-save-no" id="postSaveChoiceNo">না, সেভ হবে না</button>
+      </div>
     </div>
   </div>
 
@@ -964,6 +1048,14 @@
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
     const bottomTextInput = document.getElementById("bottomTextInput");
+    const postCaptionInput = document.getElementById("postCaptionInput");
+    let lastBipAppliedCaption = null;
+    let captionBipApplyTimer = null;
+    const POST_CAPTION_STORAGE_KEY = "canvas_post_caption_v1";
+    try { postCaptionInput.value = localStorage.getItem(POST_CAPTION_STORAGE_KEY) || ""; } catch (e) {}
+    postCaptionInput.addEventListener("input", () => {
+      try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
+    });
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
     canvas.width = CANVAS_W;
@@ -1946,6 +2038,10 @@
       closeFolderModal(false);
       subTextInput.value = "";
       bottomTextInput.value = "";
+      // নতুন Main Text দিলে আগের পোস্ট ক্যাপশনও নতুন কনটেন্টের অংশ নয়—তাই পরিষ্কার হবে।
+      postCaptionInput.value = "";
+      try { localStorage.removeItem(POST_CAPTION_STORAGE_KEY); } catch (e) {}
+      lastBipAppliedCaption = "";
       updateSubRoleSuggestions();
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       hasImage = false; subjectPos = { x: 0, y: 0 }; subjectScale = 1; currentSubjectRect = null; currentSubjectSource = null;
@@ -2692,12 +2788,12 @@
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
-    // Run both Save-button actions after Facebook confirms a successful publish/schedule.
-    async function autoSaveBothForPost() {
+    // Publish/Schedule-এর আগে ব্যবহারকারীর Yes সম্মতি থাকলেই শুধু দুটি আইটেম সেভ হবে।
+    async function saveBothForPostAfterConfirmation() {
       try { await saveCurrentSubRoleToFolder(); }
-      catch (err) { console.error("Sub Text auto-save error:", err); }
+      catch (err) { console.error("Sub Text save error:", err); }
       try { await autoSaveSubjectImageForPost(); }
-      catch (err) { console.error("Subject Image auto-save error:", err); }
+      catch (err) { console.error("Subject Image save error:", err); }
     }
 
     // Automatically save the selected Subject Image after a successful Facebook publish/schedule.
@@ -2770,7 +2866,7 @@
       }
     }
 
-    async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
+    async function postCanvasToFacebookPage({ isSchedule = false, saveAfterPost = false } = {}) {
       fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
@@ -2801,6 +2897,7 @@
           const postForm = new FormData();
           postForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           postForm.append("attached_media[0]", JSON.stringify({ media_fbid: photoData.id }));
+          postForm.append("message", postCaptionInput.value.trim());
           postForm.append("published", "false");
           postForm.append("scheduled_publish_time", String(unixSeconds));
           postForm.append("unpublished_content_type", "SCHEDULED");
@@ -2813,18 +2910,19 @@
           // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
           markSlotScheduled(scheduledDateObj);
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
-          await autoSaveBothForPost();
+          if (saveAfterPost) await saveBothForPostAfterConfirmation();
         } else {
           // Keep the existing immediate-publish behavior unchanged.
           const publishForm = new FormData();
           publishForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           publishForm.append("source", blob, `post-${Date.now()}.png`);
+          publishForm.append("message", postCaptionInput.value.trim());
           publishForm.append("published", "true");
           const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: publishForm });
           const data = await resp.json();
           if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
-          await autoSaveBothForPost();
+          if (saveAfterPost) await saveBothForPostAfterConfirmation();
         }
       } catch (err) {
         console.error("Facebook Post Error:", err);
@@ -2832,9 +2930,36 @@
       } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
     }
 
-    fbPublishNowBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: false }));
-    fbScheduleBtn.addEventListener("click", () => {
-      postCanvasToFacebookPage({ isSchedule: true });
+    const postSaveChoiceBackdrop = document.getElementById("postSaveChoiceBackdrop");
+    const postSaveChoiceYes = document.getElementById("postSaveChoiceYes");
+    const postSaveChoiceNo = document.getElementById("postSaveChoiceNo");
+    function confirmSaveAfterPosting() {
+      return new Promise(resolve => {
+        const finish = value => {
+          postSaveChoiceBackdrop.classList.remove("open");
+          postSaveChoiceYes.removeEventListener("click", yesHandler);
+          postSaveChoiceNo.removeEventListener("click", noHandler);
+          postSaveChoiceBackdrop.removeEventListener("click", backdropHandler);
+          resolve(value);
+        };
+        const yesHandler = () => finish(true);
+        const noHandler = () => finish(false);
+        const backdropHandler = event => { if (event.target === postSaveChoiceBackdrop) finish(false); };
+        postSaveChoiceYes.addEventListener("click", yesHandler);
+        postSaveChoiceNo.addEventListener("click", noHandler);
+        postSaveChoiceBackdrop.addEventListener("click", backdropHandler);
+        postSaveChoiceBackdrop.classList.add("open");
+      });
+    }
+    fbPublishNowBtn.addEventListener("click", async () => {
+      if (fbPublishNowBtn.disabled) return;
+      const saveAfterPost = await confirmSaveAfterPosting();
+      postCanvasToFacebookPage({ isSchedule: false, saveAfterPost });
+    });
+    fbScheduleBtn.addEventListener("click", async () => {
+      if (fbScheduleBtn.disabled) return;
+      const saveAfterPost = await confirmSaveAfterPosting();
+      postCanvasToFacebookPage({ isSchedule: true, saveAfterPost });
     });
 
     function exportCleanPngWithoutMargins() {
@@ -3104,6 +3229,11 @@
         clearActiveCanvasSelection(); hideHighlightPopover();
       }
       invalidateMainLayoutCache(); render();
+      clearTimeout(bipApplyTimer);
+      bipApplyTimer = setTimeout(() => {
+        applyBipWordsToMainText();
+        applyBipWordsToCaption();
+      }, 180);
     };
 
     textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
@@ -3125,26 +3255,107 @@
       return matches ? matches.length : 0;
     }
 
-    function rememberManuallyRemovedSlashes(currentText) {
-      if (lastBipAppliedText == null || !bipWordMap.size) {
-        lastBipAppliedText = currentText;
-        return;
-      }
-      let removedAny = false;
-      const previouslyMarked = Array.from(bipWordMap.entries());
-      for (const [plain, marked] of previouslyMarked) {
-        if (!marked.includes("/")) continue;
-        const beforeCount = countWholeWordOccurrences(lastBipAppliedText, marked);
-        const afterCount = countWholeWordOccurrences(currentText, plain);
-        if (beforeCount > 0 && afterCount > 0) {
-          bipWordMap.delete(plain);
-          removedAny = true;
+    function normalizeAndApplyBipWords(inputEl, isMainText = false) {
+      const original = inputEl.value || "";
+      // বাইরের লেখা থেকে আসা / কখনো অভিধান হিসেবে গ্রহণ করা হবে না।
+      // প্রথমে সব slash সরিয়ে, তারপর শুধু Bip.txt-এর নির্দিষ্ট রূপ বসানো হবে।
+      let value = original.replace(/\//g, "");
+      const start = inputEl.selectionStart ?? value.length;
+      const end = inputEl.selectionEnd ?? value.length;
+      const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
+
+      const transform = (source) => {
+        let result = source.replace(/\//g, "");
+        for (const [plain, marked] of entries) {
+          const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          result = result.replace(
+            new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+            (match, before) => before + marked
+          );
+        }
+        return result;
+      };
+
+      value = transform(original);
+      if (value !== original) {
+        const nextStart = transform(original.slice(0, start)).length;
+        const nextEnd = transform(original.slice(0, end)).length;
+        inputEl.value = value;
+        inputEl.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
+        if (inputEl === postCaptionInput) {
+          try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, value); } catch (e) {}
+        }
+        if (isMainText) {
+          handleMainTextChange({ isPaste: false });
         }
       }
-      lastBipAppliedText = currentText;
-      if (removedAny) {
+      if (inputEl === postCaptionInput) lastBipAppliedCaption = inputEl.value;
+      if (isMainText) lastBipAppliedText = inputEl.value;
+    }
+
+    function applyBipWordsToCaption() {
+      normalizeAndApplyBipWords(postCaptionInput, false);
+    }
+
+    function applyBipWordsToMainText() {
+      normalizeAndApplyBipWords(textInput, true);
+    }
+
+    postCaptionInput.addEventListener("input", () => {
+      syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
+      clearTimeout(captionBipApplyTimer);
+      captionBipApplyTimer = setTimeout(() => {
+        applyBipWordsToMainText();
+        applyBipWordsToCaption();
+      }, 180);
+      try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
+    });
+
+    function escapeBipRegExp(value) {
+      return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function wholeWordCount(value, word) {
+      if (!value || !word) return 0;
+      const re = new RegExp(`(^|[^\\p{L}\\p{M}])${escapeBipRegExp(word)}(?=$|[^\\p{L}\\p{M}])`, "gu");
+      return (value.match(re) || []).length;
+    }
+
+    function syncBipDictionaryFromEdit(inputEl, previousValue) {
+      if (!bipFileHandle) return;
+      const current = inputEl.value || "";
+      const previous = previousValue || "";
+      let changed = false;
+
+      // slash-সহ নতুন/ম্যানুয়ালি সম্পাদিত শব্দ অভিধানে যোগ বা আপডেট হবে।
+      const markedTokens = current.match(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu) || [];
+      for (const marked of markedTokens) {
+        if (!marked.includes("/")) continue;
+        const plain = marked.replace(/\//g, "");
+        if (!plain) continue;
+        if (bipWordMap.get(plain) !== marked) {
+          bipWordMap.set(plain, marked);
+          changed = true;
+        }
+      }
+
+      // আগে slash ছিল, ব্যবহারকারী সেটি মুছে দিলে অভিধান থেকেও ওই শব্দের নিয়ম বাদ যাবে।
+      for (const [plain, marked] of Array.from(bipWordMap.entries())) {
+        const oldMarkedCount = wholeWordCount(previous, marked);
+        const newMarkedCount = wholeWordCount(current, marked);
+        const newPlainCount = wholeWordCount(current, plain);
+        if (oldMarkedCount > newMarkedCount && newPlainCount > 0) {
+          // যদি একই শব্দের অন্য occurrence-এ slash রয়ে যায়, সেই নিয়ম রাখা হবে।
+          if (newMarkedCount === 0) {
+            bipWordMap.delete(plain);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
         clearTimeout(bipSaveTimer);
-        bipSaveTimer = setTimeout(writeBipFile, 250);
+        bipSaveTimer = setTimeout(writeBipFile, 350);
       }
     }
 
@@ -3169,6 +3380,8 @@
         bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ)`;
         bipFolderStatus.classList.add("active");
         applyBipWordsToMainText();
+        lastBipAppliedCaption = postCaptionInput.value;
+        applyBipWordsToCaption();
       } catch (err) {
         bipFolderStatus.textContent = "Bip.txt পড়া যায়নি";
         bipFolderStatus.classList.remove("active");
@@ -3190,70 +3403,10 @@
       }
     }
 
-    function saveSlashWordsFromText() {
-      if (!bipFileHandle) return;
-      const candidates = (textInput.value.match(/[^\s,।.!?;:()\[\]{}“”"']*\/[^\s,।.!?;:()\[\]{}“”"']*/g) || []);
-      let changed = false;
-      for (const token of candidates) {
-        const marked = token.trim();
-        const plain = marked.replace(/\//g, "").trim();
-        if (plain && marked.includes("/") && !bipWordMap.has(plain)) {
-          bipWordMap.set(plain, marked);
-          changed = true;
-        }
-      }
-      if (changed) {
-        clearTimeout(bipSaveTimer);
-        bipSaveTimer = setTimeout(writeBipFile, 250);
-      }
-    }
-
-    function applyBipWordsToMainText() {
-      if (!bipWordMap.size) return;
-      let value = textInput.value;
-      const original = value;
-      const start = textInput.selectionStart;
-      const end = textInput.selectionEnd;
-      let changed = false;
-      // দীর্ঘ শব্দ আগে বসালে ছোট শব্দের সঙ্গে আংশিক সংঘর্ষ কমে।
-      const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
-      for (const [plain, marked] of entries) {
-        if (!value.includes(plain)) continue;
-        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        // সম্পূর্ণ শব্দ মিললেই slash বসবে; বড় শব্দের ভেতরে ছোট শব্দ মিলবে না।
-        // যেমন: "খু/ন" -> "খুন", কিন্তু "খুনলি" অপরিবর্তিত থাকবে।
-        const next = value.replace(
-          new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
-          (match, before) => before + marked
-        );
-        if (next !== value) { value = next; changed = true; }
-      }
-      if (changed) {
-        const transformPrefix = (prefix) => {
-          let result = prefix;
-          for (const [plain, marked] of entries) {
-            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            result = result.replace(
-              new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
-              (match, before) => before + marked
-            );
-          }
-          return result;
-        };
-        const nextStart = transformPrefix(original.slice(0, start)).length;
-        const nextEnd = transformPrefix(original.slice(0, end)).length;
-        textInput.value = value;
-        textInput.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
-        handleMainTextChange({ isPaste: false });
-      }
-      lastBipAppliedText = textInput.value;
-    }
-
     textInput.addEventListener("input", () => {
-      rememberManuallyRemovedSlashes(textInput.value);
-      saveSlashWordsFromText();
+      syncBipDictionaryFromEdit(textInput, lastBipAppliedText);
       clearTimeout(bipApplyTimer);
-      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 650);
+      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
     });
 
     const BIP_HANDLE_DB = "canvas-bip-folder-db";
@@ -3457,11 +3610,88 @@
     }
 
     canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
+
+    const canvasMainTextEditor = document.createElement("textarea");
+    canvasMainTextEditor.className = "canvas-main-text-editor";
+    canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসে মেইন টেক্সট সম্পাদনা");
+    canvasMainTextEditor.setAttribute("spellcheck", "false");
+    canvasStage.appendChild(canvasMainTextEditor);
+    let canvasEditorOpen = false;
+    let canvasEditorOriginalValue = "";
+
+    function closeCanvasMainTextEditor(restoreFocus = false, commit = true) {
+      if (!canvasEditorOpen) return;
+      canvasEditorOpen = false;
+      canvasMainTextEditor.style.display = "none";
+      if (!commit) canvasMainTextEditor.value = canvasEditorOriginalValue;
+      if (commit && textInput.value !== canvasMainTextEditor.value) {
+        textInput.value = canvasMainTextEditor.value;
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      } else if (!commit) {
+        textInput.value = canvasEditorOriginalValue;
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (restoreFocus) textInput.focus();
+    }
+
+    function openCanvasMainTextEditor() {
+      const layout = getMainTextLayout(textInput.value, getMargins().left, getMargins().right, getMargins().top, getMargins().mid);
+      if (!layout || !textInput.value.trim()) return;
+      const canvasRect = canvas.getBoundingClientRect();
+      const stageRect = canvasStage.getBoundingClientRect();
+      const scaleX = canvasRect.width / CANVAS_W;
+      const scaleY = canvasRect.height / CANVAS_H;
+      const margins = getMargins();
+      const left = canvasRect.left - stageRect.left + layout.textBoxLeft * scaleX;
+      const top = canvasRect.top - stageRect.top + layout.textBoxTop * scaleY;
+      const width = Math.max(80, layout.textBoxWidth * scaleX);
+      const height = Math.max(70, (margins.mid - layout.textBoxTop - 4) * scaleY);
+      canvasEditorOriginalValue = textInput.value;
+      canvasMainTextEditor.value = textInput.value;
+      canvasMainTextEditor.style.left = `${left}px`;
+      canvasMainTextEditor.style.top = `${top}px`;
+      canvasMainTextEditor.style.width = `${width}px`;
+      canvasMainTextEditor.style.height = `${height}px`;
+      canvasMainTextEditor.style.fontFamily = layout.fontFamily;
+      canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
+      canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
+      canvasMainTextEditor.style.display = "block";
+      canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
+      canvasEditorOpen = true;
+      canvasMainTextEditor.focus();
+      canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
+    }
+
+    canvasMainTextEditor.addEventListener("input", () => {
+      textInput.value = canvasMainTextEditor.value;
+      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    canvasMainTextEditor.addEventListener("blur", () => {
+      window.setTimeout(() => closeCanvasMainTextEditor(false), 80);
+    });
+    canvasMainTextEditor.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeCanvasMainTextEditor(false, false);
+      }
+    });
+    canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
+
+    canvas.addEventListener("dblclick", (e) => {
+      const pos = getCanvasCoords(e);
+      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+        e.preventDefault();
+        e.stopPropagation();
+        openCanvasMainTextEditor();
+      }
+    });
+
     canvas.addEventListener("mouseleave", () => {
       if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) canvas.style.cursor = "default";
     });
 
     canvas.addEventListener("mousedown", (e) => {
+      if (canvasEditorOpen) closeCanvasMainTextEditor(false);
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
       if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
@@ -3799,6 +4029,10 @@
       }
 
       function clearPreviousImageContent() {
+        // নতুন Gemini ছবি এলে আগের ক্যাপশনও সরিয়ে দাও, যাতে পুরোনো পোস্টের লেখা থেকে না যায়।
+        postCaptionInput.value = "";
+        try { localStorage.removeItem(POST_CAPTION_STORAGE_KEY); } catch (_) {}
+        lastBipAppliedCaption = "";
         // নতুন Gemini ছবি এলে আগের ছবির তথ্যসূত্র, Subject Image ও Subject BG সরিয়ে দাও।
         sourceInput.value = "";
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
