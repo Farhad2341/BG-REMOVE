@@ -3911,14 +3911,10 @@
       const mr = marker.getBoundingClientRect();
       const stageRect = canvasStage.getBoundingClientRect();
       const fontSize = parseFloat(cs.fontSize) || 16;
-      const measureCanvas = document.createElement("canvas");
-      const mctx = measureCanvas.getContext("2d");
-      mctx.font = cs.font;
-      const glyph = mctx.measureText("।");
-      const glyphHeight = Math.max(2, (glyph.actualBoundingBoxAscent || fontSize * 0.62) +
-        (glyph.actualBoundingBoxDescent || fontSize * 0.08));
-      const lineHeight = parseFloat(cs.lineHeight) || fontSize;
-      const caretHeight = Math.min(lineHeight, glyphHeight + 2);
+      const lineHeight = parseFloat(cs.lineHeight) || fontSize * 1.15;
+      // দাঁড়ি (।)-এর দৃশ্যমান উচ্চতার কাছাকাছি, সামান্য বেশি:
+      // আগের canvas glyph metrics কিছু ফন্টে খুব কম মাপ দিচ্ছিল।
+      const caretHeight = Math.min(lineHeight, Math.max(fontSize * 1.08, fontSize + 2));
       canvasMainTextCaret.style.left = `${mr.left - stageRect.left}px`;
       canvasMainTextCaret.style.top = `${mr.top - stageRect.top + (lineHeight - caretHeight) / 2}px`;
       canvasMainTextCaret.style.height = `${caretHeight}px`;
