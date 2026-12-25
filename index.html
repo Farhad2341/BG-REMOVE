@@ -209,24 +209,25 @@
       font: 12px/1.45 "Hind Siliguri", sans-serif;
     }
     .canvas-main-text-editor {
-      position: fixed;
-      z-index: 99999;
+      position: absolute;
+      z-index: 20;
       display: none;
       margin: 0;
-      padding: 5px 7px;
+      padding: 0;
       resize: none;
       overflow: auto;
-      border: 2px solid #42a5f5;
-      border-radius: 4px;
-      outline: none;
-      background: rgba(15, 18, 30, 0.94);
-      color: #fff;
+      border: 0;
+      border-radius: 0;
+      outline: 1px dashed rgba(66, 165, 245, .75);
+      background: transparent;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
       caret-color: #ffeb3b;
-      box-shadow: 0 5px 24px rgba(0,0,0,.45);
+      box-shadow: none;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      z-index: 99999;
     }
+    .canvas-main-text-editor::selection { background: rgba(66,165,245,.45); }
     .canvas-edit-hint {
       position: fixed;
       z-index: 99998;
@@ -333,6 +334,8 @@
     }
     .preview-area.drop-active .checkerboard { outline: 3px dashed #00e5ff; outline-offset: 6px; }
     .checkerboard {
+      position: relative;
+      overflow: hidden;
       background-image:
         linear-gradient(45deg, #2a2a35 25%, transparent 25%),
         linear-gradient(-45deg, #2a2a35 25%, transparent 25%),
@@ -1011,6 +1014,8 @@
     const subLine2Val = document.getElementById("subLine2Val");
     const bottomTextInput = document.getElementById("bottomTextInput");
     const postCaptionInput = document.getElementById("postCaptionInput");
+    let lastBipAppliedCaption = null;
+    let captionBipApplyTimer = null;
     const POST_CAPTION_STORAGE_KEY = "canvas_post_caption_v1";
     try { postCaptionInput.value = localStorage.getItem(POST_CAPTION_STORAGE_KEY) || ""; } catch (e) {}
     postCaptionInput.addEventListener("input", () => {
@@ -2744,12 +2749,12 @@
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
 
-    // Run both Save-button actions after Facebook confirms a successful publish/schedule.
-    async function autoSaveBothForPost() {
+    // Publish/Schedule-এর আগে ব্যবহারকারীর Yes সম্মতি থাকলেই শুধু দুটি আইটেম সেভ হবে।
+    async function saveBothForPostAfterConfirmation() {
       try { await saveCurrentSubRoleToFolder(); }
-      catch (err) { console.error("Sub Text auto-save error:", err); }
+      catch (err) { console.error("Sub Text save error:", err); }
       try { await autoSaveSubjectImageForPost(); }
-      catch (err) { console.error("Subject Image auto-save error:", err); }
+      catch (err) { console.error("Subject Image save error:", err); }
     }
 
     // Automatically save the selected Subject Image after a successful Facebook publish/schedule.
@@ -2822,7 +2827,7 @@
       }
     }
 
-    async function postCanvasToFacebookPage({ isSchedule = false } = {}) {
+    async function postCanvasToFacebookPage({ isSchedule = false, saveAfterPost = false } = {}) {
       fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
@@ -2866,7 +2871,7 @@
           // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
           markSlotScheduled(scheduledDateObj);
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
-          await autoSaveBothForPost();
+          if (saveAfterPost) await saveBothForPostAfterConfirmation();
         } else {
           // Keep the existing immediate-publish behavior unchanged.
           const publishForm = new FormData();
@@ -2878,7 +2883,7 @@
           const data = await resp.json();
           if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
-          await autoSaveBothForPost();
+          if (saveAfterPost) await saveBothForPostAfterConfirmation();
         }
       } catch (err) {
         console.error("Facebook Post Error:", err);
@@ -2886,9 +2891,16 @@
       } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
     }
 
-    fbPublishNowBtn.addEventListener("click", () => postCanvasToFacebookPage({ isSchedule: false }));
+    function confirmSaveAfterPosting() {
+      return window.confirm("পোস্টের সঙ্গে কি Subject Image এবং Sub Text-এর প্রথম লাইনের নাম ও পদবি ফোল্ডারে সেভ করতে চান?\n\nYes = সেভ হবে\nNo = সেভ হবে না");
+    }
+    fbPublishNowBtn.addEventListener("click", () => {
+      const saveAfterPost = confirmSaveAfterPosting();
+      postCanvasToFacebookPage({ isSchedule: false, saveAfterPost });
+    });
     fbScheduleBtn.addEventListener("click", () => {
-      postCanvasToFacebookPage({ isSchedule: true });
+      const saveAfterPost = confirmSaveAfterPosting();
+      postCanvasToFacebookPage({ isSchedule: true, saveAfterPost });
     });
 
     function exportCleanPngWithoutMargins() {
@@ -3179,6 +3191,70 @@
       return matches ? matches.length : 0;
     }
 
+    function applyBipWordsToCaption() {
+      if (!bipWordMap.size) { lastBipAppliedCaption = postCaptionInput.value; return; }
+      let value = postCaptionInput.value;
+      const original = value;
+      const start = postCaptionInput.selectionStart;
+      const end = postCaptionInput.selectionEnd;
+      const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
+      for (const [plain, marked] of entries) {
+        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        value = value.replace(
+          new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+          (match, before) => before + marked
+        );
+      }
+      if (value !== original) {
+        const transformPrefix = (prefix) => {
+          let result = prefix;
+          for (const [plain, marked] of entries) {
+            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            result = result.replace(new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"), (match, before) => before + marked);
+          }
+          return result;
+        };
+        postCaptionInput.value = value;
+        postCaptionInput.setSelectionRange(Math.min(transformPrefix(original.slice(0, start)).length, value.length), Math.min(transformPrefix(original.slice(0, end)).length, value.length));
+        try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, value); } catch (e) {}
+      }
+      lastBipAppliedCaption = postCaptionInput.value;
+    }
+
+    function rememberCaptionSlashRemoval(currentText) {
+      if (lastBipAppliedCaption == null || !bipWordMap.size) { lastBipAppliedCaption = currentText; return; }
+      let removedAny = false;
+      for (const [plain, marked] of Array.from(bipWordMap.entries())) {
+        if (!marked.includes("/")) continue;
+        if (countWholeWordOccurrences(lastBipAppliedCaption, marked) > 0 && countWholeWordOccurrences(currentText, plain) > 0) {
+          bipWordMap.delete(plain);
+          removedAny = true;
+        }
+      }
+      lastBipAppliedCaption = currentText;
+      if (removedAny) { clearTimeout(bipSaveTimer); bipSaveTimer = setTimeout(writeBipFile, 250); }
+    }
+
+    postCaptionInput.addEventListener("input", () => {
+      rememberCaptionSlashRemoval(postCaptionInput.value);
+      saveSlashWordsFromCaption();
+      clearTimeout(captionBipApplyTimer);
+      captionBipApplyTimer = setTimeout(applyBipWordsToCaption, 650);
+      try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
+    });
+
+    function saveSlashWordsFromCaption() {
+      if (!bipFileHandle) return;
+      const candidates = (postCaptionInput.value.match(/[^\s,।.!?;:()\[\]{}“”"']*\/[^\s,।.!?;:()\[\]{}“”"']*/g) || []);
+      let changed = false;
+      for (const token of candidates) {
+        const marked = token.trim();
+        const plain = marked.replace(/\//g, "").trim();
+        if (plain && marked.includes("/") && !bipWordMap.has(plain)) { bipWordMap.set(plain, marked); changed = true; }
+      }
+      if (changed) { clearTimeout(bipSaveTimer); bipSaveTimer = setTimeout(writeBipFile, 250); }
+    }
+
     function rememberManuallyRemovedSlashes(currentText) {
       if (lastBipAppliedText == null || !bipWordMap.size) {
         lastBipAppliedText = currentText;
@@ -3223,6 +3299,8 @@
         bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ)`;
         bipFolderStatus.classList.add("active");
         applyBipWordsToMainText();
+        lastBipAppliedCaption = postCaptionInput.value;
+        applyBipWordsToCaption();
       } catch (err) {
         bipFolderStatus.textContent = "Bip.txt পড়া যায়নি";
         bipFolderStatus.classList.remove("active");
@@ -3516,7 +3594,7 @@
     canvasMainTextEditor.className = "canvas-main-text-editor";
     canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসে মেইন টেক্সট সম্পাদনা");
     canvasMainTextEditor.setAttribute("spellcheck", "false");
-    document.body.appendChild(canvasMainTextEditor);
+    canvasStage.appendChild(canvasMainTextEditor);
     let canvasEditorOpen = false;
 
     function closeCanvasMainTextEditor(restoreFocus = false) {
@@ -3534,11 +3612,12 @@
       const layout = getMainTextLayout(textInput.value, getMargins().left, getMargins().right, getMargins().top, getMargins().mid);
       if (!layout || !textInput.value.trim()) return;
       const canvasRect = canvas.getBoundingClientRect();
+      const stageRect = canvasStage.getBoundingClientRect();
       const scaleX = canvasRect.width / CANVAS_W;
       const scaleY = canvasRect.height / CANVAS_H;
       const margins = getMargins();
-      const left = canvasRect.left + layout.textBoxLeft * scaleX;
-      const top = canvasRect.top + layout.textBoxTop * scaleY;
+      const left = canvasRect.left - stageRect.left + layout.textBoxLeft * scaleX;
+      const top = canvasRect.top - stageRect.top + layout.textBoxTop * scaleY;
       const width = Math.max(80, layout.textBoxWidth * scaleX);
       const height = Math.max(70, (margins.mid - layout.textBoxTop - 4) * scaleY);
       canvasMainTextEditor.value = textInput.value;
@@ -3550,6 +3629,7 @@
       canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
       canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
       canvasMainTextEditor.style.display = "block";
+      canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
       canvasEditorOpen = true;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
