@@ -4027,11 +4027,20 @@
         // font size এবং line-height বজায় থাকবে যাতে লাইন ভাঙা একই থাকে।
         canvasMainTextEditor.style.left = "auto";
         canvasMainTextEditor.style.top = "auto";
-        canvasMainTextEditor.style.width = `${Math.min(layout.textBoxWidth * scaleX, stageRect.width * .9)}px`;
-        canvasMainTextEditor.style.height = `${Math.min(Math.max(120, (CANVAS_H - layout.textBoxTop - 8) * scaleY), stageRect.height * .78)}px`;
-        canvasMainTextEditor.style.fontFamily = `${MAIN_FONT}, \"Hind Siliguri\", sans-serif`;
-        canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
-        canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
+        // Match the canvas text column exactly. If the popup is narrower,
+        // reduce font size and line height proportionally to preserve wrapping.
+        const desiredWidth = layout.textBoxWidth * scaleX;
+        const availableWidth = Math.max(120, stageRect.width * .94);
+        const fitScale = Math.min(1, availableWidth / desiredWidth);
+        const editorWidth = desiredWidth * fitScale;
+        const editorFontSize = layout.fontSize * scaleY * fitScale;
+        const editorLineHeight = layout.lineHeight * scaleY * fitScale;
+        const contentHeight = Math.max(120, layout.lineItems.length * editorLineHeight + 8);
+        canvasMainTextEditor.style.width = `${editorWidth}px`;
+        canvasMainTextEditor.style.height = `${Math.min(contentHeight, stageRect.height * .82)}px`;
+        canvasMainTextEditor.style.fontFamily = `${MAIN_FONT}, "Hind Siliguri", sans-serif`;
+        canvasMainTextEditor.style.fontSize = `${editorFontSize}px`;
+        canvasMainTextEditor.style.lineHeight = `${editorLineHeight}px`;
       }
       canvasMainTextPopup.classList.add("open");
       canvasEditorOpen = true;
