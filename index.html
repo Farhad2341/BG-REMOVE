@@ -222,7 +222,9 @@
       background: transparent;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      caret-color: #000000;
+      /* ChatGPT-এর মতো চিকন, কালো native text caret */
+      caret-color: #000 !important;
+      -webkit-tap-highlight-color: transparent;
       box-shadow: none;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -3881,8 +3883,12 @@
       canvasMainTextEditor.style.width = `${width}px`;
       canvasMainTextEditor.style.height = `${height}px`;
       canvasMainTextEditor.style.fontFamily = layout.fontFamily;
-      canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
-      canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
+      const editorFontSize = layout.fontSize * scaleY;
+      // ক্যানভাসের মূল লাইন-গ্যাপ বজায় রেখে কার্সারকে লেখার লাইনের উচ্চতায় রাখে।
+      const editorLineHeight = Math.min(layout.lineHeight, layout.fontSize * 1.15) * scaleY;
+      canvasMainTextEditor.style.fontSize = `${editorFontSize}px`;
+      canvasMainTextEditor.style.lineHeight = `${editorLineHeight}px`;
+      canvasMainTextEditor.style.caretColor = '#000000';
       canvasMainTextEditor.style.display = "block";
       canvasMainTextEditor.style.height = `${height}px`;
       canvasMainTextEditor.style.width = `${width}px`;
