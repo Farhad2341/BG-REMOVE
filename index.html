@@ -2770,7 +2770,10 @@
 
       ctx.save(); ctx.fillStyle = "#000000"; ctx.textAlign = "left";
       drawTextWithCommaFont(ctx, autoDateStr, dateDrawX, footerTopY, AUTO_DATE_SIZE, FOOTER_FONT, "top");
-      const rawBottomText = bottomTextInput.value.trim();
+      // Gemini-এর তথ্যসূত্র Confirm না হওয়া পর্যন্ত ক্যানভাসে দেখানো যাবে না।
+      const rawBottomText = bottomTextInput.classList.contains("gemini-pending")
+        ? ""
+        : bottomTextInput.value.trim();
       const fullBottomText = rawBottomText ? `${SOURCE_PREFIX}${rawBottomText}` : DEFAULT_NO_SOURCE_TEXT;
       const bottomLines = wrapLines(fullBottomText, Math.max(20, dateDrawX - left - 16), BOTTOM_TEXT_SIZE, FOOTER_FONT);
       let curBottomY = footerTopY;
