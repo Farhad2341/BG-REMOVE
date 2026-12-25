@@ -231,7 +231,8 @@
     .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: auto; }
     .source-tools { gap: 3px; align-items: center; }
     .source-tools button { padding: 3px 6px; font-size: 9px; }
-    #savedSourcesList { max-height: 150px; overflow-y: auto; }
+    #savedSourcesList { position:fixed; z-index:10050; width:min(360px, calc(100vw - 24px)); max-height:220px; overflow-y:auto; box-shadow:0 8px 28px rgba(0,0,0,.55); }
+    #savedSourcesList:not(.visible) { display:none !important; }
     .saved-source-item { display:flex; align-items:center; gap:6px; width:100%; padding:5px 7px; background:#1d3557; border:1px solid #457b9d; border-radius:5px; color:#e0f7fa; font-size:11px; text-align:left; }
     .saved-source-item span { flex:1; overflow-wrap:anywhere; }
     .saved-source-item button { flex:0 0 auto; padding:2px 5px; font-size:9px; background:#303247; }
@@ -372,11 +373,11 @@
     }
     canvas { max-height: 100%; }
     .source-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-    .gemini-source-suggestion { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%; margin:5px 0; padding:7px 9px; border:1px solid #457b9d; border-radius:6px; background:#17283d; font-size:12px; color:#dbeafe; }
-    .gemini-source-suggestion strong { flex:1; min-width:0; overflow-wrap:anywhere; font-weight:400; }
-    .gemini-source-suggestion button { border:0; border-radius:5px; padding:4px 9px; cursor:pointer; color:#fff; background:#2563eb; }
-    #savedSourcesList { position:relative; max-height:260px; overflow-y:auto; }
+    .source-field-wrap { position:relative; width:100%; }
+    .gemini-source-suggestion { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:100%; margin:0 0 4px; padding:3px 6px; border:1px solid #3b5272; border-radius:5px; font-size:11px; color:#b9c5d8; background:#171c2a; }
     .gemini-source-suggestion[hidden] { display:none !important; }
+    .gemini-source-suggestion strong { font-weight:400; overflow-wrap:anywhere; }
+    .gemini-source-suggestion button { border:0; border-radius:4px; padding:2px 6px; cursor:pointer; color:#fff; background:#2563eb; font-size:9px; flex:0 0 auto; }
     .gemini-inline-panel {
       flex: 0 0 auto;
       width: min(560px, 92%);
@@ -633,12 +634,14 @@
             <button type="button" class="btn-dir" id="chooseSourceFolderBtn" title="তথ্যসূত্রের ফোল্ডার নির্বাচন">Folder</button>
             <input type="file" id="sourceFolderFallback" webkitdirectory directory multiple accept=".txt,text/plain" hidden />
           </div>
+        </div>
+        <div class="source-field-wrap">
           <span id="geminiSourceSuggestion" class="gemini-source-suggestion" hidden>
             <strong id="geminiSourceValue"></strong>
             <button type="button" id="confirmGeminiSource">কনফার্ম</button>
           </span>
+          <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
         </div>
-        <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
         <div id="savedSourcesList" class="sub-suggest-box"></div>
       </div>
       <div class="time-slot-box" id="scheduleTimeBox"></div>
@@ -732,7 +735,7 @@
     <div class="box">
       <div class="box-header">
         <span class="box-toggle" style="cursor: default;">Subject Image</span>
-        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন (একবার দিলে সেভ থাকবে)">Folder</button>
+        <button type="button" class="btn-dir" id="chooseFolderBtn" title="কম্পিউটারের ফোল্ডার এক্সেস দিন (একবার দিলে সেভ থাকবে)">File</button>
       </div>
       <div class="group" id="subjectDropGroup">
         <input type="file" id="imgInput" accept="image/*" style="display: none;" />
@@ -3598,7 +3601,7 @@
     bottomTextInput.addEventListener("input", handleBottomTextChange);
     attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, handleBottomTextChange);
 
-    // Confirmed sources are kept in sync with localStorage and the selected TXT file.
+    // তথ্যসূত্র: localStorage-এ তালিকা থাকে; নির্বাচিত ডিরেক্টরির তথ্যসূত্র.txt-এও লেখা হয়।
     const SOURCE_LIST_KEY = "saved_sources_v1";
     const SOURCE_DIR_KEY = "source_directory_handle_v1";
     const saveSourceBtn = document.getElementById("saveSourceBtn");
@@ -3611,79 +3614,64 @@
       try { return JSON.parse(localStorage.getItem(SOURCE_LIST_KEY) || "[]"); } catch (_) { return []; }
     }
     function setSavedSources(items) {
-      const clean = Array.from(new Set(items.map(x => String(x || "").trim()).filter(Boolean)));
-      localStorage.setItem(SOURCE_LIST_KEY, JSON.stringify(clean));
+      localStorage.setItem(SOURCE_LIST_KEY, JSON.stringify(items));
       renderSavedSources();
-    }
-    async function syncSourcesToTxt() {
-      if (!sourceDirectoryHandle) return;
-      const handle = await sourceDirectoryHandle.getFileHandle("তথ্যসূত্র.txt", { create: true });
-      const writable = await handle.createWritable();
-      const values = getSavedSources();
-      await writable.write(values.join("\n") + (values.length ? "\\n" : ""));
-      await writable.close();
     }
     function renderSavedSources() {
       savedSourcesList.innerHTML = "";
       getSavedSources().forEach(value => {
         const item = document.createElement("div"); item.className = "saved-source-item";
         const text = document.createElement("span"); text.textContent = value;
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:5px;flex:0 0 auto;";
         const use = document.createElement("button"); use.type = "button"; use.textContent = "Use";
         use.addEventListener("click", () => {
           bottomTextInput.value = value;
           bottomTextInput.dispatchEvent(new Event("input", { bubbles: true }));
           savedSourcesList.classList.remove("visible");
         });
-        const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
-        remove.style.cssText = "background:#702b35;border-color:#a94452;";
-        remove.addEventListener("click", async () => {
-          setSavedSources(getSavedSources().filter(x => x !== value));
-          try { await syncSourcesToTxt(); } catch (e) { console.warn("তথ্যসূত্র TXT আপডেট হয়নি", e); }
-          if (bottomTextInput.value.trim() === value) {
-            bottomTextInput.value = "";
-            bottomTextInput.dispatchEvent(new Event("input", { bubbles: true }));
-          }
-        });
-        actions.append(use, remove); item.append(text, actions); savedSourcesList.appendChild(item);
+        item.append(text, use); savedSourcesList.appendChild(item);
       });
-      savedSourcesList.classList.toggle("visible", savedSourcesList.dataset.open === "1");
+      savedSourcesList.classList.toggle("visible", savedSourcesList.dataset.open === "1" && savedSourcesList.children.length > 0);
     }
     async function readSourceFileFromDir(dir) {
       try {
         const fileHandle = await dir.getFileHandle("তথ্যসূত্র.txt", { create: true });
         const file = await fileHandle.getFile();
-        const values = (await file.text()).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-        setSavedSources(values);
+        const values = (await file.text()).split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+        setSavedSources(Array.from(new Set([...values, ...getSavedSources()])));
       } catch (e) { console.warn("তথ্যসূত্র ফাইল পড়া যায়নি", e); }
     }
-    // Gemini suggestions stay preview-only until explicitly confirmed.
-    document.addEventListener("confirm-source-request", async (event) => {
-      const value = String(event.detail || "").trim();
-      if (!value || value === "উল্লেখ নেই") return;
-      setSavedSources([...getSavedSources(), value]);
-      bottomTextInput.value = value;
-      bottomTextInput.dispatchEvent(new Event("input", { bubbles: true }));
-      try { await syncSourcesToTxt(); } catch (e) { console.warn("তথ্যসূত্র TXT-তে সেভ হয়নি", e); }
-    });
+    async function writeSourceFileToDir() {
+      if (!sourceDirectoryHandle) return;
+      const handle = await sourceDirectoryHandle.getFileHandle("তথ্যসূত্র.txt", { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(getSavedSources().join("\\n") + (getSavedSources().length ? "\\n" : ""));
+      await writable.close();
+    }
     saveSourceBtn.addEventListener("click", async () => {
       const value = bottomTextInput.value.trim();
       if (!value) return;
-      setSavedSources([...getSavedSources(), value]);
-      try { await syncSourcesToTxt(); } catch (e) { console.warn(e); }
+      setSavedSources(Array.from(new Set([...getSavedSources(), value])));
+      try { await writeSourceFileToDir(); } catch (e) { console.warn(e); }
       saveSourceBtn.hidden = true;
     });
     bottomTextInput.addEventListener("input", () => {
       saveSourceBtn.hidden = !bottomTextInput.value.trim() || getSavedSources().includes(bottomTextInput.value.trim());
     });
     sourceListToggle.addEventListener("click", () => {
-      savedSourcesList.dataset.open = savedSourcesList.dataset.open === "1" ? "0" : "1";
+      const opening = savedSourcesList.dataset.open !== "1";
+      savedSourcesList.dataset.open = opening ? "1" : "0";
       renderSavedSources();
+      if (opening && savedSourcesList.classList.contains("visible")) {
+        const rect = sourceListToggle.getBoundingClientRect();
+        const width = Math.min(360, window.innerWidth - 24);
+        savedSourcesList.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
+        savedSourcesList.style.top = Math.min(rect.bottom + 6, window.innerHeight - 240) + "px";
+      }
     });
     chooseSourceFolderBtn.addEventListener("click", async () => {
       if (typeof window.showDirectoryPicker !== "function") {
-        alert("এই সুবিধার জন্য Chrome বা Edge ব্রাউজার ব্যবহার করুন।"); return;
+        alert("এই সুবিধার জন্য Chrome বা Edge ব্রাউজার ব্যবহার করুন।");
+        return;
       }
       try {
         if (savedSourceDirectoryHandle && !sourceDirectoryHandle) {
@@ -3695,6 +3683,7 @@
           await saveDirectoryHandleToDb(SOURCE_DIR_KEY, sourceDirectoryHandle);
         }
         await readSourceFileFromDir(sourceDirectoryHandle);
+        await writeSourceFileToDir();
         chooseSourceFolderBtn.classList.add("connected");
       } catch (e) { if (e.name !== "AbortError") console.warn(e); }
     });
@@ -4043,10 +4032,15 @@
           sourceSuggestion.hidden = true;
           return;
         }
-        // আগেই সেভ করা থাকলেও নতুন ছবির তথ্যসূত্র কেবল preview-তেই থাকবে।
-        if (JSON.parse(localStorage.getItem("saved_sources_v1") || "[]").includes(candidate)) {
-          sourceSuggestionValue.textContent = candidate;
-          sourceSuggestion.hidden = false;
+        // আগে কনফার্ম করা একই তথ্যসূত্র হলে আর কনফার্ম প্রস্তাব দেখাবে না;
+        // নতুন ছবিতে একই তথ্যসূত্র পাওয়া গেলে সেটি সরাসরি তথ্যসূত্র ঘরে বসবে।
+        if (candidate === confirmedGeminiSource) {
+          sourceInput.value = candidate;
+          sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
+          sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+          pendingGeminiSource = "";
+          sourceSuggestion.hidden = true;
+          try { localStorage.removeItem(PENDING_SOURCE_STORAGE); } catch (_) {}
           return;
         }
         sourceSuggestionValue.textContent = candidate;
@@ -4054,17 +4048,24 @@
       }
       try {
         keyInput.value = localStorage.getItem(KEY_STORAGE) || "";
+        confirmedGeminiSource = (localStorage.getItem(CONFIRMED_SOURCE_STORAGE) || "").trim();
         showPendingSource(localStorage.getItem(PENDING_SOURCE_STORAGE) || "");
       } catch (_) {}
       confirmSourceButton.addEventListener("click", () => {
         const acceptedSource = (pendingGeminiSource || sourceSuggestionValue.textContent || "").trim();
-        if (!acceptedSource || acceptedSource === "উল্লেখ নেই") return;
-        document.dispatchEvent(new CustomEvent("confirm-source-request", { detail: acceptedSource }));
+        if (!acceptedSource) return;
+
+        // কনফার্ম করা মাত্র প্রস্তাবের পাশের লেখা সরিয়ে তথ্যসূত্র ইনপুটে বসাও।
+        sourceInput.value = acceptedSource;
+        sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
+        sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+
         confirmedGeminiSource = acceptedSource;
         try {
           localStorage.setItem(CONFIRMED_SOURCE_STORAGE, acceptedSource);
           localStorage.removeItem(PENDING_SOURCE_STORAGE);
         } catch (_) {}
+
         pendingGeminiSource = "";
         sourceSuggestionValue.textContent = "";
         sourceSuggestion.hidden = true;
