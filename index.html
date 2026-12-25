@@ -246,7 +246,7 @@
       animation: canvasCaretBlink 1s steps(2, start) infinite;
     }
     @keyframes canvasCaretBlink { to { visibility: hidden; } }
-    .canvas-main-text-editor::selection { background: rgba(66,165,245,.55); }
+    .canvas-main-text-editor::selection { background: transparent; color: transparent; }
     .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: pan-y; }
     .source-tools { gap: 3px; align-items: center; }
     .source-tools button { padding: 3px 6px; font-size: 9px; }
@@ -3875,6 +3875,7 @@
       canvasEditorOpen = false;
       canvasMainTextEditor.style.display = "none";
       canvasMainTextCaret.style.display = "none";
+      activeCanvasSelection = null;
       if (!commit) canvasMainTextEditor.value = canvasEditorOriginalValue;
       if (commit && textInput.value !== canvasMainTextEditor.value) {
         textInput.value = canvasMainTextEditor.value;
@@ -3886,17 +3887,31 @@
       if (restoreFocus) textInput.focus();
     }
 
+    function syncCanvasEditorSelection() {
+      if (!canvasEditorOpen) return;
+      const start = canvasMainTextEditor.selectionStart ?? 0;
+      const end = canvasMainTextEditor.selectionEnd ?? start;
+      activeCanvasSelection = end > start ? { start, end } : null;
+      if (cachedMainLayout) render();
+      requestAnimationFrame(updateCanvasMainTextCaret);
+    }
+
     function updateCanvasMainTextCaret() {
       if (!canvasEditorOpen || document.activeElement !== canvasMainTextEditor) {
         canvasMainTextCaret.style.display = "none";
         return;
       }
       const editor = canvasMainTextEditor;
-      const cs = getComputedStyle(editor);
       const start = editor.selectionStart ?? editor.value.length;
+      const end = editor.selectionEnd ?? start;
+      if (start !== end) {
+        canvasMainTextCaret.style.display = "none";
+        return;
+      }
+      const cs = getComputedStyle(editor);
       const before = editor.value.slice(0, start);
       const marker = document.createElement("span");
-      marker.textContent = "\\u200b";
+      marker.textContent = "\u200b";
       Object.assign(canvasCaretMeasure.style, {
         left: editor.style.left, top: editor.style.top,
         width: editor.style.width, font: cs.font,
@@ -3908,15 +3923,31 @@
         wordBreak: cs.wordBreak, transform: cs.transform
       });
       canvasCaretMeasure.replaceChildren(document.createTextNode(before), marker);
-      const mr = marker.getBoundingClientRect();
+      const markerRect = marker.getBoundingClientRect();
       const stageRect = canvasStage.getBoundingClientRect();
       const fontSize = parseFloat(cs.fontSize) || 16;
       const lineHeight = parseFloat(cs.lineHeight) || fontSize * 1.15;
-      // দাঁড়ি (।)-এর দৃশ্যমান উচ্চতার কাছাকাছি, সামান্য বেশি:
-      // আগের canvas glyph metrics কিছু ফন্টে খুব কম মাপ দিচ্ছিল।
-      const caretHeight = Math.min(lineHeight, Math.max(fontSize * 1.08, fontSize + 2));
-      canvasMainTextCaret.style.left = `${mr.left - stageRect.left}px`;
-      canvasMainTextCaret.style.top = `${mr.top - stageRect.top + (lineHeight - caretHeight) / 2}px`;
+
+      // Measure a nearby visible glyph so the caret follows the actual glyph
+      // height/baseline instead of being centered against the full line box.
+      const chars = Array.from(editor.value);
+      const charBefore = chars.length ? (chars[Math.max(0, Array.from(editor.value.slice(0, start)).length - 1)] || "") : "";
+      const charAfter = editor.value.slice(start, start + 2);
+      const sample = (charBefore && !/\s/.test(charBefore)) ? charBefore :
+        (charAfter && !/^\s/.test(charAfter) ? Array.from(charAfter)[0] : "অ");
+      const measureCanvas = document.createElement("canvas");
+      const measureCtx = measureCanvas.getContext("2d");
+      measureCtx.font = cs.font;
+      const metrics = measureCtx.measureText(sample);
+      const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.78;
+      const descent = metrics.actualBoundingBoxDescent || fontSize * 0.18;
+      const glyphHeight = Math.max(2, ascent + descent);
+      const caretHeight = Math.min(lineHeight, glyphHeight + 2);
+      const baselineOffset = (lineHeight - fontSize) / 2 + ascent;
+      const caretTop = markerRect.top - stageRect.top + baselineOffset - ascent - 1;
+
+      canvasMainTextCaret.style.left = `${markerRect.left - stageRect.left}px`;
+      canvasMainTextCaret.style.top = `${caretTop}px`;
       canvasMainTextCaret.style.height = `${caretHeight}px`;
       canvasMainTextCaret.style.display = "block";
     }
@@ -3953,6 +3984,7 @@
       canvasMainTextEditor.scrollLeft = 0;
       canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
       canvasEditorOpen = true;
+      activeCanvasSelection = null;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
       requestAnimationFrame(updateCanvasMainTextCaret);
@@ -3969,11 +4001,12 @@
 
     canvasMainTextEditor.addEventListener("input", () => {
       syncCanvasEditorToMainText();
-      requestAnimationFrame(updateCanvasMainTextCaret);
+      syncCanvasEditorSelection();
     });
-    ["keyup", "click", "select", "scroll", "focus"].forEach((eventName) => {
-      canvasMainTextEditor.addEventListener(eventName, () => requestAnimationFrame(updateCanvasMainTextCaret));
+    ["keyup", "click", "select", "mouseup", "focus"].forEach((eventName) => {
+      canvasMainTextEditor.addEventListener(eventName, syncCanvasEditorSelection);
     });
+    canvasMainTextEditor.addEventListener("scroll", () => requestAnimationFrame(updateCanvasMainTextCaret));
     canvasMainTextEditor.addEventListener("paste", (e) => {
       const clipboard = e.clipboardData || window.clipboardData;
       if (!clipboard) return;
