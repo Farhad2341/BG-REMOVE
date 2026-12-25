@@ -208,24 +208,55 @@
       color: #fff;
       font: 12px/1.45 "Hind Siliguri", sans-serif;
     }
-    .canvas-main-text-editor {
+    .canvas-main-text-popup {
       position: absolute;
-      z-index: 20;
+      inset: 0;
+      z-index: 100;
       display: none;
-      margin: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 3%;
+      background: rgba(0, 0, 0, .72);
+      cursor: default;
+    }
+    .canvas-main-text-popup.open { display: flex; }
+    .canvas-main-text-close {
+      position: absolute;
+      top: calc(3% + 10px);
+      right: calc(3% + 10px);
+      z-index: 2;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
       padding: 0;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 50%;
+      background: #d9364f;
+      color: #fff;
+      font:  bold 25px/1 Arial, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,.4);
+    }
+    .canvas-main-text-close:hover { background: #b9233b; }
+    .canvas-main-text-editor {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 18px;
       resize: none;
-      overflow: hidden;
-      border: 0;
-      border-radius: 0;
-      outline: 1px dashed rgba(66, 165, 245, .85);
-      background: transparent;
-      color: transparent;
-      -webkit-text-fill-color: transparent;
-      /* ChatGPT-এর মতো চিকন, কালো native text caret */
-      caret-color: transparent !important;
+      overflow: auto;
+      border: 1px solid #6aa9ff;
+      border-radius: 10px;
+      outline: none;
+      background: #171724;
+      color: #fff;
+      -webkit-text-fill-color: #fff;
+      caret-color: #fff !important;
       -webkit-tap-highlight-color: transparent;
-      box-shadow: none;
+      box-shadow: 0 12px 40px rgba(0,0,0,.5);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       word-break: normal;
@@ -235,6 +266,11 @@
       text-align: left;
       transform-origin: top left;
       overscroll-behavior: contain;
+      font-family: "Hind Siliguri", sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+      user-select: text;
+      -webkit-user-select: text;
     }
     .canvas-main-text-caret {
       position: absolute;
@@ -3851,11 +3887,31 @@
 
     canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
 
+    const canvasMainTextPopup = document.createElement("div");
+    canvasMainTextPopup.className = "canvas-main-text-popup";
+    canvasMainTextPopup.setAttribute("role", "dialog");
+    canvasMainTextPopup.setAttribute("aria-label", "মেইন টেক্সট এডিটর");
     const canvasMainTextEditor = document.createElement("textarea");
     canvasMainTextEditor.className = "canvas-main-text-editor";
-    canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসে মেইন টেক্সট সম্পাদনা");
+    canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসের মেইন টেক্সট সম্পাদনা");
     canvasMainTextEditor.setAttribute("spellcheck", "false");
-    canvasStage.appendChild(canvasMainTextEditor);
+    canvasMainTextPopup.appendChild(canvasMainTextEditor);
+    const canvasMainTextClose = document.createElement("button");
+    canvasMainTextClose.className = "canvas-main-text-close";
+    canvasMainTextClose.type = "button";
+    canvasMainTextClose.textContent = "×";
+    canvasMainTextClose.setAttribute("aria-label", "এডিটর বন্ধ করুন");
+    canvasMainTextClose.title = "বন্ধ করুন";
+    canvasMainTextPopup.appendChild(canvasMainTextClose);
+    canvasMainTextClose.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCanvasMainTextEditor(false, true);
+    });
+    canvasStage.appendChild(canvasMainTextPopup);
+    canvasMainTextPopup.addEventListener("click", (e) => {
+      if (e.target === canvasMainTextPopup) closeCanvasMainTextEditor(false, true);
+    });
     const canvasMainTextCaret = document.createElement("div");
     canvasMainTextCaret.className = "canvas-main-text-caret";
     canvasStage.appendChild(canvasMainTextCaret);
@@ -3873,7 +3929,7 @@
     function closeCanvasMainTextEditor(restoreFocus = false, commit = true) {
       if (!canvasEditorOpen) return;
       canvasEditorOpen = false;
-      canvasMainTextEditor.style.display = "none";
+      canvasMainTextPopup.classList.remove("open");
       canvasMainTextCaret.style.display = "none";
       activeCanvasSelection = null;
       if (!commit) canvasMainTextEditor.value = canvasEditorOriginalValue;
@@ -3953,41 +4009,17 @@
     }
 
     function openCanvasMainTextEditor() {
-      const layout = getMainTextLayout(textInput.value, getMargins().left, getMargins().right, getMargins().top, getMargins().mid);
-      if (!layout || !textInput.value.trim()) return;
-      const canvasRect = canvas.getBoundingClientRect();
-      const stageRect = canvasStage.getBoundingClientRect();
-      const scaleX = canvasRect.width / CANVAS_W;
-      const scaleY = canvasRect.height / CANVAS_H;
-      const margins = getMargins();
-      const left = canvasRect.left - stageRect.left + layout.textBoxLeft * scaleX;
-      const top = canvasRect.top - stageRect.top + layout.textBoxTop * scaleY;
-      const width = Math.max(80, layout.textBoxWidth * scaleX);
-      const height = Math.max(70, (margins.mid - layout.textBoxTop - 4) * scaleY);
+      if (!textInput.value.trim()) return;
       canvasEditorOriginalValue = textInput.value;
       canvasMainTextEditor.value = textInput.value;
-      canvasMainTextEditor.style.left = `${left}px`;
-      canvasMainTextEditor.style.top = `${top}px`;
-      canvasMainTextEditor.style.width = `${width}px`;
-      canvasMainTextEditor.style.height = `${height}px`;
-      canvasMainTextEditor.style.fontFamily = layout.fontFamily;
-      const editorFontSize = layout.fontSize * scaleY;
-      // ক্যানভাসের মূল লাইন-গ্যাপ বজায় রেখে কার্সারকে লেখার লাইনের উচ্চতায় রাখে।
-      const editorLineHeight = Math.min(layout.lineHeight, layout.fontSize * 1.15) * scaleY;
-      canvasMainTextEditor.style.fontSize = `${editorFontSize}px`;
-      canvasMainTextEditor.style.lineHeight = `${editorLineHeight}px`;
-      canvasMainTextEditor.style.caretColor = 'transparent';
-      canvasMainTextEditor.style.display = "block";
-      canvasMainTextEditor.style.height = `${height}px`;
-      canvasMainTextEditor.style.width = `${width}px`;
-      canvasMainTextEditor.scrollTop = 0;
-      canvasMainTextEditor.scrollLeft = 0;
-      canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
+      canvasMainTextEditor.style.fontFamily = '"Hind Siliguri", sans-serif';
+      canvasMainTextEditor.style.fontSize = "18px";
+      canvasMainTextEditor.style.lineHeight = "1.6";
+      canvasMainTextPopup.classList.add("open");
       canvasEditorOpen = true;
       activeCanvasSelection = null;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
-      requestAnimationFrame(updateCanvasMainTextCaret);
     }
 
     function syncCanvasEditorToMainText() {
@@ -4019,10 +4051,6 @@
       canvasMainTextEditor.setRangeText(clean, start, end, "end");
       syncCanvasEditorToMainText();
     });
-    canvasMainTextEditor.addEventListener("blur", () => {
-      // Blur-এ সম্পাদিত লেখা রেখে এডিটর বন্ধ হবে; দ্রুত ক্লিক/সিলেকশনে লেখা হারাবে না।
-      window.setTimeout(() => closeCanvasMainTextEditor(false, true), 100);
-    });
     canvasMainTextEditor.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -4036,7 +4064,7 @@
       }
     });
     window.addEventListener("resize", () => requestAnimationFrame(updateCanvasMainTextCaret));
-    canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
+    canvasMainTextPopup.addEventListener("mousedown", (e) => e.stopPropagation());
     canvasMainTextEditor.addEventListener("click", (e) => e.stopPropagation());
 
     canvas.addEventListener("dblclick", (e) => {
