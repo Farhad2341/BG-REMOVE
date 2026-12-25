@@ -804,7 +804,25 @@
     <button type="button" class="btn-save-no" id="cancelSaveToFolderBtn">না</button>
   </div>
 
-  <script>
+  
+  <style>
+    #canvasTextEditorOverlay {position:fixed; z-index:99999; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.48); box-sizing:border-box; overflow:hidden;}
+    #canvasTextEditorOverlay.open {display:flex}
+    #canvasTextEditorPanel {width:90%; height:85%; max-width:900px; max-height:700px; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px; padding:12px; background:#20202c; color:#fff; border:1px solid #555; border-radius:12px; box-sizing:border-box; overflow:hidden;}
+    #canvasTextEditorPanel textarea {min-height:0; width:100%; height:100%; resize:none; padding:12px; font-family:inherit; font-size:22px; line-height:1.5; background:#fff; color:#161616; border:1px solid #aaa; border-radius:6px; box-sizing:border-box; white-space:pre-wrap;}
+    #canvasTextEditorPanel .actions {display:flex; justify-content:flex-end; gap:8px; flex-wrap:nowrap; min-height:0; position:static; visibility:visible; opacity:1;}
+    #canvasTextEditorPanel button {cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:8px 16px; border:0; border-radius:6px; font:inherit; font-size:14px; line-height:1.3; color:#fff; background:#555; visibility:visible; opacity:1; flex:0 0 auto; width:auto; height:auto;}
+    #canvasTextEditorPanel #canvasTextEditorSave {background:#16a34a; color:#fff;}
+    #canvasTextEditorPanel #canvasTextEditorCancel {background:#dc2626; color:#fff;}
+  </style>
+  <div id="canvasTextEditorOverlay" role="dialog" aria-modal="true" aria-label="ক্যানভাসের লেখা এডিট">
+    <div id="canvasTextEditorPanel">
+      <strong>মেইন টেক্সট এডিট</strong>
+      <textarea id="canvasTextEditorInput" spellcheck="false"></textarea>
+      <div class="actions"><button type="button" id="canvasTextEditorCancel">বাতিল</button><button type="button" id="canvasTextEditorSave">সেভ</button></div>
+    </div>
+  </div>
+<script>
     const FB_PAGE_ID = "1263032226885770";
     const FB_PAGE_ACCESS_TOKEN = "EAARQGiDf5HYBTQRLrfpYarResZAEZARcOdFFGJFYvfDls9ZCG9GdUESu1AZBFQcyqnTBxAu8ZCQ6E11myH50aZCup2LXZAnEnHIVqhlFgEJhJOWpwtyg09fXCgTk96vcuQvW4IqnxLivcoMlbUr88NlknjF8Se6NCe6NBoEUJM6tLEmYCqGDCgDpP1DjD8IMr4ZBu29MUdW8";
     const GRAPH_API_VERSION = "v27.0";
@@ -4247,6 +4265,79 @@
       });
     })();
 
-  </script>
+  
+    // Double-click main canvas text to edit its displayed line breaks.
+    (() => {
+      const overlay = document.getElementById("canvasTextEditorOverlay");
+      const editor = document.getElementById("canvasTextEditorInput");
+      let initial = "", original = "";
+      function positionEditor() {
+        if (!overlay.classList.contains("open")) return;
+        const r = canvas.getBoundingClientRect();
+        const left = Math.max(0, r.left), top = Math.max(0, r.top);
+        const right = Math.min(window.innerWidth, r.right), bottom = Math.min(window.innerHeight, r.bottom);
+        Object.assign(overlay.style, {left:left+"px", top:top+"px", width:Math.max(0,right-left)+"px", height:Math.max(0,bottom-top)+"px"});
+      }
+      function closeEditor() {
+        overlay.classList.remove("open");
+        canvas.focus({preventScroll:true});
+      }
+      canvas.addEventListener("dblclick", e => {
+        if (e.altKey || spaceHandHeld || !cachedMainLayout) return;
+        const pos = getCanvasCoords(e);
+        if (!isPointOverMainText(pos, cachedMainLayout)) return;
+        e.preventDefault();
+        clearAllSelections(); hideHighlightPopover();
+        original = textInput.value;
+        initial = cachedMainLayout.lineItems.map(line => line.text).join("\n");
+        editor.value = initial;
+        overlay.classList.add("open"); positionEditor();
+        editor.focus(); render();
+      });
+      document.getElementById("canvasTextEditorCancel").onclick = closeEditor;
+      document.getElementById("canvasTextEditorSave").onclick = () => {
+        if (editor.value !== initial) {
+          // Translate the displayed lines back to the original text. Automatic
+          // canvas wraps must not become permanent newline characters.
+          const lines = cachedMainLayout && cachedMainLayout.lineItems;
+          let displayToRaw = [], cursor = 0;
+          if (lines) {
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              if (i) { displayToRaw.push(lines[i-1].end); cursor++; }
+              for (let j = 0; j < line.text.length; j++) {
+                displayToRaw.push(Math.min(line.end, line.start + j)); cursor++;
+              }
+            }
+          }
+          displayToRaw.push(original.length);
+          const changed = editor.value;
+          let start = 0, suffix = 0;
+          while (start < initial.length && start < changed.length && initial[start] === changed[start]) start++;
+          while (suffix < initial.length - start && suffix < changed.length - start && initial[initial.length-1-suffix] === changed[changed.length-1-suffix]) suffix++;
+          const rawStart = displayToRaw[start] ?? start;
+          const rawEnd = displayToRaw[initial.length-suffix] ?? original.length;
+          const inserted = changed.slice(start, changed.length-suffix);
+          const updated = original.slice(0, rawStart) + inserted + original.slice(rawEnd);
+          const delta = inserted.length - (rawEnd - rawStart);
+          // Keep existing highlight styles and their positions attached to text.
+          highlightRanges = highlightRanges.map(r => {
+            const move = (v, end) => v <= rawStart ? v : v >= rawEnd ? v + delta : rawStart + (end ? inserted.length : 0);
+            return {...r, start:move(r.start, false), end:move(r.end, true)};
+          }).filter(r => r.end > r.start);
+          textInput.value = updated;
+          textInput.dispatchEvent(new Event("input", {bubbles:true}));
+        }
+        closeEditor();
+      };
+      overlay.addEventListener("click", e => { if (e.target === overlay) closeEditor(); });
+      overlay.addEventListener("keydown", e => {
+        e.stopPropagation();
+        if (e.key === "Escape") { e.preventDefault(); closeEditor(); }
+      });
+      window.addEventListener("resize", positionEditor);
+      window.addEventListener("scroll", positionEditor, true);
+    })();
+</script>
 </body>
 </html>
