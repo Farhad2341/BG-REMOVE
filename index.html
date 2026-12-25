@@ -283,7 +283,8 @@
       animation: canvasCaretBlink 1s steps(2, start) infinite;
     }
     @keyframes canvasCaretBlink { to { visibility: hidden; } }
-    .canvas-main-text-editor::selection { background: transparent; color: transparent; }
+    .canvas-main-text-editor::selection { background: rgba(54, 145, 255, .88); color: #ffffff; }
+    .canvas-main-text-editor::-moz-selection { background: rgba(54, 145, 255, .88); color: #ffffff; }
     .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: pan-y; }
     .source-tools { gap: 3px; align-items: center; }
     .source-tools button { padding: 3px 6px; font-size: 9px; }
@@ -3969,9 +3970,11 @@
       const before = editor.value.slice(0, start);
       const marker = document.createElement("span");
       marker.textContent = "\u200b";
+      const editorRect = editor.getBoundingClientRect();
+      const stageRect = canvasStage.getBoundingClientRect();
       Object.assign(canvasCaretMeasure.style, {
-        left: editor.style.left, top: editor.style.top,
-        width: editor.style.width, font: cs.font,
+        left: `${editorRect.left - stageRect.left}px`, top: `${editorRect.top - stageRect.top}px`,
+        width: `${editorRect.width}px`, font: cs.font,
         fontFamily: cs.fontFamily, fontSize: cs.fontSize,
         fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
         lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing,
@@ -3981,7 +3984,6 @@
       });
       canvasCaretMeasure.replaceChildren(document.createTextNode(before), marker);
       const markerRect = marker.getBoundingClientRect();
-      const stageRect = canvasStage.getBoundingClientRect();
       const fontSize = parseFloat(cs.fontSize) || 16;
       const lineHeight = parseFloat(cs.lineHeight) || fontSize * 1.15;
 
@@ -4021,10 +4023,12 @@
       const scaleX = (stageRect.width || CANVAS_W) / CANVAS_W;
       const scaleY = (stageRect.height || CANVAS_H) / CANVAS_H;
       if (layout) {
-        canvasMainTextEditor.style.left = `${layout.textBoxLeft * scaleX}px`;
-        canvasMainTextEditor.style.top = `${layout.textBoxTop * scaleY}px`;
-        canvasMainTextEditor.style.width = `${layout.textBoxWidth * scaleX}px`;
-        canvasMainTextEditor.style.height = `${Math.max(40, (CANVAS_H - layout.textBoxTop - 8) * scaleY)}px`;
+        // পপআপের মাঝখানে এডিটর থাকবে; তবে ক্যানভাসের একই text-column width,
+        // font size এবং line-height বজায় থাকবে যাতে লাইন ভাঙা একই থাকে।
+        canvasMainTextEditor.style.left = "auto";
+        canvasMainTextEditor.style.top = "auto";
+        canvasMainTextEditor.style.width = `${Math.min(layout.textBoxWidth * scaleX, stageRect.width * .9)}px`;
+        canvasMainTextEditor.style.height = `${Math.min(Math.max(120, (CANVAS_H - layout.textBoxTop - 8) * scaleY), stageRect.height * .78)}px`;
         canvasMainTextEditor.style.fontFamily = `${MAIN_FONT}, \"Hind Siliguri\", sans-serif`;
         canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
         canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
