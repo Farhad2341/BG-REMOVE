@@ -218,36 +218,6 @@
     .gemini-source-suggestion { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
     .gemini-source-suggestion button { padding:2px 5px; font-size:9px; line-height:1.2; }
 
-
-    /* Main text double-click editor */
-    .canvas-text-edit-backdrop {
-      position: fixed; inset: 0; z-index: 100000;
-      display: none; align-items: center; justify-content: center;
-      background: rgba(0,0,0,.58); padding: 12px;
-    }
-    .canvas-text-edit-backdrop.visible { display: flex; }
-    .canvas-text-edit-dialog {
-      width: min(900px, 92%); height: min(760px, 86%);
-      max-width: 92%; max-height: 86%;
-      display: flex; flex-direction: column; gap: 10px;
-      padding: 14px; background: #1e1e2d; color: #fff;
-      border: 1px solid #555577; border-radius: 10px;
-      box-shadow: 0 18px 55px rgba(0,0,0,.65);
-      font-family: "Hind Siliguri", sans-serif;
-    }
-    .canvas-text-edit-head { display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:700; }
-    .canvas-text-edit-area {
-      flex: 1; min-height: 0; width:100%; resize:none;
-      padding:14px; border:1px solid #50506b; border-radius:7px;
-      background:#11111c; color:#fff; outline:none;
-      font: 22px/1.45 "Hind Siliguri", sans-serif;
-      white-space:pre-wrap; overflow-wrap:anywhere;
-    }
-    .canvas-text-edit-actions { display:flex; justify-content:flex-end; gap:8px; }
-    .canvas-text-edit-actions button { flex:0 0 auto; min-width:82px; }
-    .canvas-text-edit-cancel { background:#39394d; }
-    .canvas-text-edit-save { background:#1565c0; }
-
     .canvas-edit-hint {
       position: fixed;
       z-index: 99998;
@@ -3841,68 +3811,6 @@
 
     canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
 
-
-    // ক্যানভাসের Main Text-এ ডাবল ক্লিক করলে ক্যানভাসের সীমানার ভেতরে এডিটর খুলবে।
-    const canvasTextEditBackdrop = document.getElementById("canvasTextEditBackdrop");
-    const canvasTextEditArea = document.getElementById("canvasTextEditArea");
-    const canvasTextEditSave = document.getElementById("canvasTextEditSave");
-    const canvasTextEditClose = document.getElementById("canvasTextEditClose");
-    const canvasTextEditCancel = document.getElementById("canvasTextEditCancel");
-
-    function closeCanvasTextEditor() {
-      canvasTextEditBackdrop.classList.remove("visible");
-      canvasTextEditBackdrop.setAttribute("aria-hidden", "true");
-    }
-    function openCanvasTextEditor() {
-      const layout = cachedMainLayout;
-      if (!layout || !layout.lineItems || !layout.lineItems.length) return;
-      // এডিটরটি ক্যানভাসের দৃশ্যমান সীমানার মধ্যেই অবস্থান করবে।
-      const canvasRect = canvas.getBoundingClientRect();
-      canvasTextEditBackdrop.style.left = `${canvasRect.left}px`;
-      canvasTextEditBackdrop.style.top = `${canvasRect.top}px`;
-      canvasTextEditBackdrop.style.width = `${canvasRect.width}px`;
-      canvasTextEditBackdrop.style.height = `${canvasRect.height}px`;
-      canvasTextEditBackdrop.style.right = "auto";
-      canvasTextEditBackdrop.style.bottom = "auto";
-      // Canvas-এ যেভাবে লাইন ভেঙে দেখানো হচ্ছে, এডিটরেও ঠিক সেই লাইন ব্রেক রাখা হয়।
-      canvasTextEditArea.value = layout.lineItems.map(item => item.text || "").join("\n");
-      canvasTextEditBackdrop.classList.add("visible");
-      canvasTextEditBackdrop.setAttribute("aria-hidden", "false");
-      requestAnimationFrame(() => {
-        canvasTextEditArea.focus();
-        canvasTextEditArea.setSelectionRange(canvasTextEditArea.value.length, canvasTextEditArea.value.length);
-      });
-    }
-    canvas.addEventListener("dblclick", (e) => {
-      const pos = getCanvasCoords(e);
-      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
-        e.preventDefault();
-        e.stopPropagation();
-        openCanvasTextEditor();
-      }
-    });
-    function saveCanvasTextEditor() {
-      const nextText = canvasTextEditArea.value;
-      if (nextText !== textInput.value) {
-        pushUndoStep();
-        textInput.value = nextText;
-        handleMainTextChange({ isPaste: false });
-      }
-      closeCanvasTextEditor();
-    }
-    canvasTextEditSave.addEventListener("click", saveCanvasTextEditor);
-    canvasTextEditClose.addEventListener("click", closeCanvasTextEditor);
-    canvasTextEditCancel.addEventListener("click", closeCanvasTextEditor);
-    canvasTextEditBackdrop.addEventListener("mousedown", (e) => {
-      if (e.target === canvasTextEditBackdrop) closeCanvasTextEditor();
-    });
-    canvasTextEditArea.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeCanvasTextEditor();
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") saveCanvasTextEditor();
-    });
-
-
-
     canvas.addEventListener("mouseleave", () => {
       if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) canvas.style.cursor = "default";
     });
@@ -4340,20 +4248,5 @@
     })();
 
   </script>
-
-  <div class="canvas-text-edit-backdrop" id="canvasTextEditBackdrop" aria-hidden="true">
-    <div class="canvas-text-edit-dialog" role="dialog" aria-modal="true" aria-label="মূল লেখা সম্পাদনা">
-      <div class="canvas-text-edit-head">
-        <span>মূল লেখা সম্পাদনা</span>
-        <button type="button" class="canvas-text-edit-cancel" id="canvasTextEditClose" aria-label="বন্ধ করুন">✕</button>
-      </div>
-      <textarea class="canvas-text-edit-area" id="canvasTextEditArea" spellcheck="false"></textarea>
-      <div class="canvas-text-edit-actions">
-        <button type="button" class="canvas-text-edit-cancel" id="canvasTextEditCancel">বাতিল</button>
-        <button type="button" class="canvas-text-edit-save" id="canvasTextEditSave">সেভ</button>
-      </div>
-    </div>
-  </div>
-
 </body>
 </html>
