@@ -3112,26 +3112,49 @@
     let bipDirectoryHandle = null;
     let bipFileHandle = null;
     let bipWordMap = new Map();
-    let bipNoSlashWords = new Set();
     let bipApplyTimer = null;
     let bipSaveTimer = null;
+    // সর্বশেষ অটো-স্ল্যাশ দেওয়া লেখা রাখা হয়, যাতে ব্যবহারকারী নিজে slash মুছলে
+    // সেই শব্দটি অভিধান থেকে বাদ দিয়ে ভবিষ্যতের জন্যও স্বয়ংক্রিয় প্রয়োগ বন্ধ করা যায়।
+    let lastBipAppliedText = null;
+
+    function countWholeWordOccurrences(text, word) {
+      if (!text || !word) return 0;
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const matches = text.match(new RegExp(`(^|[^\\p{L}\\p{M}])${escaped}(?=$|[^\\p{L}\\p{M}])`, "gu"));
+      return matches ? matches.length : 0;
+    }
+
+    function rememberManuallyRemovedSlashes(currentText) {
+      if (lastBipAppliedText == null || !bipWordMap.size) {
+        lastBipAppliedText = currentText;
+        return;
+      }
+      let removedAny = false;
+      const previouslyMarked = Array.from(bipWordMap.entries());
+      for (const [plain, marked] of previouslyMarked) {
+        if (!marked.includes("/")) continue;
+        const beforeCount = countWholeWordOccurrences(lastBipAppliedText, marked);
+        const afterCount = countWholeWordOccurrences(currentText, plain);
+        if (beforeCount > 0 && afterCount > 0) {
+          bipWordMap.delete(plain);
+          removedAny = true;
+        }
+      }
+      lastBipAppliedText = currentText;
+      if (removedAny) {
+        clearTimeout(bipSaveTimer);
+        bipSaveTimer = setTimeout(writeBipFile, 250);
+      }
+    }
 
     function parseBipWords(content) {
       const map = new Map();
-      bipNoSlashWords = new Set();
       (content || "").split(/\r?\n/).forEach(line => {
         const marked = line.trim();
-        if (marked.startsWith("#NO_SLASH:")) {
-          const optedOutWord = marked.slice("#NO_SLASH:".length).trim();
-          if (optedOutWord) bipNoSlashWords.add(optedOutWord);
-          return;
-        }
-        // প্রতিটি অভিধান-শব্দে ঠিক একটি / থাকবে এবং সেটি শব্দের মাঝখানে থাকবে।
-        if (!marked || marked.startsWith("#") || (marked.match(/\//g) || []).length !== 1) return;
-        const slashAt = marked.indexOf("/");
-        if (slashAt <= 0 || slashAt >= marked.length - 1) return;
-        const plain = marked.replace("/", "").trim();
-        if (plain) map.set(plain, marked);
+        if (!marked || marked.startsWith("#") || !marked.includes("/")) return;
+        const plain = marked.replace(/\//g, "").trim();
+        if (plain && plain !== marked) map.set(plain, marked);
       });
       return map;
     }
@@ -3142,6 +3165,7 @@
         bipFileHandle = await bipDirectoryHandle.getFileHandle("Bip.txt", { create: true });
         const file = await bipFileHandle.getFile();
         bipWordMap = parseBipWords(await file.text());
+        lastBipAppliedText = textInput.value;
         bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ)`;
         bipFolderStatus.classList.add("active");
         applyBipWordsToMainText();
@@ -3157,7 +3181,6 @@
       try {
         const writable = await bipFileHandle.createWritable();
         const lines = Array.from(bipWordMap.entries()).map(([plain, marked]) => marked);
-        for (const plain of bipNoSlashWords) lines.push(`#NO_SLASH:${plain}`);
         await writable.write(lines.join("\n") + (lines.length ? "\n" : ""));
         await writable.close();
         bipFolderStatus.textContent = `Bip: ${bipDirectoryHandle.name} (${bipWordMap.size}টি শব্দ) ✓`;
@@ -3174,7 +3197,7 @@
       for (const token of candidates) {
         const marked = token.trim();
         const plain = marked.replace(/\//g, "").trim();
-        if (plain && (marked.match(/\//g) || []).length === 1 && !bipWordMap.has(plain) && !bipNoSlashWords.has(plain)) {
+        if (plain && marked.includes("/") && !bipWordMap.has(plain)) {
           bipWordMap.set(plain, marked);
           changed = true;
         }
@@ -3194,57 +3217,40 @@
       let changed = false;
       // দীর্ঘ শব্দ আগে বসালে ছোট শব্দের সঙ্গে আংশিক সংঘর্ষ কমে।
       const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
-      // পুরো শব্দ মিললেই / বসবে; খুন-এর নিয়ম খুনলি-তে প্রয়োগ হবে না।
-      const replaceWholeWords = (input) => {
-        let result = input;
-        for (const [plain, marked] of entries) {
-          const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          const pattern = new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}_])(${escaped})(?=$|[^\\p{L}\\p{M}\\p{N}_])`, "gu");
-          result = result.replace(pattern, (_match, before) => before + marked);
-        }
-        return result;
-      };
-      value = replaceWholeWords(value);
-      changed = value !== original;
+      for (const [plain, marked] of entries) {
+        if (!value.includes(plain)) continue;
+        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        // সম্পূর্ণ শব্দ মিললেই slash বসবে; বড় শব্দের ভেতরে ছোট শব্দ মিলবে না।
+        // যেমন: "খু/ন" -> "খুন", কিন্তু "খুনলি" অপরিবর্তিত থাকবে।
+        const next = value.replace(
+          new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+          (match, before) => before + marked
+        );
+        if (next !== value) { value = next; changed = true; }
+      }
       if (changed) {
-        const transformPrefix = (prefix) => replaceWholeWords(prefix);
+        const transformPrefix = (prefix) => {
+          let result = prefix;
+          for (const [plain, marked] of entries) {
+            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            result = result.replace(
+              new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+              (match, before) => before + marked
+            );
+          }
+          return result;
+        };
         const nextStart = transformPrefix(original.slice(0, start)).length;
         const nextEnd = transformPrefix(original.slice(0, end)).length;
         textInput.value = value;
         textInput.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
         handleMainTextChange({ isPaste: false });
       }
-    }
-
-    // Track the previous editor value separately: handleMainTextChange updates its own snapshot first.
-    let bipLastTextValue = textInput.value;
-
-    function removeManuallyUnmarkedWords(previousText, currentText) {
-      if (!bipFileHandle || !previousText || previousText === currentText) return;
-      const markedTokens = previousText.match(/[\p{L}\p{M}\p{N}_]*\/[\p{L}\p{M}\p{N}_]*/gu) || [];
-      if (!markedTokens.length) return;
-      const currentWords = new Set((currentText.match(/[\p{L}\p{M}\p{N}_]+/gu) || []));
-      let changed = false;
-      for (const token of markedTokens) {
-        // Only treat slash removal as an opt-out when the same complete word remains in the text.
-        if ((token.match(/\//g) || []).length !== 1) continue;
-        const plain = token.replace("/", "");
-        if (plain && currentWords.has(plain) && bipWordMap.has(plain)) {
-          bipWordMap.delete(plain);
-          bipNoSlashWords.add(plain);
-          changed = true;
-        }
-      }
-      if (changed) {
-        clearTimeout(bipSaveTimer);
-        bipSaveTimer = setTimeout(writeBipFile, 250);
-      }
+      lastBipAppliedText = textInput.value;
     }
 
     textInput.addEventListener("input", () => {
-      const currentText = textInput.value;
-      removeManuallyUnmarkedWords(bipLastTextValue, currentText);
-      bipLastTextValue = currentText;
+      rememberManuallyRemovedSlashes(textInput.value);
       saveSlashWordsFromText();
       clearTimeout(bipApplyTimer);
       bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 650);
