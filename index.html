@@ -228,6 +228,13 @@
       overflow-wrap: anywhere;
     }
     .canvas-main-text-editor::selection { background: rgba(66,165,245,.45); }
+    .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: auto; }
+    .source-tools { gap: 3px; align-items: center; }
+    .source-tools button { padding: 3px 6px; font-size: 9px; }
+    #savedSourcesList { max-height: 150px; overflow-y: auto; }
+    .saved-source-item { display:flex; align-items:center; gap:6px; width:100%; padding:5px 7px; background:#1d3557; border:1px solid #457b9d; border-radius:5px; color:#e0f7fa; font-size:11px; text-align:left; }
+    .saved-source-item span { flex:1; overflow-wrap:anywhere; }
+    .saved-source-item button { flex:0 0 auto; padding:2px 5px; font-size:9px; background:#303247; }
     .canvas-edit-hint {
       position: fixed;
       z-index: 99998;
@@ -617,12 +624,19 @@
       <div class="group">
         <div class="source-label-row">
           <label for="bottomTextInput">তথ্যসূত্রঃ</label>
+          <div class="row source-tools">
+            <button type="button" class="btn-sub-save" id="saveSourceBtn" hidden>Save</button>
+            <button type="button" class="btn-dir" id="sourceListToggle" title="সংরক্ষিত তথ্যসূত্র">▾</button>
+            <button type="button" class="btn-dir" id="chooseSourceFolderBtn" title="তথ্যসূত্রের ফোল্ডার নির্বাচন">Folder</button>
+            <input type="file" id="sourceFolderFallback" webkitdirectory directory multiple accept=".txt,text/plain" hidden />
+          </div>
           <span id="geminiSourceSuggestion" class="gemini-source-suggestion" hidden>
             <strong id="geminiSourceValue"></strong>
             <button type="button" id="confirmGeminiSource">কনফার্ম</button>
           </span>
         </div>
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
+        <div id="savedSourcesList" class="sub-suggest-box"></div>
       </div>
       <div class="time-slot-box" id="scheduleTimeBox"></div>
       <div class="group caption-editor-group">
@@ -762,6 +776,10 @@
       <div class="row">
         <button type="button" class="btn-publish" id="fbPublishNowBtn" title="সরাসরি ফেসবুক পেজে পাবলিশ করুন">Publish</button>
         <button type="button" class="btn-schedule" id="fbScheduleBtn" title="সকাল ১০টা–রাত ১২টা ১৫ মিনিট এবং রাত ১২টা–সকাল ১০টা ৩০ মিনিটের স্লটে, ২০ মিনিট বাফার রেখে শিডিউল করুন">Schedule</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn-publish" id="fbPublishNoSaveBtn">Publish Without Save</button>
+        <button type="button" class="btn-schedule" id="fbScheduleNoSaveBtn">Schedule Without Save</button>
       </div>
       <div class="fb-status" id="fbStatusLabel"></div>
     </div>
@@ -1011,6 +1029,8 @@
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
     const fbPublishNowBtn = document.getElementById("fbPublishNowBtn");
     const fbScheduleBtn = document.getElementById("fbScheduleBtn");
+    const fbPublishNoSaveBtn = document.getElementById("fbPublishNoSaveBtn");
+    const fbScheduleNoSaveBtn = document.getElementById("fbScheduleNoSaveBtn");
     const fbStatusLabel = document.getElementById("fbStatusLabel");
     const chooseSubjectBtn = document.getElementById("chooseSubjectBtn");
     const chooseFolderBtn = document.getElementById("chooseFolderBtn");
@@ -1468,6 +1488,13 @@
       return matches;
     }
 
+    function loadExcludedRoles(name) {
+      try {
+        const all = JSON.parse(localStorage.getItem("sub_role_exclusions_v1") || "{}");
+        return all[normalizeFolderToken(name)] || [];
+      } catch (_) { return []; }
+    }
+
     function updateSubRoleSuggestions() {
       const { line1 } = getSubTextLines();
       if (!line1 || !subRoleDirectoryHandle) {
@@ -1496,13 +1523,35 @@
       }
       subSuggestChips.innerHTML = "";
       for (const [role, pct] of roleBestPctMap.entries()) {
+        const excluded = loadExcludedRoles(line1);
+        if (excluded.includes(role)) continue;
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "sub-suggest-chip";
+        chip.style.flex = "1";
         chip.textContent = `${role}(${toBanglaDigits(pct)})`;
         chip.title = role;
         chip.addEventListener("click", () => applyRoleToSecondLine(role));
-        subSuggestChips.appendChild(chip);
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.textContent = "Remove";
+        remove.style.cssText = "flex:0 0 auto;padding:4px 6px;font-size:9px;background:#6b2525;border:1px solid #a94444;";
+        remove.addEventListener("click", () => {
+          const key = normalizeFolderToken(line1);
+          const all = JSON.parse(localStorage.getItem("sub_role_exclusions_v1") || "{}");
+          all[key] = Array.from(new Set([...(all[key] || []), role]));
+          localStorage.setItem("sub_role_exclusions_v1", JSON.stringify(all));
+          const currentLines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+          if ((currentLines.slice(1).join(" ").trim()) === role) {
+            pushUndoStep();
+            subTextInput.value = `${currentLines[0] || ""}\\n`;
+            subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          updateSubRoleSuggestions();
+        });
+        wrap.append(chip, remove);
+        subSuggestChips.appendChild(wrap);
       }
       subSuggestBox.classList.add("visible");
     }
@@ -2867,7 +2916,7 @@
     }
 
     async function postCanvasToFacebookPage({ isSchedule = false, saveAfterPost = false } = {}) {
-      fbPublishNowBtn.disabled = true; fbScheduleBtn.disabled = true;
+      [fbPublishNowBtn, fbScheduleBtn, fbPublishNoSaveBtn, fbScheduleNoSaveBtn].forEach(b => { if (b) b.disabled = true; });
       try {
         setFbStatus(isSchedule ? "শিডিউল করা হচ্ছে..." : "পাবলিশ করা হচ্ছে...", "working");
         const blob = await getCleanCanvasBlobWithoutMargins();
@@ -2927,7 +2976,7 @@
       } catch (err) {
         console.error("Facebook Post Error:", err);
         setFbStatus(`ত্রুটি: ${err.message}`, "error");
-      } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
+      } finally { [fbPublishNowBtn, fbScheduleBtn, fbPublishNoSaveBtn, fbScheduleNoSaveBtn].forEach(b => { if (b) b.disabled = false; }); }
     }
 
     const postSaveChoiceBackdrop = document.getElementById("postSaveChoiceBackdrop");
@@ -2951,15 +3000,21 @@
         postSaveChoiceBackdrop.classList.add("open");
       });
     }
-    fbPublishNowBtn.addEventListener("click", async () => {
+    fbPublishNowBtn.addEventListener("click", () => {
       if (fbPublishNowBtn.disabled) return;
-      const saveAfterPost = await confirmSaveAfterPosting();
-      postCanvasToFacebookPage({ isSchedule: false, saveAfterPost });
+      postCanvasToFacebookPage({ isSchedule: false, saveAfterPost: true });
     });
-    fbScheduleBtn.addEventListener("click", async () => {
+    fbScheduleBtn.addEventListener("click", () => {
       if (fbScheduleBtn.disabled) return;
-      const saveAfterPost = await confirmSaveAfterPosting();
-      postCanvasToFacebookPage({ isSchedule: true, saveAfterPost });
+      postCanvasToFacebookPage({ isSchedule: true, saveAfterPost: true });
+    });
+    fbPublishNoSaveBtn.addEventListener("click", () => {
+      if (fbPublishNoSaveBtn.disabled) return;
+      postCanvasToFacebookPage({ isSchedule: false, saveAfterPost: false });
+    });
+    fbScheduleNoSaveBtn.addEventListener("click", () => {
+      if (fbScheduleNoSaveBtn.disabled) return;
+      postCanvasToFacebookPage({ isSchedule: true, saveAfterPost: false });
     });
 
     function exportCleanPngWithoutMargins() {
@@ -3539,6 +3594,100 @@
 
     bottomTextInput.addEventListener("input", handleBottomTextChange);
     attachCleanPasteHandler(bottomTextInput, sanitizeGeneralTextPaste, handleBottomTextChange);
+
+    // তথ্যসূত্র: localStorage-এ তালিকা থাকে; নির্বাচিত ডিরেক্টরির তথ্যসূত্র.txt-এও লেখা হয়।
+    const SOURCE_LIST_KEY = "saved_sources_v1";
+    const SOURCE_DIR_KEY = "source_directory_handle_v1";
+    const saveSourceBtn = document.getElementById("saveSourceBtn");
+    const sourceListToggle = document.getElementById("sourceListToggle");
+    const chooseSourceFolderBtn = document.getElementById("chooseSourceFolderBtn");
+    const savedSourcesList = document.getElementById("savedSourcesList");
+    let sourceDirectoryHandle = null;
+    let savedSourceDirectoryHandle = null;
+    function getSavedSources() {
+      try { return JSON.parse(localStorage.getItem(SOURCE_LIST_KEY) || "[]"); } catch (_) { return []; }
+    }
+    function setSavedSources(items) {
+      localStorage.setItem(SOURCE_LIST_KEY, JSON.stringify(items));
+      renderSavedSources();
+    }
+    function renderSavedSources() {
+      savedSourcesList.innerHTML = "";
+      getSavedSources().forEach(value => {
+        const item = document.createElement("div"); item.className = "saved-source-item";
+        const text = document.createElement("span"); text.textContent = value;
+        const use = document.createElement("button"); use.type = "button"; use.textContent = "Use";
+        use.addEventListener("click", () => {
+          bottomTextInput.value = value;
+          bottomTextInput.dispatchEvent(new Event("input", { bubbles: true }));
+          savedSourcesList.classList.remove("visible");
+        });
+        item.append(text, use); savedSourcesList.appendChild(item);
+      });
+      savedSourcesList.classList.toggle("visible", savedSourcesList.dataset.open === "1" && savedSourcesList.children.length > 0);
+    }
+    async function readSourceFileFromDir(dir) {
+      try {
+        const fileHandle = await dir.getFileHandle("তথ্যসূত্র.txt", { create: true });
+        const file = await fileHandle.getFile();
+        const values = (await file.text()).split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+        setSavedSources(Array.from(new Set([...values, ...getSavedSources()])));
+      } catch (e) { console.warn("তথ্যসূত্র ফাইল পড়া যায়নি", e); }
+    }
+    async function writeSourceFileToDir() {
+      if (!sourceDirectoryHandle) return;
+      const handle = await sourceDirectoryHandle.getFileHandle("তথ্যসূত্র.txt", { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(getSavedSources().join("\\n") + (getSavedSources().length ? "\\n" : ""));
+      await writable.close();
+    }
+    saveSourceBtn.addEventListener("click", async () => {
+      const value = bottomTextInput.value.trim();
+      if (!value) return;
+      setSavedSources(Array.from(new Set([...getSavedSources(), value])));
+      try { await writeSourceFileToDir(); } catch (e) { console.warn(e); }
+      saveSourceBtn.hidden = true;
+    });
+    bottomTextInput.addEventListener("input", () => {
+      saveSourceBtn.hidden = !bottomTextInput.value.trim() || getSavedSources().includes(bottomTextInput.value.trim());
+    });
+    sourceListToggle.addEventListener("click", () => {
+      savedSourcesList.dataset.open = savedSourcesList.dataset.open === "1" ? "0" : "1";
+      renderSavedSources();
+    });
+    chooseSourceFolderBtn.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker !== "function") {
+        alert("এই সুবিধার জন্য Chrome বা Edge ব্রাউজার ব্যবহার করুন।");
+        return;
+      }
+      try {
+        if (savedSourceDirectoryHandle && !sourceDirectoryHandle) {
+          const permission = await savedSourceDirectoryHandle.requestPermission({ mode: "readwrite" });
+          if (permission === "granted") sourceDirectoryHandle = savedSourceDirectoryHandle;
+        }
+        if (!sourceDirectoryHandle) {
+          sourceDirectoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          await saveDirectoryHandleToDb(SOURCE_DIR_KEY, sourceDirectoryHandle);
+        }
+        await readSourceFileFromDir(sourceDirectoryHandle);
+        await writeSourceFileToDir();
+        chooseSourceFolderBtn.classList.add("connected");
+      } catch (e) { if (e.name !== "AbortError") console.warn(e); }
+    });
+    (async () => {
+      try {
+        savedSourceDirectoryHandle = await loadDirectoryHandleFromDb(SOURCE_DIR_KEY);
+        if (!savedSourceDirectoryHandle) return;
+        const permission = await savedSourceDirectoryHandle.queryPermission({ mode: "readwrite" });
+        if (permission === "granted") {
+          sourceDirectoryHandle = savedSourceDirectoryHandle;
+          chooseSourceFolderBtn.classList.add("connected");
+          await readSourceFileFromDir(sourceDirectoryHandle);
+        }
+      } catch (_) {}
+    })();
+    renderSavedSources();
+    saveSourceBtn.hidden = !bottomTextInput.value.trim() || getSavedSources().includes(bottomTextInput.value.trim());
 
     let sliderUndoCaptured = false;
     [subSizeSlider, subLine2Slider, quoteSlider].forEach((sl) => {
