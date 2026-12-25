@@ -438,6 +438,29 @@
     .pop-btn-yes { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #f6ff00; color: #111111; border-radius: 5px; font-weight: bold; }
     .pop-btn-remove { flex: 0 0 auto; padding: 4px 10px; font-size: 11px; background: #d32f2f; color: #ffffff; border-radius: 5px; font-weight: bold; }
     .pop-btn-cancel { flex: 0 0 auto; padding: 4px 8px; font-size: 11px; background: #2f2f46; color: #e4e4f4; border-radius: 5px; }
+
+    .post-save-choice-backdrop {
+      position: fixed; inset: 0; z-index: 100000;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(5, 7, 16, .62);
+      backdrop-filter: blur(3px);
+    }
+    .post-save-choice-backdrop.open { display: flex; }
+    .post-save-choice {
+      width: min(340px, calc(100vw - 32px));
+      padding: 16px; border-radius: 12px;
+      background: linear-gradient(145deg, #222337, #171827);
+      border: 1px solid #454866;
+      box-shadow: 0 18px 55px rgba(0,0,0,.48);
+      text-align: center;
+    }
+    .post-save-choice-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+    .post-save-choice-desc { font-size: 11px; line-height: 1.5; color: #b9bdd2; margin-bottom: 13px; }
+    .post-save-choice-actions { display: flex; gap: 7px; }
+    .post-save-choice-actions button { padding: 8px 7px; font-size: 11px; }
+    .post-save-yes { background: #176b45; border: 1px solid #279765; }
+    .post-save-no { background: #303247; border: 1px solid #555a75; }
+
     .folder-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -751,6 +774,18 @@
         <button type="button" class="folder-modal-close" id="closeFolderModalBtn" title="বন্ধ করুন">✕</button>
       </div>
       <div class="folder-modal-body" id="folderModalBody"></div>
+    </div>
+  </div>
+
+
+  <div class="post-save-choice-backdrop" id="postSaveChoiceBackdrop" role="dialog" aria-modal="true" aria-labelledby="postSaveChoiceTitle">
+    <div class="post-save-choice">
+      <div class="post-save-choice-title" id="postSaveChoiceTitle">ফোল্ডারে সেভ করবেন?</div>
+      <div class="post-save-choice-desc">পাবলিশ/সিডিউল সম্পন্ন হলে Subject Image ও Sub Text-এর তথ্য ফোল্ডারে সেভ হবে কি না নির্বাচন করুন।</div>
+      <div class="post-save-choice-actions">
+        <button type="button" class="post-save-yes" id="postSaveChoiceYes">হ্যাঁ, সেভ হবে</button>
+        <button type="button" class="post-save-no" id="postSaveChoiceNo">না, সেভ হবে না</button>
+      </div>
     </div>
   </div>
 
@@ -2895,15 +2930,35 @@
       } finally { fbPublishNowBtn.disabled = false; fbScheduleBtn.disabled = false; }
     }
 
+    const postSaveChoiceBackdrop = document.getElementById("postSaveChoiceBackdrop");
+    const postSaveChoiceYes = document.getElementById("postSaveChoiceYes");
+    const postSaveChoiceNo = document.getElementById("postSaveChoiceNo");
     function confirmSaveAfterPosting() {
-      return window.confirm("পোস্টের সঙ্গে কি Subject Image এবং Sub Text-এর প্রথম লাইনের নাম ও পদবি ফোল্ডারে সেভ করতে চান?\n\nYes = সেভ হবে\nNo = সেভ হবে না");
+      return new Promise(resolve => {
+        const finish = value => {
+          postSaveChoiceBackdrop.classList.remove("open");
+          postSaveChoiceYes.removeEventListener("click", yesHandler);
+          postSaveChoiceNo.removeEventListener("click", noHandler);
+          postSaveChoiceBackdrop.removeEventListener("click", backdropHandler);
+          resolve(value);
+        };
+        const yesHandler = () => finish(true);
+        const noHandler = () => finish(false);
+        const backdropHandler = event => { if (event.target === postSaveChoiceBackdrop) finish(false); };
+        postSaveChoiceYes.addEventListener("click", yesHandler);
+        postSaveChoiceNo.addEventListener("click", noHandler);
+        postSaveChoiceBackdrop.addEventListener("click", backdropHandler);
+        postSaveChoiceBackdrop.classList.add("open");
+      });
     }
-    fbPublishNowBtn.addEventListener("click", () => {
-      const saveAfterPost = confirmSaveAfterPosting();
+    fbPublishNowBtn.addEventListener("click", async () => {
+      if (fbPublishNowBtn.disabled) return;
+      const saveAfterPost = await confirmSaveAfterPosting();
       postCanvasToFacebookPage({ isSchedule: false, saveAfterPost });
     });
-    fbScheduleBtn.addEventListener("click", () => {
-      const saveAfterPost = confirmSaveAfterPosting();
+    fbScheduleBtn.addEventListener("click", async () => {
+      if (fbScheduleBtn.disabled) return;
+      const saveAfterPost = await confirmSaveAfterPosting();
       postCanvasToFacebookPage({ isSchedule: true, saveAfterPost });
     });
 
@@ -3175,7 +3230,10 @@
       }
       invalidateMainLayoutCache(); render();
       clearTimeout(bipApplyTimer);
-      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
+      bipApplyTimer = setTimeout(() => {
+        applyBipWordsToMainText();
+        applyBipWordsToCaption();
+      }, 180);
     };
 
     textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
@@ -3246,7 +3304,10 @@
     postCaptionInput.addEventListener("input", () => {
       syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
       clearTimeout(captionBipApplyTimer);
-      captionBipApplyTimer = setTimeout(applyBipWordsToCaption, 180);
+      captionBipApplyTimer = setTimeout(() => {
+        applyBipWordsToMainText();
+        applyBipWordsToCaption();
+      }, 180);
       try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
     });
 
