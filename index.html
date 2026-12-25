@@ -3206,6 +3206,8 @@
         clearActiveCanvasSelection(); hideHighlightPopover();
       }
       invalidateMainLayoutCache(); render();
+      clearTimeout(bipApplyTimer);
+      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
     };
 
     textInput.addEventListener("input", () => handleMainTextChange({ isPaste: false }));
@@ -3227,92 +3229,57 @@
       return matches ? matches.length : 0;
     }
 
-    function applyBipWordsToCaption() {
-      if (!bipWordMap.size) { lastBipAppliedCaption = postCaptionInput.value; return; }
-      let value = postCaptionInput.value;
-      const original = value;
-      const start = postCaptionInput.selectionStart;
-      const end = postCaptionInput.selectionEnd;
+    function normalizeAndApplyBipWords(inputEl, isMainText = false) {
+      const original = inputEl.value || "";
+      // বাইরের লেখা থেকে আসা / কখনো অভিধান হিসেবে গ্রহণ করা হবে না।
+      // প্রথমে সব slash সরিয়ে, তারপর শুধু Bip.txt-এর নির্দিষ্ট রূপ বসানো হবে।
+      let value = original.replace(/\//g, "");
+      const start = inputEl.selectionStart ?? value.length;
+      const end = inputEl.selectionEnd ?? value.length;
       const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
-      for (const [plain, marked] of entries) {
-        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        value = value.replace(
-          new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
-          (match, before) => before + marked
-        );
-      }
-      if (value !== original) {
-        const transformPrefix = (prefix) => {
-          let result = prefix;
-          for (const [plain, marked] of entries) {
-            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            result = result.replace(new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"), (match, before) => before + marked);
-          }
-          return result;
-        };
-        postCaptionInput.value = value;
-        postCaptionInput.setSelectionRange(Math.min(transformPrefix(original.slice(0, start)).length, value.length), Math.min(transformPrefix(original.slice(0, end)).length, value.length));
-        try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, value); } catch (e) {}
-      }
-      lastBipAppliedCaption = postCaptionInput.value;
-    }
 
-    function rememberCaptionSlashRemoval(currentText) {
-      if (lastBipAppliedCaption == null || !bipWordMap.size) { lastBipAppliedCaption = currentText; return; }
-      let removedAny = false;
-      for (const [plain, marked] of Array.from(bipWordMap.entries())) {
-        if (!marked.includes("/")) continue;
-        if (countWholeWordOccurrences(lastBipAppliedCaption, marked) > 0 && countWholeWordOccurrences(currentText, plain) > 0) {
-          bipWordMap.delete(plain);
-          removedAny = true;
+      const transform = (source) => {
+        let result = source.replace(/\//g, "");
+        for (const [plain, marked] of entries) {
+          const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          result = result.replace(
+            new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+            (match, before) => before + marked
+          );
+        }
+        return result;
+      };
+
+      value = transform(original);
+      if (value !== original) {
+        const nextStart = transform(original.slice(0, start)).length;
+        const nextEnd = transform(original.slice(0, end)).length;
+        inputEl.value = value;
+        inputEl.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
+        if (inputEl === postCaptionInput) {
+          try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, value); } catch (e) {}
+        }
+        if (isMainText) {
+          handleMainTextChange({ isPaste: false });
         }
       }
-      lastBipAppliedCaption = currentText;
-      if (removedAny) { clearTimeout(bipSaveTimer); bipSaveTimer = setTimeout(writeBipFile, 250); }
+      if (inputEl === postCaptionInput) lastBipAppliedCaption = inputEl.value;
+      if (isMainText) lastBipAppliedText = inputEl.value;
+    }
+
+    function applyBipWordsToCaption() {
+      normalizeAndApplyBipWords(postCaptionInput, false);
+    }
+
+    function applyBipWordsToMainText() {
+      normalizeAndApplyBipWords(textInput, true);
     }
 
     postCaptionInput.addEventListener("input", () => {
-      rememberCaptionSlashRemoval(postCaptionInput.value);
-      saveSlashWordsFromCaption();
       clearTimeout(captionBipApplyTimer);
-      captionBipApplyTimer = setTimeout(applyBipWordsToCaption, 650);
+      captionBipApplyTimer = setTimeout(applyBipWordsToCaption, 180);
       try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
     });
-
-    function saveSlashWordsFromCaption() {
-      if (!bipFileHandle) return;
-      const candidates = (postCaptionInput.value.match(/[^\s,।.!?;:()\[\]{}“”"']*\/[^\s,।.!?;:()\[\]{}“”"']*/g) || []);
-      let changed = false;
-      for (const token of candidates) {
-        const marked = token.trim();
-        const plain = marked.replace(/\//g, "").trim();
-        if (plain && marked.includes("/") && !bipWordMap.has(plain)) { bipWordMap.set(plain, marked); changed = true; }
-      }
-      if (changed) { clearTimeout(bipSaveTimer); bipSaveTimer = setTimeout(writeBipFile, 250); }
-    }
-
-    function rememberManuallyRemovedSlashes(currentText) {
-      if (lastBipAppliedText == null || !bipWordMap.size) {
-        lastBipAppliedText = currentText;
-        return;
-      }
-      let removedAny = false;
-      const previouslyMarked = Array.from(bipWordMap.entries());
-      for (const [plain, marked] of previouslyMarked) {
-        if (!marked.includes("/")) continue;
-        const beforeCount = countWholeWordOccurrences(lastBipAppliedText, marked);
-        const afterCount = countWholeWordOccurrences(currentText, plain);
-        if (beforeCount > 0 && afterCount > 0) {
-          bipWordMap.delete(plain);
-          removedAny = true;
-        }
-      }
-      lastBipAppliedText = currentText;
-      if (removedAny) {
-        clearTimeout(bipSaveTimer);
-        bipSaveTimer = setTimeout(writeBipFile, 250);
-      }
-    }
 
     function parseBipWords(content) {
       const map = new Map();
@@ -3358,70 +3325,9 @@
       }
     }
 
-    function saveSlashWordsFromText() {
-      if (!bipFileHandle) return;
-      const candidates = (textInput.value.match(/[^\s,।.!?;:()\[\]{}“”"']*\/[^\s,।.!?;:()\[\]{}“”"']*/g) || []);
-      let changed = false;
-      for (const token of candidates) {
-        const marked = token.trim();
-        const plain = marked.replace(/\//g, "").trim();
-        if (plain && marked.includes("/") && !bipWordMap.has(plain)) {
-          bipWordMap.set(plain, marked);
-          changed = true;
-        }
-      }
-      if (changed) {
-        clearTimeout(bipSaveTimer);
-        bipSaveTimer = setTimeout(writeBipFile, 250);
-      }
-    }
-
-    function applyBipWordsToMainText() {
-      if (!bipWordMap.size) return;
-      let value = textInput.value;
-      const original = value;
-      const start = textInput.selectionStart;
-      const end = textInput.selectionEnd;
-      let changed = false;
-      // দীর্ঘ শব্দ আগে বসালে ছোট শব্দের সঙ্গে আংশিক সংঘর্ষ কমে।
-      const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
-      for (const [plain, marked] of entries) {
-        if (!value.includes(plain)) continue;
-        const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        // সম্পূর্ণ শব্দ মিললেই slash বসবে; বড় শব্দের ভেতরে ছোট শব্দ মিলবে না।
-        // যেমন: "খু/ন" -> "খুন", কিন্তু "খুনলি" অপরিবর্তিত থাকবে।
-        const next = value.replace(
-          new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
-          (match, before) => before + marked
-        );
-        if (next !== value) { value = next; changed = true; }
-      }
-      if (changed) {
-        const transformPrefix = (prefix) => {
-          let result = prefix;
-          for (const [plain, marked] of entries) {
-            const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            result = result.replace(
-              new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
-              (match, before) => before + marked
-            );
-          }
-          return result;
-        };
-        const nextStart = transformPrefix(original.slice(0, start)).length;
-        const nextEnd = transformPrefix(original.slice(0, end)).length;
-        textInput.value = value;
-        textInput.setSelectionRange(Math.min(nextStart, value.length), Math.min(nextEnd, value.length));
-        handleMainTextChange({ isPaste: false });
-      }
-      lastBipAppliedText = textInput.value;
-    }
-
     textInput.addEventListener("input", () => {
-      rememberManuallyRemovedSlashes(textInput.value);
-      saveSlashWordsFromText();
       clearTimeout(bipApplyTimer);
-      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 650);
+      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
     });
 
     const BIP_HANDLE_DB = "canvas-bip-folder-db";
