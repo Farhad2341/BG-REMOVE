@@ -215,20 +215,27 @@
       margin: 0;
       padding: 0;
       resize: none;
-      overflow: auto;
+      overflow: hidden;
       border: 0;
       border-radius: 0;
-      outline: 1px dashed rgba(66, 165, 245, .75);
+      outline: 1px dashed rgba(66, 165, 245, .85);
       background: transparent;
       color: transparent;
       -webkit-text-fill-color: transparent;
-      caret-color: #000000;
+      caret-color: #e53935;
       box-shadow: none;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      word-break: normal;
+      tab-size: 4;
+      letter-spacing: normal;
+      font-weight: 400;
+      text-align: left;
+      transform-origin: top left;
+      overscroll-behavior: contain;
     }
-    .canvas-main-text-editor::selection { background: rgba(66,165,245,.45); }
-    .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: auto; }
+    .canvas-main-text-editor::selection { background: rgba(66,165,245,.55); }
+    .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: pan-y; }
     .source-tools { gap: 3px; align-items: center; }
     .source-tools button { padding: 3px 6px; font-size: 9px; }
     #savedSourcesList { position:fixed; z-index:10050; width:min(280px, calc(100vw - 24px)); max-height:220px; overflow-y:auto; box-shadow:0 8px 28px rgba(0,0,0,.55); }
@@ -3877,26 +3884,58 @@
       canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
       canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
       canvasMainTextEditor.style.display = "block";
+      canvasMainTextEditor.style.height = `${height}px`;
+      canvasMainTextEditor.style.width = `${width}px`;
+      canvasMainTextEditor.scrollTop = 0;
+      canvasMainTextEditor.scrollLeft = 0;
       canvasMainTextEditor.style.outline = "1px dashed rgba(66,165,245,.75)";
       canvasEditorOpen = true;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
     }
 
+    function syncCanvasEditorToMainText() {
+      if (textInput.value !== canvasMainTextEditor.value) {
+        textInput.value = canvasMainTextEditor.value;
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      // Main Text বক্স ও ক্যানভাসের লেখা সবসময় একই মানে থাকবে।
+      invalidateMainLayoutCache();
+    }
+
     canvasMainTextEditor.addEventListener("input", () => {
-      textInput.value = canvasMainTextEditor.value;
-      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      syncCanvasEditorToMainText();
+    });
+    canvasMainTextEditor.addEventListener("paste", (e) => {
+      const clipboard = e.clipboardData || window.clipboardData;
+      if (!clipboard) return;
+      const pasted = clipboard.getData("text");
+      if (typeof pasted !== "string") return;
+      e.preventDefault();
+      const start = canvasMainTextEditor.selectionStart ?? canvasMainTextEditor.value.length;
+      const end = canvasMainTextEditor.selectionEnd ?? canvasMainTextEditor.value.length;
+      const clean = sanitizeMainTextPaste(pasted);
+      canvasMainTextEditor.setRangeText(clean, start, end, "end");
+      syncCanvasEditorToMainText();
     });
     canvasMainTextEditor.addEventListener("blur", () => {
-      window.setTimeout(() => closeCanvasMainTextEditor(false), 80);
+      // Blur-এ সম্পাদিত লেখা রেখে এডিটর বন্ধ হবে; দ্রুত ক্লিক/সিলেকশনে লেখা হারাবে না।
+      window.setTimeout(() => closeCanvasMainTextEditor(false, true), 100);
     });
     canvasMainTextEditor.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
         closeCanvasMainTextEditor(false, false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        // ক্যানভাস এডিটরে Ctrl+A শুধু লেখাটিই নির্বাচন করবে।
+        e.stopPropagation();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        // এডিটরের নিজস্ব undo/redo আচরণ বজায় থাকবে।
+        e.stopPropagation();
       }
     });
     canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
+    canvasMainTextEditor.addEventListener("click", (e) => e.stopPropagation());
 
     canvas.addEventListener("dblclick", (e) => {
       const pos = getCanvasCoords(e);
