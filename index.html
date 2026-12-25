@@ -196,6 +196,48 @@
     .scheduled-post-message { color:#d6d6e8; white-space:pre-wrap; overflow-wrap:anywhere; }
     .scheduled-post-empty, .scheduled-post-error { color:#9aa0c2; font-size:10px; line-height:1.4; }
     .scheduled-post-error { color:#ef9a9a; }
+    .caption-editor-group { margin-top: 8px; }
+    .post-caption-input {
+      width: 100%;
+      min-height: 105px;
+      padding: 8px;
+      resize: vertical;
+      border-radius: 6px;
+      border: 1px solid #444466;
+      background: #151521;
+      color: #fff;
+      font: 12px/1.45 "Hind Siliguri", sans-serif;
+    }
+    .canvas-main-text-editor {
+      position: fixed;
+      z-index: 99999;
+      display: none;
+      margin: 0;
+      padding: 5px 7px;
+      resize: none;
+      overflow: auto;
+      border: 2px solid #42a5f5;
+      border-radius: 4px;
+      outline: none;
+      background: rgba(15, 18, 30, 0.94);
+      color: #fff;
+      caret-color: #ffeb3b;
+      box-shadow: 0 5px 24px rgba(0,0,0,.45);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      z-index: 99999;
+    }
+    .canvas-edit-hint {
+      position: fixed;
+      z-index: 99998;
+      display: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #1565c0;
+      color: #fff;
+      font: 11px "Hind Siliguri", sans-serif;
+      pointer-events: none;
+    }
     .scheduled-post-link { color:#90caf9; text-decoration:none; display:inline-block; margin-top:4px; }
     .btn-tool { background: #2b2b40; border: 1px solid #444466; }
     .btn-tool:hover:not(:disabled) { background: #363650; }
@@ -557,6 +599,10 @@
         <textarea id="bottomTextInput" class="bottom-txt" placeholder="খালি থাকলে Follow to more দেখাবে..."></textarea>
       </div>
       <div class="time-slot-box" id="scheduleTimeBox"></div>
+      <div class="group caption-editor-group">
+        <label for="postCaptionInput">পোস্ট ক্যাপশন</label>
+        <textarea id="postCaptionInput" class="post-caption-input" placeholder="এখানে পোস্টের ক্যাপশন লিখুন। Publish বা Schedule করলে এই লেখাটি ছবির সঙ্গে পেজে প্রকাশ হবে..."></textarea>
+      </div>
     </div>
   </div>
 
@@ -964,6 +1010,12 @@
     const subLine2Slider = document.getElementById("subLine2Slider");
     const subLine2Val = document.getElementById("subLine2Val");
     const bottomTextInput = document.getElementById("bottomTextInput");
+    const postCaptionInput = document.getElementById("postCaptionInput");
+    const POST_CAPTION_STORAGE_KEY = "canvas_post_caption_v1";
+    try { postCaptionInput.value = localStorage.getItem(POST_CAPTION_STORAGE_KEY) || ""; } catch (e) {}
+    postCaptionInput.addEventListener("input", () => {
+      try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
+    });
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
     canvas.width = CANVAS_W;
@@ -2801,6 +2853,7 @@
           const postForm = new FormData();
           postForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           postForm.append("attached_media[0]", JSON.stringify({ media_fbid: photoData.id }));
+          postForm.append("message", postCaptionInput.value.trim());
           postForm.append("published", "false");
           postForm.append("scheduled_publish_time", String(unixSeconds));
           postForm.append("unpublished_content_type", "SCHEDULED");
@@ -2819,6 +2872,7 @@
           const publishForm = new FormData();
           publishForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           publishForm.append("source", blob, `post-${Date.now()}.png`);
+          publishForm.append("message", postCaptionInput.value.trim());
           publishForm.append("published", "true");
           const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: publishForm });
           const data = await resp.json();
@@ -3457,11 +3511,80 @@
     }
 
     canvas.addEventListener("mousemove", handleActiveCanvasInteraction);
+
+    const canvasMainTextEditor = document.createElement("textarea");
+    canvasMainTextEditor.className = "canvas-main-text-editor";
+    canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসে মেইন টেক্সট সম্পাদনা");
+    canvasMainTextEditor.setAttribute("spellcheck", "false");
+    document.body.appendChild(canvasMainTextEditor);
+    let canvasEditorOpen = false;
+
+    function closeCanvasMainTextEditor(restoreFocus = false) {
+      if (!canvasEditorOpen) return;
+      canvasEditorOpen = false;
+      canvasMainTextEditor.style.display = "none";
+      if (textInput.value !== canvasMainTextEditor.value) {
+        textInput.value = canvasMainTextEditor.value;
+        textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (restoreFocus) textInput.focus();
+    }
+
+    function openCanvasMainTextEditor() {
+      const layout = getMainTextLayout(textInput.value, getMargins().left, getMargins().right, getMargins().top, getMargins().mid);
+      if (!layout || !textInput.value.trim()) return;
+      const canvasRect = canvas.getBoundingClientRect();
+      const scaleX = canvasRect.width / CANVAS_W;
+      const scaleY = canvasRect.height / CANVAS_H;
+      const margins = getMargins();
+      const left = canvasRect.left + layout.textBoxLeft * scaleX;
+      const top = canvasRect.top + layout.textBoxTop * scaleY;
+      const width = Math.max(80, layout.textBoxWidth * scaleX);
+      const height = Math.max(70, (margins.mid - layout.textBoxTop - 4) * scaleY);
+      canvasMainTextEditor.value = textInput.value;
+      canvasMainTextEditor.style.left = `${left}px`;
+      canvasMainTextEditor.style.top = `${top}px`;
+      canvasMainTextEditor.style.width = `${width}px`;
+      canvasMainTextEditor.style.height = `${height}px`;
+      canvasMainTextEditor.style.fontFamily = layout.fontFamily;
+      canvasMainTextEditor.style.fontSize = `${layout.fontSize * scaleY}px`;
+      canvasMainTextEditor.style.lineHeight = `${layout.lineHeight * scaleY}px`;
+      canvasMainTextEditor.style.display = "block";
+      canvasEditorOpen = true;
+      canvasMainTextEditor.focus();
+      canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
+    }
+
+    canvasMainTextEditor.addEventListener("input", () => {
+      textInput.value = canvasMainTextEditor.value;
+      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    canvasMainTextEditor.addEventListener("blur", () => {
+      window.setTimeout(() => closeCanvasMainTextEditor(false), 80);
+    });
+    canvasMainTextEditor.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeCanvasMainTextEditor(false);
+      }
+    });
+    canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
+
+    canvas.addEventListener("dblclick", (e) => {
+      const pos = getCanvasCoords(e);
+      if (cachedMainLayout && isPointOverMainText(pos, cachedMainLayout)) {
+        e.preventDefault();
+        e.stopPropagation();
+        openCanvasMainTextEditor();
+      }
+    });
+
     canvas.addEventListener("mouseleave", () => {
       if (!draggingQuote && !draggingSubject && !draggingBacfont && !resizingSubjectTop && !resizingBacfontTop && !maskingBacfontRight && !canvasPanning && !spaceHandHeld) canvas.style.cursor = "default";
     });
 
     canvas.addEventListener("mousedown", (e) => {
+      if (canvasEditorOpen) closeCanvasMainTextEditor(false);
       if (e.altKey || spaceHandHeld) return;
       const pos = getCanvasCoords(e);
       if (subjectSelected && hitTestSubjectTopHandle(pos) && currentSubjectRect) {
