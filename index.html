@@ -223,7 +223,7 @@
       color: transparent;
       -webkit-text-fill-color: transparent;
       /* ChatGPT-এর মতো চিকন, কালো native text caret */
-      caret-color: #000 !important;
+      caret-color: transparent !important;
       -webkit-tap-highlight-color: transparent;
       box-shadow: none;
       white-space: pre-wrap;
@@ -236,6 +236,16 @@
       transform-origin: top left;
       overscroll-behavior: contain;
     }
+    .canvas-main-text-caret {
+      position: absolute;
+      z-index: 30;
+      width: 1px;
+      background: #000;
+      pointer-events: none;
+      display: none;
+      animation: canvasCaretBlink 1s steps(2, start) infinite;
+    }
+    @keyframes canvasCaretBlink { to { visibility: hidden; } }
     .canvas-main-text-editor::selection { background: rgba(66,165,245,.55); }
     .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: pan-y; }
     .source-tools { gap: 3px; align-items: center; }
@@ -3846,6 +3856,17 @@
     canvasMainTextEditor.setAttribute("aria-label", "ক্যানভাসে মেইন টেক্সট সম্পাদনা");
     canvasMainTextEditor.setAttribute("spellcheck", "false");
     canvasStage.appendChild(canvasMainTextEditor);
+    const canvasMainTextCaret = document.createElement("div");
+    canvasMainTextCaret.className = "canvas-main-text-caret";
+    canvasStage.appendChild(canvasMainTextCaret);
+    const canvasCaretMeasure = document.createElement("div");
+    canvasCaretMeasure.setAttribute("aria-hidden", "true");
+    Object.assign(canvasCaretMeasure.style, {
+      position: "absolute", visibility: "hidden", pointerEvents: "none",
+      margin: "0", padding: "0", border: "0", whiteSpace: "pre-wrap",
+      overflowWrap: "anywhere", wordBreak: "normal", boxSizing: "border-box"
+    });
+    canvasStage.appendChild(canvasCaretMeasure);
     let canvasEditorOpen = false;
     let canvasEditorOriginalValue = "";
 
@@ -3853,6 +3874,7 @@
       if (!canvasEditorOpen) return;
       canvasEditorOpen = false;
       canvasMainTextEditor.style.display = "none";
+      canvasMainTextCaret.style.display = "none";
       if (!commit) canvasMainTextEditor.value = canvasEditorOriginalValue;
       if (commit && textInput.value !== canvasMainTextEditor.value) {
         textInput.value = canvasMainTextEditor.value;
@@ -3862,6 +3884,45 @@
         textInput.dispatchEvent(new Event("input", { bubbles: true }));
       }
       if (restoreFocus) textInput.focus();
+    }
+
+    function updateCanvasMainTextCaret() {
+      if (!canvasEditorOpen || document.activeElement !== canvasMainTextEditor) {
+        canvasMainTextCaret.style.display = "none";
+        return;
+      }
+      const editor = canvasMainTextEditor;
+      const cs = getComputedStyle(editor);
+      const start = editor.selectionStart ?? editor.value.length;
+      const before = editor.value.slice(0, start);
+      const marker = document.createElement("span");
+      marker.textContent = "\\u200b";
+      Object.assign(canvasCaretMeasure.style, {
+        left: editor.style.left, top: editor.style.top,
+        width: editor.style.width, font: cs.font,
+        fontFamily: cs.fontFamily, fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+        lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing,
+        textAlign: cs.textAlign, tabSize: cs.tabSize,
+        whiteSpace: cs.whiteSpace, overflowWrap: cs.overflowWrap,
+        wordBreak: cs.wordBreak, transform: cs.transform
+      });
+      canvasCaretMeasure.replaceChildren(document.createTextNode(before), marker);
+      const mr = marker.getBoundingClientRect();
+      const stageRect = canvasStage.getBoundingClientRect();
+      const fontSize = parseFloat(cs.fontSize) || 16;
+      const measureCanvas = document.createElement("canvas");
+      const mctx = measureCanvas.getContext("2d");
+      mctx.font = cs.font;
+      const glyph = mctx.measureText("।");
+      const glyphHeight = Math.max(2, (glyph.actualBoundingBoxAscent || fontSize * 0.62) +
+        (glyph.actualBoundingBoxDescent || fontSize * 0.08));
+      const lineHeight = parseFloat(cs.lineHeight) || fontSize;
+      const caretHeight = Math.min(lineHeight, glyphHeight + 2);
+      canvasMainTextCaret.style.left = `${mr.left - stageRect.left}px`;
+      canvasMainTextCaret.style.top = `${mr.top - stageRect.top + (lineHeight - caretHeight) / 2}px`;
+      canvasMainTextCaret.style.height = `${caretHeight}px`;
+      canvasMainTextCaret.style.display = "block";
     }
 
     function openCanvasMainTextEditor() {
@@ -3888,7 +3949,7 @@
       const editorLineHeight = Math.min(layout.lineHeight, layout.fontSize * 1.15) * scaleY;
       canvasMainTextEditor.style.fontSize = `${editorFontSize}px`;
       canvasMainTextEditor.style.lineHeight = `${editorLineHeight}px`;
-      canvasMainTextEditor.style.caretColor = '#000000';
+      canvasMainTextEditor.style.caretColor = 'transparent';
       canvasMainTextEditor.style.display = "block";
       canvasMainTextEditor.style.height = `${height}px`;
       canvasMainTextEditor.style.width = `${width}px`;
@@ -3898,6 +3959,7 @@
       canvasEditorOpen = true;
       canvasMainTextEditor.focus();
       canvasMainTextEditor.setSelectionRange(canvasMainTextEditor.value.length, canvasMainTextEditor.value.length);
+      requestAnimationFrame(updateCanvasMainTextCaret);
     }
 
     function syncCanvasEditorToMainText() {
@@ -3911,6 +3973,10 @@
 
     canvasMainTextEditor.addEventListener("input", () => {
       syncCanvasEditorToMainText();
+      requestAnimationFrame(updateCanvasMainTextCaret);
+    });
+    ["keyup", "click", "select", "scroll", "focus"].forEach((eventName) => {
+      canvasMainTextEditor.addEventListener(eventName, () => requestAnimationFrame(updateCanvasMainTextCaret));
     });
     canvasMainTextEditor.addEventListener("paste", (e) => {
       const clipboard = e.clipboardData || window.clipboardData;
@@ -3940,6 +4006,7 @@
         e.stopPropagation();
       }
     });
+    window.addEventListener("resize", () => requestAnimationFrame(updateCanvasMainTextCaret));
     canvasMainTextEditor.addEventListener("mousedown", (e) => e.stopPropagation());
     canvasMainTextEditor.addEventListener("click", (e) => e.stopPropagation());
 
