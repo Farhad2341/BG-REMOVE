@@ -231,7 +231,7 @@
     .canvas-main-text-editor { user-select: text; -webkit-user-select: text; touch-action: auto; }
     .source-tools { gap: 3px; align-items: center; }
     .source-tools button { padding: 3px 6px; font-size: 9px; }
-    #savedSourcesList { position:fixed; z-index:10050; width:min(360px, calc(100vw - 24px)); max-height:220px; overflow-y:auto; box-shadow:0 8px 28px rgba(0,0,0,.55); }
+    #savedSourcesList { position:fixed; z-index:10050; width:min(280px, calc(100vw - 24px)); max-height:220px; overflow-y:auto; box-shadow:0 8px 28px rgba(0,0,0,.55); }
     #savedSourcesList:not(.visible) { display:none !important; }
     .saved-source-item { display:flex; align-items:center; gap:6px; width:100%; padding:5px 7px; background:#1d3557; border:1px solid #457b9d; border-radius:5px; color:#e0f7fa; font-size:11px; text-align:left; }
     .saved-source-item span { flex:1; overflow-wrap:anywhere; }
@@ -377,8 +377,9 @@
     canvas { max-height: 100%; }
     .source-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .source-field-wrap { position:relative; width:100%; }
-    .gemini-source-suggestion { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:100%; margin:0 0 4px; padding:3px 6px; border:1px solid #3b5272; border-radius:5px; font-size:11px; color:#b9c5d8; background:#171c2a; }
+    .gemini-source-suggestion { position:absolute; right:6px; bottom:6px; z-index:2; display:inline-flex; align-items:center; gap:6px; max-width:calc(100% - 12px); margin:0; padding:0; border:0; font-size:11px; color:#b9c5d8; background:transparent; }
     .gemini-source-suggestion[hidden] { display:none !important; }
+    #bottomTextInput.gemini-pending { padding-right:82px; padding-bottom:24px; }
     .gemini-source-suggestion strong { font-weight:400; overflow-wrap:anywhere; }
     .gemini-source-suggestion button { border:0; border-radius:4px; padding:2px 6px; cursor:pointer; color:#fff; background:#2563eb; font-size:9px; flex:0 0 auto; }
     .gemini-inline-panel {
@@ -632,8 +633,8 @@
         <div class="source-label-row">
           <label for="bottomTextInput">তথ্যসূত্রঃ</label>
           <div class="row source-tools">
-            <button type="button" class="btn-sub-save" id="saveSourceBtn" hidden>Save</button>
             <button type="button" class="btn-dir" id="sourceListToggle" title="সংরক্ষিত তথ্যসূত্র">▾</button>
+            <button type="button" class="btn-sub-save" id="saveSourceBtn" hidden>Save</button>
             <button type="button" class="btn-dir" id="chooseSourceFolderBtn" title="তথ্যসূত্রের ফোল্ডার নির্বাচন">Folder</button>
             <input type="file" id="sourceFolderFallback" webkitdirectory directory multiple accept=".txt,text/plain" hidden />
           </div>
@@ -3706,7 +3707,7 @@
       savedSourcesList.dataset.open = "1";
       renderSavedSources();
       const rect = sourceListToggle.getBoundingClientRect();
-      const width = Math.min(360, window.innerWidth - 24);
+      const width = Math.min(280, window.innerWidth - 24);
       savedSourcesList.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
       savedSourcesList.style.top = Math.min(rect.bottom + 6, window.innerHeight - 240) + "px";
     });
@@ -4088,9 +4089,13 @@
           sourceSuggestion.hidden = true;
           saveGeminiSourceButton.hidden = true;
           confirmSourceButton.hidden = false;
+          sourceInput.classList.remove("gemini-pending");
           return;
         }
-        sourceSuggestionValue.textContent = candidate;
+        // Gemini text stays inside the existing main source box; do not render it yet.
+        sourceInput.value = candidate;
+        sourceInput.classList.add("gemini-pending");
+        sourceSuggestionValue.textContent = "";
         sourceSuggestion.hidden = false;
         confirmSourceButton.hidden = false;
         saveGeminiSourceButton.hidden = true;
@@ -4104,6 +4109,7 @@
         const acceptedSource = (pendingGeminiSource || sourceSuggestionValue.textContent || "").trim();
         if (!acceptedSource) return;
         sourceInput.value = acceptedSource;
+        sourceInput.classList.remove("gemini-pending");
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
         confirmedGeminiSource = acceptedSource;
@@ -4113,7 +4119,8 @@
         } catch (_) {}
         pendingGeminiSource = acceptedSource;
         confirmSourceButton.hidden = true;
-        saveGeminiSourceButton.hidden = false;
+        sourceSuggestion.hidden = true;
+        saveGeminiSourceButton.hidden = true;
       });
       saveGeminiSourceButton.addEventListener("click", async () => {
         const value = (pendingGeminiSource || sourceSuggestionValue.textContent || "").trim();
