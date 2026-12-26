@@ -1604,17 +1604,19 @@
 
       subSuggestChips.innerHTML = "";
 
-      // Exact name-part match: any one complete word in the input can match
-      // any one complete word in a saved full name. Every matched record
-      // suggests its complete name; partial-word matches are not accepted.
+      // Exact name-part match: any complete word (or consecutive phrase)
+      // in the saved full name can suggest that full name. Partial-word matches
+      // are intentionally not accepted.
       const normalizedInputParts = line1.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
       const fullNameMatches = [];
       for (const rec of subRoleRecords.values()) {
         const fullName = (rec.name || "").trim();
         const nameParts = fullName.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
-        if (!fullName || !normalizedInputParts.length) continue;
-        const hasAnyExactPartMatch = normalizedInputParts.some(part => nameParts.includes(part));
-        if (hasAnyExactPartMatch && normalizeFolderToken(fullName) !== normalizeFolderToken(line1)) {
+        if (!fullName || !normalizedInputParts.length || normalizedInputParts.length > nameParts.length) continue;
+        const hasExactPartSequence = nameParts.some((_, index) =>
+          normalizedInputParts.every((part, offset) => nameParts[index + offset] === part)
+        );
+        if (hasExactPartSequence && normalizeFolderToken(fullName) !== normalizeFolderToken(line1)) {
           fullNameMatches.push(fullName);
         }
       }
