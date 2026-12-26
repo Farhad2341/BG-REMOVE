@@ -544,6 +544,23 @@
     .btn-save-yes { flex: 0 0 auto; padding: 6px 12px; font-size: 11px; background: #2e7d32; border: 1px solid #43a047; color: #fff; border-radius: 6px; }
     .btn-save-alt { flex: 0 0 auto; padding: 6px 12px; font-size: 11px; background: #1565c0; border: 1px solid #1e88e5; color: #fff; border-radius: 6px; }
     .btn-save-no { flex: 0 0 auto; padding: 6px 10px; font-size: 11px; background: #2c2c42; border: 1px solid #464666; color: #ddd; border-radius: 6px; }
+
+    .serper-key-box{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+    .serper-key-box label{font-size:11px;color:#9aa0c2}
+    .serper-key-box input{width:100%;min-width:0;padding:7px;color:#fff;background:#12121c;border:1px solid #41415a;border-radius:5px;font-size:11px}
+    .image-search-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200000;align-items:center;justify-content:center;padding:18px}
+    .image-search-backdrop.open{display:flex}
+    .image-search-modal{width:min(1100px,96vw);height:min(850px,92vh);background:#1e1e2d;border:1px solid #454560;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 15px 55px #000}
+    .image-search-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #39394f;font-size:14px;font-weight:bold}
+    .image-search-head button{flex:0 0 auto;background:#38384e;padding:6px 12px}
+    .image-search-status{padding:8px 14px;color:#aeb4d0;font-size:11px}
+    .image-search-grid{padding:12px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;align-content:start}
+    .image-search-card{min-width:0;background:#141421;border:1px solid #38384f;border-radius:7px;padding:6px;cursor:pointer;text-align:left;color:#fff;display:flex;flex-direction:column;gap:5px}
+    .image-search-card:hover{border-color:#60a5fa;background:#20283a}
+    .image-search-card img{width:100%;height:120px;object-fit:contain;background:#090910;border-radius:4px}
+    .image-search-card .ratio{font-size:10px;color:#aeb4d0;text-align:center}
+    @media(max-width:600px){.image-search-backdrop{padding:5px}.image-search-modal{width:100%;height:96vh}.image-search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
   </style>
 </head>
 <body>
@@ -787,6 +804,10 @@
       <label for="subjectKeywordInput">Keyword</label>
       <input type="text" id="subjectKeywordInput" placeholder="Gemini keyword..." />
       <button type="button" id="searchSubjectKeywordBtn">Search Image</button>
+      <div class="serper-key-box">
+        <label for="serperApiKeyInput">Search API</label>
+        <input type="text" id="serperApiKeyInput" placeholder="Serper.dev API Key" autocomplete="off" spellcheck="false" />
+      </div>
     </div>
   </div>
 
@@ -800,6 +821,14 @@
     </div>
   </div>
 
+
+  <div class="image-search-backdrop" id="imageSearchBackdrop" role="dialog" aria-modal="true" aria-label="Image search results">
+    <div class="image-search-modal">
+      <div class="image-search-head"><span>ইমেজ নির্বাচন করুন</span><button type="button" id="closeImageSearchBtn">✕</button></div>
+      <div class="image-search-status" id="imageSearchStatus">ইমেজ সার্চ হচ্ছে...</div>
+      <div class="image-search-grid" id="imageSearchGrid"></div>
+    </div>
+  </div>
 
   <div class="post-save-choice-backdrop" id="postSaveChoiceBackdrop" role="dialog" aria-modal="true" aria-labelledby="postSaveChoiceTitle">
     <div class="post-save-choice">
@@ -4342,20 +4371,30 @@
     })();
 
   
-    // Main Text থেকে Gemini দিয়ে Subject BG image-search keyword তৈরি।
+    // Gemini keyword + Serper.dev image search for Subject BG.
     (() => {
       const MODEL = "gemini-3.5-flash-lite";
-      const KEY_STORAGE = "gemini_quote_analyzer_api_key";
+      const GEMINI_KEY_STORAGE = "gemini_quote_analyzer_api_key";
+      const SERPER_KEY_STORAGE = "serper_image_search_api_key";
       const mainInput = document.getElementById("textInput");
       const keywordInput = document.getElementById("subjectKeywordInput");
       const searchButton = document.getElementById("searchSubjectKeywordBtn");
-      let timer = null;
-      let requestId = 0;
+      const serperKeyInput = document.getElementById("serperApiKeyInput");
+      const backdrop = document.getElementById("imageSearchBackdrop");
+      const closeButton = document.getElementById("closeImageSearchBtn");
+      const status = document.getElementById("imageSearchStatus");
+      const grid = document.getElementById("imageSearchGrid");
+      let timer = null, requestId = 0;
+
+      serperKeyInput.value = localStorage.getItem(SERPER_KEY_STORAGE) || "a244060852d8532fada7574a62c3514addca6f9e";
+      serperKeyInput.addEventListener("input", () => {
+        localStorage.setItem(SERPER_KEY_STORAGE, serperKeyInput.value.trim());
+      });
 
       async function makeKeyword() {
         const text = (mainInput.value || "").trim();
         if (!text) { keywordInput.value = ""; return; }
-        const apiKey = (localStorage.getItem(KEY_STORAGE) || "").trim();
+        const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
         if (!apiKey) return;
         const thisRequest = ++requestId;
         keywordInput.placeholder = "Generating...";
@@ -4380,15 +4419,70 @@
         }
       }
 
+      function closeSearch() { backdrop.classList.remove("open"); }
+      closeButton.addEventListener("click", closeSearch);
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) closeSearch(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeSearch(); });
+
+      async function searchImages() {
+        const keyword = keywordInput.value.trim();
+        const apiKey = serperKeyInput.value.trim();
+        if (!keyword) { status.textContent = "আগে Keyword তৈরি বা লিখুন।"; backdrop.classList.add("open"); return; }
+        if (!apiKey) { status.textContent = "Search API Key দিন।"; backdrop.classList.add("open"); return; }
+        localStorage.setItem(SERPER_KEY_STORAGE, apiKey);
+        backdrop.classList.add("open");
+        grid.innerHTML = "";
+        status.textContent = "ইমেজ সার্চ হচ্ছে...";
+        try {
+          const response = await fetch("https://google.serper.dev/images", {
+            method: "POST",
+            headers: { "X-API-KEY": apiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ q: keyword, num: 20 })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+          const images = (data.images || []).slice(0, 20);
+          if (!images.length) { status.textContent = "কোনো ইমেজ পাওয়া যায়নি।"; return; }
+          status.textContent = `${images.length}টি ইমেজ পাওয়া গেছে — পছন্দের ইমেজে ক্লিক করুন।`;
+          images.forEach((item, index) => {
+            const url = item.imageUrl || item.thumbnailUrl;
+            if (!url) return;
+            const width = Number(item.imageWidth) || 0;
+            const height = Number(item.imageHeight) || 0;
+            const ratio = width && height ? `${width} × ${height}  (${(width / height).toFixed(2)}:1)` : "Ratio unavailable";
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "image-search-card";
+            const img = document.createElement("img");
+            img.loading = "lazy";
+            img.src = item.thumbnailUrl || url;
+            img.alt = item.title || `Image ${index + 1}`;
+            img.onerror = () => { img.style.opacity = ".25"; };
+            const info = document.createElement("span");
+            info.className = "ratio";
+            info.textContent = ratio;
+            card.append(img, info);
+            card.addEventListener("click", async () => {
+              status.textContent = "ক্যানভাসে ইমেজ বসানো হচ্ছে...";
+              try {
+                await loadSubjectImageFromUrl(url, false);
+                closeSearch();
+              } catch (error) {
+                status.textContent = "ইমেজটি লোড করা যায়নি। অন্য ইমেজ নির্বাচন করুন।";
+              }
+            });
+            grid.appendChild(card);
+          });
+        } catch (error) {
+          status.textContent = `সার্চ ব্যর্থ: ${error.message}`;
+        }
+      }
+
       mainInput.addEventListener("input", () => {
         clearTimeout(timer);
         timer = setTimeout(makeKeyword, 1100);
       });
-      searchButton.addEventListener("click", () => {
-        const keyword = keywordInput.value.trim();
-        if (!keyword) return;
-        window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(keyword), "_blank", "noopener");
-      });
+      searchButton.addEventListener("click", searchImages);
       if (mainInput.value.trim()) setTimeout(makeKeyword, 700);
     })();
 
