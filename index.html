@@ -1702,6 +1702,9 @@
       });
       wrap.appendChild(chip);
       subSuggestChips.prepend(wrap);
+      // Alias suggestions are asynchronous; explicitly reveal the suggestion panel
+      // even when the Sub Text role directory is not connected.
+      subSuggestBox.classList.add("visible");
     }
 
     function updateSubRoleSuggestions() {
