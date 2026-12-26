@@ -1594,9 +1594,64 @@
       } catch (_) { return []; }
     }
 
+    const SUBJECT_FOLDER_ALIASES_KEY = "subject_folder_aliases_v1";
+    let folderAliasSuggestionToken = 0;
+
+    function readSubjectFolderAliases() {
+      try { return JSON.parse(localStorage.getItem(SUBJECT_FOLDER_ALIASES_KEY) || "{}"); }
+      catch (_) { return {}; }
+    }
+
+    function getCanonicalSubjectFolderName(name) {
+      const aliases = readSubjectFolderAliases();
+      const key = normalizeFolderToken(name);
+      return aliases[key] || name;
+    }
+
+    async function suggestFolderAliasForName(queryName) {
+      const token = ++folderAliasSuggestionToken;
+      if (!queryName || !rootDirectoryHandle) return;
+      const candidates = [];
+      try {
+        for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
+          if (handle.kind !== "directory") continue;
+          const score = computeNameSimilarity(queryName, entryName);
+          if (score >= 0.6 && normalizeFolderToken(queryName) !== normalizeFolderToken(entryName)) {
+            candidates.push({ name: entryName, score });
+          }
+        }
+      } catch (_) { return; }
+      if (token !== folderAliasSuggestionToken || getFirstSubTextLineName() !== queryName) return;
+      candidates.sort((a, b) => b.score - a.score);
+      const best = candidates[0];
+      if (!best) return;
+      const aliases = readSubjectFolderAliases();
+      if (aliases[normalizeFolderToken(queryName)] === best.name) return;
+
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "sub-suggest-chip";
+      chip.style.flex = "1";
+      chip.textContent = `${best.name} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
+      chip.title = "দুটি নাম একই ফোল্ডারের সঙ্গে যুক্ত করুন";
+      chip.addEventListener("click", () => {
+        const currentAliases = readSubjectFolderAliases();
+        currentAliases[normalizeFolderToken(queryName)] = best.name;
+        currentAliases[normalizeFolderToken(best.name)] = best.name;
+        localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
+        folderStatusLabel.textContent = `যুক্ত হয়েছে: ${best.name} ↔ ${queryName} — একই ইমেজ ফোল্ডার ব্যবহার হবে।`;
+        folderStatusLabel.classList.add("active");
+        checkAndOpenMatchingSubfolder({ force: true });
+      });
+      wrap.appendChild(chip);
+      subSuggestChips.prepend(wrap);
+    }
+
     function updateSubRoleSuggestions() {
       const { line1 } = getSubTextLines();
-      if (!line1 || !subRoleDirectoryHandle) {
+      if (!line1) {
         subSuggestBox.classList.remove("visible");
         subSuggestChips.innerHTML = "";
         return;
@@ -1604,43 +1659,12 @@
 
       subSuggestChips.innerHTML = "";
 
-      // Exact name-part match: any complete word (or consecutive phrase)
-      // in the saved full name can suggest that full name. Partial-word matches
-      // are intentionally not accepted.
-      const normalizedInputParts = line1.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
-      const fullNameMatches = [];
-      for (const rec of subRoleRecords.values()) {
-        const fullName = (rec.name || "").trim();
-        const nameParts = fullName.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
-        if (!fullName || !normalizedInputParts.length || normalizedInputParts.length > nameParts.length) continue;
-        const hasExactPartSequence = nameParts.some((_, index) =>
-          normalizedInputParts.every((part, offset) => nameParts[index + offset] === part)
-        );
-        if (hasExactPartSequence && normalizeFolderToken(fullName) !== normalizeFolderToken(line1)) {
-          fullNameMatches.push(fullName);
-        }
-      }
-
-      for (const fullName of [...new Set(fullNameMatches)]) {
-        const wrap = document.createElement("div");
-        wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "sub-suggest-chip";
-        chip.style.flex = "1";
-        chip.textContent = `পূর্ণ নাম: ${fullName}`;
-        chip.title = `নামটি বসান: ${fullName}`;
-        chip.addEventListener("click", () => {
-          pushUndoStep();
-          const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-          rawLines[0] = fullName;
-          subTextInput.value = rawLines.join("\n");
-          lastSubTextSnapshot = subTextInput.value;
-          resetSavedSubjectGuard();
-          subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
-        });
-        wrap.appendChild(chip);
-        subSuggestChips.appendChild(wrap);
+      // Suggest linking a new spelling to an existing image folder when similarity is >= 60%.
+      suggestFolderAliasForName(line1);
+      if (!subRoleDirectoryHandle) {
+        if (rootDirectoryHandle) subSuggestBox.classList.add("visible");
+        else subSuggestBox.classList.remove("visible");
+        return;
       }
 
       const matches = getMatchingRolesForName(line1, 0.9);
@@ -1814,7 +1838,7 @@
 
     manualSaveSubjectBtn.addEventListener("click", async () => {
       if (!hasImage) { alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।"); return; }
-      const targetName = getFirstSubTextLineName();
+      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
       if (!targetName) { alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।"); subTextInput.focus(); return; }
       let dirHandle = await ensureSavedDirectoryPermission(true);
       if (!dirHandle) {
@@ -1932,7 +1956,8 @@
     function isImageFileName(name) { return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name || ""); }
 
     async function checkAndOpenMatchingSubfolder(options = {}) {
-      const queryName = getFirstSubTextLineName();
+      const typedQueryName = getFirstSubTextLineName();
+      const queryName = getCanonicalSubjectFolderName(typedQueryName);
       if (!queryName) return;
       const lowerQ = queryName.toLowerCase();
       if (!options.force && dismissedFolderNames.has(lowerQ)) return;
@@ -3007,7 +3032,7 @@
         folderStatusLabel.classList.add("active");
         return { ok: true, skipped: true, existing: true };
       }
-      const targetName = getFirstSubTextLineName();
+      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
       if (!targetName) {
         folderStatusLabel.textContent = "অটো-সেভ হয়নি: Sub Text-এর প্রথম লাইনে ফোল্ডারের নাম নেই।";
         folderStatusLabel.classList.add("active");
