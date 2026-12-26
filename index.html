@@ -1644,30 +1644,51 @@
       if (!queryName || !rootDirectoryHandle) return;
       const aliases = readSubjectFolderAliases();
       const queryKey = normalizeFolderToken(queryName);
-      // A previously linked name is already an exact alias; do not suggest it again.
+      // Already-linked spellings do not need another linking prompt.
       if (aliases[queryKey]) return;
 
       const candidatesByCanonical = new Map();
+      const addCandidate = (matchedName, canonicalName) => {
+        if (!matchedName || !canonicalName) return;
+        const matchedKey = normalizeFolderToken(matchedName);
+        if (!matchedKey || matchedKey === queryKey) return;
+        const score = computeNameSimilarity(queryName, matchedName);
+        // Only near-matches (60% through 99%) should offer alias linking.
+        // A 100% match is handled by the exact-folder image-opening flow.
+        if (score < 0.6 || score >= 1) return;
+        const canonical = aliases[normalizeFolderToken(canonicalName)] || canonicalName;
+        const old = candidatesByCanonical.get(normalizeFolderToken(canonical));
+        if (!old || score > old.score) {
+          candidatesByCanonical.set(normalizeFolderToken(canonical), {
+            name: canonical, matchedName, score
+          });
+        }
+      };
+
       try {
-        // Compare the typed Sub Text name against every real folder name.
+        // Compare against every existing image-folder name.
         for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
           if (handle.kind !== "directory") continue;
           const canonicalName = aliases[normalizeFolderToken(entryName)] || entryName;
-          const score = computeNameSimilarity(queryName, entryName);
-          if (score >= 0.6 && normalizeFolderToken(queryName) !== normalizeFolderToken(entryName)) {
-            const old = candidatesByCanonical.get(canonicalName);
-            if (!old || score > old.score) candidatesByCanonical.set(canonicalName, { name: canonicalName, matchedName: entryName, score });
-          }
+          addCandidate(entryName, canonicalName);
         }
-        // Also compare against all previously linked aliases, so one folder can have multiple names.
+
+        // Also compare against every spelling stored in subtext_roles.txt.
+        // This catches spelling variants even if the folder's canonical name differs.
+        for (const [recordKey, record] of subRoleRecords.entries()) {
+          if (!record || !record.name) continue;
+          const canonicalName = aliases[recordKey] || aliases[normalizeFolderToken(record.name)] || record.name;
+          addCandidate(record.name, canonicalName);
+        }
+
+        // Compare against all previously linked spellings too, allowing multiple aliases.
         for (const [aliasKey, canonicalName] of Object.entries(aliases)) {
           if (!canonicalName || aliasKey === queryKey) continue;
-          const score = computeNameSimilarity(queryName, aliasKey);
-          if (score < 0.6) continue;
-          const old = candidatesByCanonical.get(canonicalName);
-          if (!old || score > old.score) candidatesByCanonical.set(canonicalName, { name: canonicalName, matchedName: aliasKey, score });
+          const knownName = subRoleRecords.get(aliasKey)?.name || aliasKey;
+          addCandidate(knownName, canonicalName);
         }
       } catch (_) { return; }
+
       if (token !== folderAliasSuggestionToken || getFirstSubTextLineName() !== queryName) return;
       const candidates = [...candidatesByCanonical.values()].sort((a, b) => b.score - a.score);
       const best = candidates[0];
@@ -1694,7 +1715,6 @@
         chip.disabled = true;
         chip.style.opacity = "0.75";
         checkAndOpenMatchingSubfolder({ force: true });
-        // Show the confirmation briefly, then remove the suggestion completely.
         window.setTimeout(() => {
           wrap.remove();
           if (!subSuggestChips.children.length) subSuggestBox.classList.remove("visible");
@@ -1702,8 +1722,6 @@
       });
       wrap.appendChild(chip);
       subSuggestChips.prepend(wrap);
-      // Alias suggestions are asynchronous; explicitly reveal the suggestion panel
-      // even when the Sub Text role directory is not connected.
       subSuggestBox.classList.add("visible");
     }
 
@@ -1826,19 +1844,29 @@
     function normalizeFolderToken(name) { return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim(); }
 
     function computeNameSimilarity(a, b) {
-      const s1 = normalizeFolderToken(a);
-      const s2 = normalizeFolderToken(b);
-      if (!s1 || !s2) return 0;
-      if (s1 === s2) return 1;
-      if (s1.includes(s2) || s2.includes(s1)) return Math.min(s1.length, s2.length) / Math.max(s1.length, s2.length);
+      // Compare Bengali/Unicode names by code point, not UTF-16 code unit.
+      // Exact normalized equality is 100%; every other spelling is scored below 100%.
+      const s1 = Array.from(normalizeFolderToken(a));
+      const s2 = Array.from(normalizeFolderToken(b));
+      if (!s1.length || !s2.length) return 0;
+      if (s1.length === s2.length && s1.every((ch, i) => ch === s2[i])) return 1;
       const m = s1.length, n = s2.length;
-      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      let prev = Array.from({ length: n + 1 }, (_, i) => i);
+      let curr = new Array(n + 1);
       for (let i = 1; i <= m; i++) {
+        curr[0] = i;
         for (let j = 1; j <= n; j++) {
-          dp[i][j] = s1[i - 1] === s2[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+          const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+          curr[j] = Math.min(
+            prev[j] + 1,       // deletion
+            curr[j - 1] + 1,   // insertion
+            prev[j - 1] + cost // substitution
+          );
         }
+        [prev, curr] = [curr, prev];
       }
-      return (2 * dp[m][n]) / (m + n);
+      const similarity = 1 - (prev[n] / Math.max(m, n));
+      return Math.max(0, Math.min(0.999999, similarity));
     }
 
     async function findBestMatchingSubfolder(dirHandle, targetName, minThreshold = 1) {
