@@ -1490,6 +1490,13 @@
       for (const key of Object.keys(aliases)) {
         if (resolveSubjectCanonicalKey(key, aliases) === canonicalKey) linkedKeys.add(key);
       }
+      // TXT-তে একই Main Name-এর অধীনে থাকা সব Alias-কে একই গ্রুপে রাখুন,
+      // localStorage mapping অসম্পূর্ণ হলেও যেন কোনো পুরোনো নাম বাদ না যায়।
+      for (const [key, rec] of subRoleRecords.entries()) {
+        if (rec && normalizeFolderToken(rec.mainName || rec.name) === normalizeFolderToken(canonicalName)) {
+          linkedKeys.add(key);
+        }
+      }
 
       const names = new Map();
       const roles = new Set();
@@ -1700,6 +1707,13 @@
       if (!queryName) return;
       const aliases = readSubjectFolderAliases();
       const queryKey = normalizeFolderToken(queryName);
+      // নামটি TXT-র slash-separated Main/Alias group-এ আগে থেকেই থাকলে
+      // আর "যুক্ত করুন" দেখাবে না; এটি সরাসরি Main Name-এর পদবী/ফোল্ডার ব্যবহার করবে।
+      if (subRoleRecords.has(queryKey)) {
+        subSuggestChips.innerHTML = "";
+        subSuggestBox.classList.remove("visible");
+        return;
+      }
       // শুধু localStorage-এ alias mapping থাকলেই সাজেশন বন্ধ হবে না।
       // পুরোনো/অসম্পূর্ণ mapping থাকলেও TXT-তে নামটি না থাকলে মিল পাওয়া
       // বিদ্যমান নামের সঙ্গে যুক্ত করার সাজেশন দেখাতে হবে।
@@ -1772,6 +1786,12 @@
         for (const aliasKey of Object.keys(currentAliases)) {
           if (resolveSubjectCanonicalKey(aliasKey, currentAliases) === canonicalKey) {
             currentAliases[aliasKey] = canonicalName;
+          }
+        }
+        // TXT group-এর প্রত্যেক পুরোনো Alias-ও Main Name-এ resolve হবে।
+        for (const [recordKey, record] of subRoleRecords.entries()) {
+          if (record && normalizeFolderToken(record.mainName || record.name) === canonicalKey) {
+            currentAliases[recordKey] = canonicalName;
           }
         }
         currentAliases[normalizeFolderToken(canonicalName)] = canonicalName;
