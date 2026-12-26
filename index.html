@@ -1611,22 +1611,36 @@
     async function suggestFolderAliasForName(queryName) {
       const token = ++folderAliasSuggestionToken;
       if (!queryName || !rootDirectoryHandle) return;
-      const candidates = [];
+      const aliases = readSubjectFolderAliases();
+      const queryKey = normalizeFolderToken(queryName);
+      // A previously linked name is already an exact alias; do not suggest it again.
+      if (aliases[queryKey]) return;
+
+      const candidatesByCanonical = new Map();
       try {
+        // Compare the typed Sub Text name against every real folder name.
         for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
           if (handle.kind !== "directory") continue;
+          const canonicalName = aliases[normalizeFolderToken(entryName)] || entryName;
           const score = computeNameSimilarity(queryName, entryName);
           if (score >= 0.6 && normalizeFolderToken(queryName) !== normalizeFolderToken(entryName)) {
-            candidates.push({ name: entryName, score });
+            const old = candidatesByCanonical.get(canonicalName);
+            if (!old || score > old.score) candidatesByCanonical.set(canonicalName, { name: canonicalName, matchedName: entryName, score });
           }
+        }
+        // Also compare against all previously linked aliases, so one folder can have multiple names.
+        for (const [aliasKey, canonicalName] of Object.entries(aliases)) {
+          if (!canonicalName || aliasKey === queryKey) continue;
+          const score = computeNameSimilarity(queryName, aliasKey);
+          if (score < 0.6) continue;
+          const old = candidatesByCanonical.get(canonicalName);
+          if (!old || score > old.score) candidatesByCanonical.set(canonicalName, { name: canonicalName, matchedName: aliasKey, score });
         }
       } catch (_) { return; }
       if (token !== folderAliasSuggestionToken || getFirstSubTextLineName() !== queryName) return;
-      candidates.sort((a, b) => b.score - a.score);
+      const candidates = [...candidatesByCanonical.values()].sort((a, b) => b.score - a.score);
       const best = candidates[0];
       if (!best) return;
-      const aliases = readSubjectFolderAliases();
-      if (aliases[normalizeFolderToken(queryName)] === best.name) return;
 
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
@@ -1634,14 +1648,15 @@
       chip.type = "button";
       chip.className = "sub-suggest-chip";
       chip.style.flex = "1";
-      chip.textContent = `${best.name} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
-      chip.title = "দুটি নাম একই ফোল্ডারের সঙ্গে যুক্ত করুন";
+      chip.textContent = `${best.matchedName} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
+      chip.title = "নাম দুটি একই ইমেজ ফোল্ডারের সঙ্গে যুক্ত করুন";
       chip.addEventListener("click", () => {
         const currentAliases = readSubjectFolderAliases();
-        currentAliases[normalizeFolderToken(queryName)] = best.name;
-        currentAliases[normalizeFolderToken(best.name)] = best.name;
+        const canonicalName = currentAliases[normalizeFolderToken(best.name)] || best.name;
+        currentAliases[normalizeFolderToken(queryName)] = canonicalName;
+        currentAliases[normalizeFolderToken(canonicalName)] = canonicalName;
         localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
-        folderStatusLabel.textContent = `যুক্ত হয়েছে: ${best.name} ↔ ${queryName} — একই ইমেজ ফোল্ডার ব্যবহার হবে।`;
+        folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই ইমেজ ফোল্ডার পাওয়া যাবে।`;
         folderStatusLabel.classList.add("active");
         checkAndOpenMatchingSubfolder({ force: true });
       });
@@ -1964,7 +1979,7 @@
       if (!options.force && folderModalBackdrop.classList.contains("open") && currentOpenedFolderName.toLowerCase() === lowerQ) return;
       if (rootDirectoryHandle) {
         try {
-          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 0.8);
+          const matched = await findBestMatchingSubfolder(rootDirectoryHandle, queryName, 1);
           if (!matched || !matched.handle) return;
           const matchedLower = matched.folderName.toLowerCase();
           if (!options.force && dismissedFolderNames.has(matchedLower)) return;
@@ -2000,7 +2015,7 @@
         for (const [, entry] of folderMap.entries()) {
           if (entry.folderName.toLowerCase() === lowerQ) { bestEntry = { folderName: entry.folderName, files: entry.files, score: 1 }; break; }
           const sc = computeNameSimilarity(queryName, entry.folderName);
-          if (sc >= 0.8 && (!bestEntry || sc > bestEntry.score)) bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
+          if (sc >= 1 && (!bestEntry || sc > bestEntry.score)) bestEntry = { folderName: entry.folderName, files: entry.files, score: sc };
         }
         if (bestEntry && bestEntry.files.length > 0) {
           const bestLower = bestEntry.folderName.toLowerCase();
