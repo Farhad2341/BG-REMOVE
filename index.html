@@ -1811,12 +1811,9 @@
           folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই পদবী ও ইমেজ ফোল্ডার ব্যবহার হবে।`;
           checkAndOpenMatchingSubfolder({ force: true });
 
-          // সফলতার বার্তাটি দৃশ্যমান রাখুন; এই মুহূর্তে সাজেশন রিফ্রেশ
-          // করলে বক্সে পদবীর চিপ ঢুকে গিয়ে বক্সটি আর বন্ধ হতো না।
-          window.setTimeout(() => {
-            subSuggestChips.innerHTML = "";
-            subSuggestBox.classList.remove("visible");
-          }, 1500);
+          // যুক্ত হওয়ার সঙ্গে সঙ্গেই Main Name-এর সংরক্ষিত পদবীগুলো দেখান।
+          // TXT-তে নামটি এখন exact alias হওয়ায় আর "যুক্ত করুন" সাজেশন আসবে না।
+          updateSubRoleSuggestions();
         } catch (err) {
           chip.disabled = false;
           chip.textContent = `${best.matchedName} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
@@ -1904,22 +1901,62 @@
         } catch (err) {}
       }
       if (!subRoleDirectoryHandle) return;
+
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
-      const key = normalizeFolderToken(line1);
-      const existing = subRoleRecords.get(key);
-      if (existing) {
-        existing.name = line1;
-        if (!existing.roles.includes(line2)) existing.roles.push(line2);
-      } else subRoleRecords.set(key, { name: line1, roles: [line2] });
       const aliases = readSubjectFolderAliases();
-      const canonical = aliases[key] || line1;
-      const canonicalKey = normalizeFolderToken(canonical);
-      for (const [aliasKey, folderName] of Object.entries(aliases)) {
-        if (normalizeFolderToken(folderName) !== canonicalKey) continue;
-        const rec = subRoleRecords.get(aliasKey) || { name: aliasKey, roles: [] };
-        if (!rec.roles.includes(line2)) rec.roles.push(line2);
-        subRoleRecords.set(aliasKey, rec);
+      const canonicalName = getCanonicalSubjectFolderName(line1);
+      const canonicalKey = normalizeFolderToken(canonicalName);
+      const queryKey = normalizeFolderToken(line1);
+
+      // নতুন পদবী যে Alias-এর নিচেই লেখা হোক, সেটি Main Name-এর গ্রুপে যোগ হবে।
+      const linkedKeys = new Set([canonicalKey, queryKey]);
+      for (const [recordKey, record] of subRoleRecords.entries()) {
+        if (!record) continue;
+        const recordMainKey = normalizeFolderToken(record.mainName || record.name);
+        const resolvedKey = resolveSubjectCanonicalKey(recordKey, aliases);
+        if (recordMainKey === canonicalKey || resolvedKey === canonicalKey) {
+          linkedKeys.add(recordKey);
+        }
       }
+      for (const aliasKey of Object.keys(aliases)) {
+        if (resolveSubjectCanonicalKey(aliasKey, aliases) === canonicalKey) {
+          linkedKeys.add(normalizeFolderToken(aliasKey));
+        }
+      }
+
+      // গ্রুপের সব বানান ও সব পুরোনো পদবী অক্ষুণ্ণ রেখে নতুন পদবী যোগ করুন।
+      const names = new Map();
+      const roles = new Set();
+      for (const key of linkedKeys) {
+        const record = subRoleRecords.get(key);
+        if (!record) continue;
+        const spelling = String(record.name || key).trim();
+        const spellingKey = normalizeFolderToken(spelling);
+        if (spellingKey && !names.has(spellingKey)) names.set(spellingKey, spelling);
+        for (const role of record.roles || []) {
+          const cleanRole = String(role || '').trim();
+          if (cleanRole) roles.add(cleanRole);
+        }
+      }
+      const mainKey = normalizeFolderToken(canonicalName);
+      names.set(mainKey, canonicalName);
+      if (queryKey && !names.has(queryKey)) names.set(queryKey, line1);
+      roles.add(line2);
+
+      // Main Name-কে প্রথমে রেখে একই গ্রুপের সব Alias-এ একই পদবী দিন।
+      const orderedNames = new Map([[mainKey, canonicalName]]);
+      for (const [key, spelling] of names) {
+        if (key !== mainKey) orderedNames.set(key, spelling);
+      }
+      for (const key of linkedKeys) subRoleRecords.delete(key);
+      for (const [key, spelling] of orderedNames) {
+        subRoleRecords.set(key, {
+          name: spelling,
+          mainName: canonicalName,
+          roles: [...roles]
+        });
+      }
+
       await writeSubRolesFileToDir(subRoleDirectoryHandle);
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       updateSubRoleSuggestions();
