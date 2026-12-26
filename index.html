@@ -294,7 +294,10 @@
       color: #d6d6e8;
       background: #181826;
     }
-    .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; }
+    .time-slot-item { cursor: pointer; }
+    .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; cursor: not-allowed; }
+    .time-slot-item.selected { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; font-weight: 700; }
+    .time-slot-item.unavailable { cursor: not-allowed; }
     .time-slot-item.next-valid { outline: 2px solid #00bcd4; background: rgba(0, 188, 212, 0.16); color: #ffffff; font-weight: 700; }
     .time-slot-circle {
       width: 16px;
@@ -311,6 +314,7 @@
       background: transparent;
     }
     .time-slot-item.scheduled .time-slot-circle { border-color: #4caf50; background: #2e7d32; color: #ffffff; }
+    .time-slot-item.selected .time-slot-circle { border-color: #4caf50; background: #2e7d32; color: #ffffff; }
     .preview-area {
       flex: 1;
       display: flex;
@@ -878,10 +882,37 @@
       try { localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(scheduleState)); } catch (e) {}
     }
 
+    // ব্যবহারকারী সাময়িকভাবে যে স্লট নির্বাচন করেছেন; সফল Schedule না হওয়া পর্যন্ত এটি বুকড নয়।
+    let selectedScheduleSlotMins = null;
+
+    function getSlotDateForCycle(mins, cycleKey = getCycleDayKey()) {
+      const [year, month, day] = cycleKey.split("-").map(Number);
+      const slotDate = new Date(year, month - 1, day, 0, 0, 0, 0);
+      if (mins < 10 * 60) slotDate.setDate(slotDate.getDate() + 1);
+      slotDate.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+      return slotDate;
+    }
+
+    function isSlotCurrentlyValid(mins) {
+      return getSlotDateForCycle(mins).getTime() > Date.now() + 20 * 60 * 1000;
+    }
+
+    function selectScheduleSlot(mins) {
+      const currentCycle = getCycleDayKey();
+      if (scheduleState.cycleKey !== currentCycle) {
+        scheduleState = { cycleKey: currentCycle, slots: [] };
+        saveScheduledSlotsState();
+      }
+      if (scheduleState.slots.includes(mins) || !isSlotCurrentlyValid(mins)) return;
+      selectedScheduleSlotMins = selectedScheduleSlotMins === mins ? null : mins;
+      renderScheduleTimeBox();
+    }
+
     function renderScheduleTimeBox() {
       const currentCycle = getCycleDayKey();
       if (scheduleState.cycleKey !== currentCycle) {
         scheduleState = { cycleKey: currentCycle, slots: [] };
+        selectedScheduleSlotMins = null;
         saveScheduledSlotsState();
       }
       const bookedSet = new Set(scheduleState.slots);
@@ -890,23 +921,37 @@
         const nextValid = getNextScheduleTimestamp();
         nextValidMins = nextValid.dateObj.getHours() * 60 + nextValid.dateObj.getMinutes();
       } catch (e) {}
+      if (selectedScheduleSlotMins !== null
+          && (bookedSet.has(selectedScheduleSlotMins) || !isSlotCurrentlyValid(selectedScheduleSlotMins))) {
+        selectedScheduleSlotMins = null;
+      }
       scheduleTimeBox.innerHTML = "";
       let nextValidItem = null;
       for (const mins of SCHEDULE_SLOTS) {
         const isBooked = bookedSet.has(mins);
+        const isSelected = !isBooked && selectedScheduleSlotMins === mins;
+        const isValid = isSlotCurrentlyValid(mins);
         const isNextValid = mins === nextValidMins;
         const item = document.createElement("div");
-        item.className = "time-slot-item" + (isBooked ? " scheduled" : "") + (isNextValid ? " next-valid" : "");
+        item.className = "time-slot-item" + (isBooked ? " scheduled" : "")
+          + (isSelected ? " selected" : "") + (!isBooked && !isValid ? " unavailable" : "")
+          + (isNextValid ? " next-valid" : "");
         if (isNextValid) nextValidItem = item;
+        item.setAttribute("role", "button");
+        item.setAttribute("aria-disabled", String(isBooked || !isValid));
+        item.title = isBooked ? "এই সময়টি ইতিমধ্যে শিডিউল করা হয়েছে"
+          : (!isValid ? "এই সময়টি আর বৈধ নয়" : "এই সময় নির্বাচন করুন");
         const label = document.createElement("span");
         label.textContent = formatSlotLabel(mins);
         const circle = document.createElement("span");
         circle.className = "time-slot-circle";
-        circle.textContent = isBooked ? "✓" : "";
+        circle.textContent = isBooked || isSelected ? "✓" : "";
         item.appendChild(label);
         item.appendChild(circle);
+        if (!isBooked && isValid) item.addEventListener("click", () => selectScheduleSlot(mins));
         scheduleTimeBox.appendChild(item);
       }
+      // Preserve the original automatic scroll to the next valid time.
       if (nextValidItem) {
         requestAnimationFrame(() => {
           scheduleTimeBox.scrollTop = nextValidItem.offsetTop - scheduleTimeBox.offsetTop
@@ -2808,6 +2853,7 @@
       const now = new Date();
       const minAllowedMs = now.getTime() + 20 * 60 * 1000;
       const bookedSet = new Set(scheduleState.slots);
+      // Automatic next-valid selection stays independent of the optional manual choice.
       const cycleKey = getCycleDayKey(now);
       const [year, month, day] = cycleKey.split("-").map(Number);
       const cycleDate = new Date(year, month - 1, day, 0, 0, 0, 0);
@@ -2844,6 +2890,20 @@
       }
 
       throw new Error("পরবর্তী বৈধ শিডিউল স্লট পাওয়া যায়নি।");
+    }
+
+    function getScheduleTimestampForPost() {
+      const currentCycle = getCycleDayKey();
+      const bookedSet = new Set(scheduleState.slots);
+      if (selectedScheduleSlotMins !== null
+          && scheduleState.cycleKey === currentCycle
+          && !bookedSet.has(selectedScheduleSlotMins)
+          && isSlotCurrentlyValid(selectedScheduleSlotMins)) {
+        const selectedDate = getSlotDateForCycle(selectedScheduleSlotMins, currentCycle);
+        return { unixSeconds: Math.floor(selectedDate.getTime() / 1000), dateObj: selectedDate };
+      }
+      selectedScheduleSlotMins = null;
+      return getNextScheduleTimestamp();
     }
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
@@ -2935,7 +2995,7 @@
 
         let scheduledInfoText = "", scheduledDateObj = null, unixSeconds = null;
         if (isSchedule) {
-          const nextSlot = getNextScheduleTimestamp();
+          const nextSlot = getScheduleTimestampForPost();
           unixSeconds = nextSlot.unixSeconds;
           scheduledDateObj = nextSlot.dateObj;
           scheduledInfoText = formatSlotLabel(scheduledDateObj.getHours() * 60 + scheduledDateObj.getMinutes());
@@ -2969,6 +3029,8 @@
 
           // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
           markSlotScheduled(scheduledDateObj);
+          selectedScheduleSlotMins = null;
+          renderScheduleTimeBox();
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
           if (saveAfterPost) await saveBothForPostAfterConfirmation();
         } else {
@@ -2982,6 +3044,9 @@
           const data = await resp.json();
           if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
+          // সরাসরি Publish হলে সাময়িকভাবে নির্বাচিত স্লট বুকড হবে না; বৃত্তটি স্বাভাবিক হবে।
+          selectedScheduleSlotMins = null;
+          renderScheduleTimeBox();
           if (saveAfterPost) await saveBothForPostAfterConfirmation();
         }
       } catch (err) {
