@@ -1441,14 +1441,29 @@
       return map;
     }
 
+    function resolveSubjectCanonicalKey(nameOrKey, aliases = readSubjectFolderAliases()) {
+      let key = normalizeFolderToken(nameOrKey);
+      const seen = new Set();
+      while (key && aliases[key] && !seen.has(key)) {
+        seen.add(key);
+        const next = normalizeFolderToken(aliases[key]);
+        if (!next || next === key) break;
+        key = next;
+      }
+      return key;
+    }
+
     function serializeSubRolesMap(map) {
       const aliases = readSubjectFolderAliases();
       const groups = new Map();
       for (const [key, item] of map.entries()) {
-        if (!item.name || !item.roles) continue;
-        const canonical = aliases[key] || key;
-        if (!groups.has(canonical)) groups.set(canonical, { names: [], roles: [] });
-        const group = groups.get(canonical);
+        if (!item || !item.name || !Array.isArray(item.roles)) continue;
+        // Group only names explicitly linked to the same canonical folder.
+        // Resolve alias chains first so unrelated spellings cannot collapse
+        // merely because one alias points to another alias.
+        const canonicalKey = resolveSubjectCanonicalKey(key, aliases) || key;
+        if (!groups.has(canonicalKey)) groups.set(canonicalKey, { names: [], roles: [] });
+        const group = groups.get(canonicalKey);
         if (!group.names.some(n => normalizeFolderToken(n) === key)) group.names.push(item.name);
         for (const role of item.roles) if (!group.roles.includes(role)) group.roles.push(role);
       }
@@ -1461,8 +1476,8 @@
       if (!subRoleDirectoryHandle) return;
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       const aliases = readSubjectFolderAliases();
-      const canonicalKey = normalizeFolderToken(canonicalName);
-      const groupKeys = Object.entries(aliases).filter(([k, v]) => normalizeFolderToken(v) === canonicalKey).map(([k]) => k);
+      const canonicalKey = resolveSubjectCanonicalKey(canonicalName, aliases);
+      const groupKeys = Object.keys(aliases).filter(k => resolveSubjectCanonicalKey(k, aliases) === canonicalKey);
       groupKeys.push(canonicalKey, normalizeFolderToken(aliasName));
       const roles = [];
       for (const key of groupKeys) {
@@ -1471,7 +1486,11 @@
       }
       const names = new Map();
       names.set(canonicalKey, canonicalName);
-      for (const [k, v] of Object.entries(aliases)) if (normalizeFolderToken(v) === canonicalKey) names.set(k, v === canonicalName ? canonicalName : (subRoleRecords.get(k)?.name || v));
+      for (const [k, v] of Object.entries(aliases)) {
+        if (resolveSubjectCanonicalKey(k, aliases) === canonicalKey) {
+          names.set(k, subRoleRecords.get(k)?.name || (normalizeFolderToken(v) === canonicalKey ? canonicalName : v));
+        }
+      }
       names.set(normalizeFolderToken(aliasName), aliasName);
       for (const [key, name] of names) subRoleRecords.set(key, { name, roles: [...roles] });
       await writeSubRolesFileToDir(subRoleDirectoryHandle);
@@ -1705,8 +1724,13 @@
       chip.addEventListener("click", () => {
         const currentAliases = readSubjectFolderAliases();
         const canonicalName = currentAliases[normalizeFolderToken(best.name)] || best.name;
-        currentAliases[normalizeFolderToken(queryName)] = canonicalName;
+        const canonicalKey = resolveSubjectCanonicalKey(best.name, currentAliases) || normalizeFolderToken(canonicalName);
+        // Keep every already-linked spelling pointing directly to the original folder name.
+        for (const aliasKey of Object.keys(currentAliases)) {
+          if (resolveSubjectCanonicalKey(aliasKey, currentAliases) === canonicalKey) currentAliases[aliasKey] = canonicalName;
+        }
         currentAliases[normalizeFolderToken(canonicalName)] = canonicalName;
+        currentAliases[normalizeFolderToken(queryName)] = canonicalName;
         localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
         persistLinkedNamesInSubRolesFile(canonicalName, queryName).then(() => updateSubRoleSuggestions());
         folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই ইমেজ ফোল্ডার পাওয়া যাবে।`;
