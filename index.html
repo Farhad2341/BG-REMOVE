@@ -105,43 +105,6 @@
     .box.collapsed .box-body { display: none; }
     .box.collapsed .box-header,
     .box.collapsed .box-title { border-bottom: none; padding-bottom: 0; }
-    .subject-keyword-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      align-items: stretch;
-    }
-    .subject-keyword-row > .box { min-width: 0; margin: 0; }
-    .keyword-box { min-height: 0; padding: 7px; gap: 5px; }
-    .keyword-compact-main {
-      display: block; font-size: 12px; line-height: 1.35;
-      color: #fff; overflow-wrap: anywhere;
-    }
-    .keyword-details { gap: 3px; max-height: 130px; overflow-y: auto; }
-    .keyword-item { padding: 3px 5px; font-size: 9px; }
-    .keyword-box .fb-status { min-height: 0; font-size: 9px; }
-    @media (max-width: 700px) {
-      .subject-keyword-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-
-    .main-text-box textarea { min-height: 130px; }
-    .keyword-box { min-height: 0; width: 100%; }
-    .keyword-main {
-      display: flex; flex-direction: column; gap: 4px;
-      padding: 8px; border: 1px solid #3d4b68; border-radius: 6px;
-      background: #121a2a; overflow-wrap: anywhere;
-    }
-    .keyword-label { color: #8fc7ff; font-size: 10px; font-weight: 700; }
-    #mainKeywordValue { color: #fff; font-size: 14px; line-height: 1.4; }
-    .keyword-details { display: flex; flex-direction: column; gap: 5px; }
-    .keyword-item {
-      padding: 5px 7px; border-radius: 5px; background: #12121d;
-      border: 1px solid #2d2d44; overflow-wrap: anywhere;
-      font-size: 10px; line-height: 1.4; color: #d6d6e8;
-    }
-    .keyword-item strong { color: #9fc9ff; margin-right: 4px; }
-    .keyword-empty { color: #9aa0c2; font-size: 10px; line-height: 1.45; }
-
     .group { display: flex; flex-direction: column; gap: 4px; }
     .group.drop-highlight {
       outline: 2px dashed #00e5ff;
@@ -196,6 +159,7 @@
     }
     textarea.sub-txt { min-height: 52px; }
     textarea.bottom-txt { min-height: 40px; }
+    #subjectBgKeyword { width:100%; height:32px; padding:6px 8px; border:1px solid #444; border-radius:6px; background:#151521; color:#fff; font:12px "Hind Siliguri",sans-serif; }
     input[type="range"] { width: 100%; accent-color: #4caf50; cursor: pointer; }
     .row { display: flex; gap: 6px; align-items: center; }
     .col-half { flex: 1; display: flex; flex-direction: column; gap: 4px; }
@@ -331,10 +295,7 @@
       color: #d6d6e8;
       background: #181826;
     }
-    .time-slot-item { cursor: pointer; }
-    .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; cursor: not-allowed; }
-    .time-slot-item.selected { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; font-weight: 700; }
-    .time-slot-item.unavailable { cursor: not-allowed; }
+    .time-slot-item.scheduled { background: rgba(46, 125, 50, 0.18); color: #a5d6a7; }
     .time-slot-item.next-valid { outline: 2px solid #00bcd4; background: rgba(0, 188, 212, 0.16); color: #ffffff; font-weight: 700; }
     .time-slot-circle {
       width: 16px;
@@ -351,7 +312,6 @@
       background: transparent;
     }
     .time-slot-item.scheduled .time-slot-circle { border-color: #4caf50; background: #2e7d32; color: #ffffff; }
-    .time-slot-item.selected .time-slot-circle { border-color: #4caf50; background: #2e7d32; color: #ffffff; }
     .preview-area {
       flex: 1;
       display: flex;
@@ -603,22 +563,22 @@
       </div>
     </div>
 
-      <div class="box main-text-box">
-        <div class="box-header">
-          <span class="box-toggle" style="cursor: default;">Main Text</span>
-          <button type="button" class="btn-clear-hlt" id="clearAllHighlightsBtn" title="Clear all yellow highlights">Clear HLT</button>
-          <label class="chk-row" title="Double Layer">
-            <input type="checkbox" id="doubleLayerChk" checked />
-            <span>DBL</span>
-          </label>
+    <div class="box">
+      <div class="box-header">
+        <span class="box-toggle" style="cursor: default;">Main Text</span>
+        <button type="button" class="btn-clear-hlt" id="clearAllHighlightsBtn" title="Clear all yellow highlights">Clear HLT</button>
+        <label class="chk-row" title="Double Layer">
+          <input type="checkbox" id="doubleLayerChk" checked />
+          <span>DBL</span>
+        </label>
+      </div>
+      <div class="group">
+        <div class="row" style="align-items:center;">
+          <button type="button" class="btn-dir" id="chooseBipFolderBtn" title="Bip.txt রাখা ফোল্ডার নির্বাচন করুন">Folder</button>
+          <span class="dir-status" id="bipFolderStatus">Bip ফোল্ডার সিলেক্ট করা হয়নি</span>
         </div>
-        <div class="group">
-          <div class="row" style="align-items:center;">
-            <button type="button" class="btn-dir" id="chooseBipFolderBtn" title="Bip.txt রাখা ফোল্ডার নির্বাচন করুন">Folder</button>
-            <span class="dir-status" id="bipFolderStatus">Bip ফোল্ডার সিলেক্ট করা হয়নি</span>
-          </div>
-          <textarea id="textInput" placeholder="এখানে লেখা দিন এবং ক্যানভাসে সিলেক্ট করে হাইলাইট করুন..."></textarea>
-        </div>
+        <textarea id="textInput" placeholder="এখানে লেখা দিন এবং ক্যানভাসে সিলেক্ট করে হাইলাইট করুন..."></textarea>
+      </div>
     </div>
 
     <div class="box">
@@ -770,41 +730,32 @@
       <div class="dir-status" id="folderStatusLabel" title="ক্লিক করে সংরক্ষিত ফোল্ডার কানেক্ট বা পরিবর্তন করুন">ফোল্ডার সিলেক্ট করা হয়নি</div>
     </div>
 
-    <div class="subject-keyword-row">
-      <div class="box" id="bacfontBox">
-        <div class="box-header">
-          <div class="box-toggle" id="bacfontToggleBtn">
-            <span>subject bg</span>
-            <span id="bacfontArrow">▾</span>
-          </div>
-        </div>
-        <div class="box-body">
-          <div class="group" id="bacfontDropGroup">
-            <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
-            <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File / Drop Image</button>
-          </div>
+    <div class="box" id="bacfontBox">
+      <div class="box-header">
+        <div class="box-toggle" id="bacfontToggleBtn">
+          <span>subject bg</span>
+          <span id="bacfontArrow">▾</span>
         </div>
       </div>
-
-      <div class="box" id="subjectBgColorBox">
-        <div class="box-title">
-          <span>subject bg Color</span>
-          <label class="chk-row" title="Enable Color Multiply on Image">
-            <input type="checkbox" id="bacfontColorEnableChk" checked />
-            <span>ON</span>
-          </label>
-        </div>
-        <div class="row">
-          <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
-          <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
+      <div class="box-body">
+        <div class="group" id="bacfontDropGroup">
+          <input type="file" id="bacfontInput" accept="image/*" style="display: none;" />
+          <button type="button" class="btn-tool" id="chooseBacfontBtn">Choose File / Drop Image</button>
         </div>
       </div>
+    </div>
 
-      <div class="box keyword-box" id="keywordBox">
-        <div class="box-title"><span>Keyword</span></div>
-        <strong id="mainKeywordValue" class="keyword-compact-main">—</strong>
-        <div class="keyword-details" id="keywordDetails"></div>
-        <div class="fb-status" id="keywordStatus" aria-live="polite"></div>
+    <div class="box" id="subjectBgColorBox">
+      <div class="box-title">
+        <span>subject bg Color</span>
+        <label class="chk-row" title="Enable Color Multiply on Image">
+          <input type="checkbox" id="bacfontColorEnableChk" checked />
+          <span>ON</span>
+        </label>
+      </div>
+      <div class="row">
+        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
+        <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
       </div>
     </div>
 
@@ -813,9 +764,6 @@
         <button type="button" class="btn-manual-save" id="manualSaveSubjectBtn" title="সাব-টেক্সটের ১ম লাইনের নামের ফোল্ডারে ছবিটি ম্যানুয়ালি সেভ করুন">Save</button>
         <button type="button" class="btn-download" id="downloadNoMarginBtn" title="মার্জিন ছাড়া PNG ডাউনলোড">Download</button>
       </div>
-
-
-
       <div class="row">
         <button type="button" class="btn-publish" id="fbPublishNowBtn" title="সরাসরি ফেসবুক পেজে পাবলিশ করুন">Publish</button>
         <button type="button" class="btn-schedule" id="fbScheduleBtn" title="সকাল ১০টা–রাত ১২টা ১৫ মিনিট এবং রাত ১২টা–সকাল ১০টা ৩০ মিনিটের স্লটে, ২০ মিনিট বাফার রেখে শিডিউল করুন">Schedule</button>
@@ -825,6 +773,11 @@
         <button type="button" class="btn-schedule" id="fbScheduleNoSaveBtn">Schedule Without Save</button>
       </div>
       <div class="fb-status" id="fbStatusLabel"></div>
+    </div>
+
+    <div class="box" id="keywordBox">
+      <div class="box-title"><span>Keyword</span></div>
+      <input type="text" id="subjectBgKeyword" placeholder="" readonly />
     </div>
   </div>
 
@@ -931,37 +884,10 @@
       try { localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(scheduleState)); } catch (e) {}
     }
 
-    // ব্যবহারকারী সাময়িকভাবে যে স্লট নির্বাচন করেছেন; সফল Schedule না হওয়া পর্যন্ত এটি বুকড নয়।
-    let selectedScheduleSlotMins = null;
-
-    function getSlotDateForCycle(mins, cycleKey = getCycleDayKey()) {
-      const [year, month, day] = cycleKey.split("-").map(Number);
-      const slotDate = new Date(year, month - 1, day, 0, 0, 0, 0);
-      if (mins < 10 * 60) slotDate.setDate(slotDate.getDate() + 1);
-      slotDate.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
-      return slotDate;
-    }
-
-    function isSlotCurrentlyValid(mins) {
-      return getSlotDateForCycle(mins).getTime() > Date.now() + 20 * 60 * 1000;
-    }
-
-    function selectScheduleSlot(mins) {
-      const currentCycle = getCycleDayKey();
-      if (scheduleState.cycleKey !== currentCycle) {
-        scheduleState = { cycleKey: currentCycle, slots: [] };
-        saveScheduledSlotsState();
-      }
-      if (scheduleState.slots.includes(mins) || !isSlotCurrentlyValid(mins)) return;
-      selectedScheduleSlotMins = selectedScheduleSlotMins === mins ? null : mins;
-      renderScheduleTimeBox();
-    }
-
     function renderScheduleTimeBox() {
       const currentCycle = getCycleDayKey();
       if (scheduleState.cycleKey !== currentCycle) {
         scheduleState = { cycleKey: currentCycle, slots: [] };
-        selectedScheduleSlotMins = null;
         saveScheduledSlotsState();
       }
       const bookedSet = new Set(scheduleState.slots);
@@ -970,37 +896,23 @@
         const nextValid = getNextScheduleTimestamp();
         nextValidMins = nextValid.dateObj.getHours() * 60 + nextValid.dateObj.getMinutes();
       } catch (e) {}
-      if (selectedScheduleSlotMins !== null
-          && (bookedSet.has(selectedScheduleSlotMins) || !isSlotCurrentlyValid(selectedScheduleSlotMins))) {
-        selectedScheduleSlotMins = null;
-      }
       scheduleTimeBox.innerHTML = "";
       let nextValidItem = null;
       for (const mins of SCHEDULE_SLOTS) {
         const isBooked = bookedSet.has(mins);
-        const isSelected = !isBooked && selectedScheduleSlotMins === mins;
-        const isValid = isSlotCurrentlyValid(mins);
         const isNextValid = mins === nextValidMins;
         const item = document.createElement("div");
-        item.className = "time-slot-item" + (isBooked ? " scheduled" : "")
-          + (isSelected ? " selected" : "") + (!isBooked && !isValid ? " unavailable" : "")
-          + (isNextValid ? " next-valid" : "");
+        item.className = "time-slot-item" + (isBooked ? " scheduled" : "") + (isNextValid ? " next-valid" : "");
         if (isNextValid) nextValidItem = item;
-        item.setAttribute("role", "button");
-        item.setAttribute("aria-disabled", String(isBooked || !isValid));
-        item.title = isBooked ? "এই সময়টি ইতিমধ্যে শিডিউল করা হয়েছে"
-          : (!isValid ? "এই সময়টি আর বৈধ নয়" : "এই সময় নির্বাচন করুন");
         const label = document.createElement("span");
         label.textContent = formatSlotLabel(mins);
         const circle = document.createElement("span");
         circle.className = "time-slot-circle";
-        circle.textContent = isBooked || isSelected ? "✓" : "";
+        circle.textContent = isBooked ? "✓" : "";
         item.appendChild(label);
         item.appendChild(circle);
-        if (!isBooked && isValid) item.addEventListener("click", () => selectScheduleSlot(mins));
         scheduleTimeBox.appendChild(item);
       }
-      // Preserve the original automatic scroll to the next valid time.
       if (nextValidItem) {
         requestAnimationFrame(() => {
           scheduleTimeBox.scrollTop = nextValidItem.offsetTop - scheduleTimeBox.offsetTop
@@ -2902,7 +2814,6 @@
       const now = new Date();
       const minAllowedMs = now.getTime() + 20 * 60 * 1000;
       const bookedSet = new Set(scheduleState.slots);
-      // Automatic next-valid selection stays independent of the optional manual choice.
       const cycleKey = getCycleDayKey(now);
       const [year, month, day] = cycleKey.split("-").map(Number);
       const cycleDate = new Date(year, month - 1, day, 0, 0, 0, 0);
@@ -2939,20 +2850,6 @@
       }
 
       throw new Error("পরবর্তী বৈধ শিডিউল স্লট পাওয়া যায়নি।");
-    }
-
-    function getScheduleTimestampForPost() {
-      const currentCycle = getCycleDayKey();
-      const bookedSet = new Set(scheduleState.slots);
-      if (selectedScheduleSlotMins !== null
-          && scheduleState.cycleKey === currentCycle
-          && !bookedSet.has(selectedScheduleSlotMins)
-          && isSlotCurrentlyValid(selectedScheduleSlotMins)) {
-        const selectedDate = getSlotDateForCycle(selectedScheduleSlotMins, currentCycle);
-        return { unixSeconds: Math.floor(selectedDate.getTime() / 1000), dateObj: selectedDate };
-      }
-      selectedScheduleSlotMins = null;
-      return getNextScheduleTimestamp();
     }
 
     function setFbStatus(text, type = "") { fbStatusLabel.textContent = text; fbStatusLabel.className = "fb-status" + (type ? ` ${type}` : ""); }
@@ -3044,7 +2941,7 @@
 
         let scheduledInfoText = "", scheduledDateObj = null, unixSeconds = null;
         if (isSchedule) {
-          const nextSlot = getScheduleTimestampForPost();
+          const nextSlot = getNextScheduleTimestamp();
           unixSeconds = nextSlot.unixSeconds;
           scheduledDateObj = nextSlot.dateObj;
           scheduledInfoText = formatSlotLabel(scheduledDateObj.getHours() * 60 + scheduledDateObj.getMinutes());
@@ -3078,8 +2975,6 @@
 
           // Only reserve the local slot after Meta confirms creation of the scheduled Page post.
           markSlotScheduled(scheduledDateObj);
-          selectedScheduleSlotMins = null;
-          renderScheduleTimeBox();
           setFbStatus(`শিডিউল সফল: ${scheduledInfoText}`, "success");
           if (saveAfterPost) await saveBothForPostAfterConfirmation();
         } else {
@@ -3093,9 +2988,6 @@
           const data = await resp.json();
           if (!resp.ok || data.error || !data.id) throw new Error((data.error && data.error.message) || "ফেসবুকে পোস্ট করা যায়নি।");
           setFbStatus("সফলভাবে পাবলিশ হয়েছে!", "success");
-          // সরাসরি Publish হলে সাময়িকভাবে নির্বাচিত স্লট বুকড হবে না; বৃত্তটি স্বাভাবিক হবে।
-          selectedScheduleSlotMins = null;
-          renderScheduleTimeBox();
           if (saveAfterPost) await saveBothForPostAfterConfirmation();
         }
       } catch (err) {
@@ -4118,12 +4010,42 @@
       const sourceSuggestionValue = document.getElementById("geminiSourceValue");
       const confirmSourceButton = document.getElementById("confirmGeminiSource");
       const saveGeminiSourceButton = document.getElementById("saveGeminiSource");
-      const keywordButton = null;
-      const keywordStatus = document.getElementById("keywordStatus");
-      const mainKeywordValue = document.getElementById("mainKeywordValue");
-      const keywordDetails = document.getElementById("keywordDetails");
       let pendingGeminiSource = "";
       let confirmedGeminiSource = "";
+      const keywordOutput = document.getElementById("subjectBgKeyword");
+      let keywordTimer = null;
+      let keywordRequestId = 0;
+      async function generateSubjectBgKeyword() {
+        const text = mainInput.value.trim();
+        if (!text) { keywordOutput.value = ""; return; }
+        const apiKey = keyInput.value.trim();
+        if (!apiKey) return;
+        const requestId = ++keywordRequestId;
+        keywordOutput.placeholder = "...";
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Analyze the following Main Text and return only one short, highly relevant English image-search keyword or phrase (2-5 words) for finding a suitable subject background image. Focus on the main subject, event, place, or concept. No explanation, labels, or quotation marks.\n\nMain Text:\n${text}` }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 30 }
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+          const keyword = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join(" ").trim().replace(/[\n\r]+/g, " ");
+          if (requestId === keywordRequestId && mainInput.value.trim() === text) keywordOutput.value = keyword;
+        } catch (error) {
+          console.warn("Keyword তৈরি হয়নি:", error);
+        } finally {
+          if (requestId === keywordRequestId) keywordOutput.placeholder = "";
+        }
+      }
+      mainInput.addEventListener("input", () => {
+        clearTimeout(keywordTimer);
+        keywordTimer = setTimeout(generateSubjectBgKeyword, 700);
+      });
       function showPendingSource(value) {
         const candidate = (value || "").trim();
         pendingGeminiSource = candidate;
@@ -4229,113 +4151,6 @@
         };
       }
 
-      const keywordSchema = {
-        type: "OBJECT",
-        properties: {
-          main_keyword: { type: "STRING" },
-          what: { type: "STRING" },
-          when: { type: "STRING" },
-          where: { type: "STRING" },
-          who: { type: "STRING" },
-          whom: { type: "STRING" },
-          whose: { type: "STRING" },
-          which: { type: "STRING" },
-          why: { type: "STRING" },
-          how: { type: "STRING" }
-        },
-        required: ["main_keyword", "what", "when", "where", "who", "whom", "whose", "which", "why", "how"]
-      };
-      const keywordQuestions = [
-        ["What", "কী"], ["When", "কখন"], ["Where", "কোথায়"],
-        ["Who", "কে"], ["Whom", "কাকে"], ["Whose", "কার"],
-        ["Which", "কোনটি"], ["Why", "কেন"], ["How", "কীভাবে"]
-      ];
-      function setKeywordStatus(message, error = false) {
-        keywordStatus.textContent = message;
-        keywordStatus.className = "fb-status" + (error ? " error" : " working");
-      }
-      function renderKeywords(result) {
-        const main = (result.main_keyword || "").trim();
-        mainKeywordValue.textContent = main || "নির্ধারণ করা যায়নি";
-        keywordDetails.replaceChildren();
-        keywordQuestions.forEach(([key, bn]) => {
-          const value = (result[key.toLowerCase()] || "").trim();
-          if (!value || value === "প্রযোজ্য নয়" || value === "উল্লেখ নেই") return;
-          const item = document.createElement("div");
-          item.className = "keyword-item";
-          const label = document.createElement("strong");
-          label.textContent = key + " (" + bn + "):";
-          const answer = document.createElement("span");
-          answer.textContent = value;
-          item.append(label, answer);
-          keywordDetails.appendChild(item);
-        });
-        if (!keywordDetails.childElementCount) {
-          const empty = document.createElement("div");
-          empty.className = "keyword-empty";
-          empty.textContent = "মূল লেখায় WH প্রশ্নগুলোর জন্য আলাদা প্রাসঙ্গিক তথ্য পাওয়া যায়নি।";
-          keywordDetails.appendChild(empty);
-        }
-      }
-      async function analyzeMainTextKeywords() {
-        const apiKey = keyInput.value.trim();
-        const fullText = (mainInput.value || "").trim();
-        if (!apiKey) {
-          setKeywordStatus("আগে Gemini API Key দিন।", true);
-          keyInput.focus();
-          return;
-        }
-        if (!fullText) {
-          setKeywordStatus("Main Text বক্সে আগে লেখা দিন।", true);
-          mainInput.focus();
-          return;
-        }
-        if (keywordButton) {
-          keywordButton.disabled = true;
-          keywordButton.textContent = "বিশ্লেষণ হচ্ছে...";
-        }
-        setKeywordStatus("সম্পূর্ণ Main Text বিশ্লেষণ করা হচ্ছে...");
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const prompt = `নিচের সম্পূর্ণ Main Text মনোযোগ দিয়ে পড়ে বক্তব্যের প্রকৃত বিষয়বস্তু, উদ্দেশ্য ও প্রেক্ষাপট বুঝে বিশ্লেষণ করো। বাক্যের কোনো একটি নাম বা শব্দ দেখে তাড়াহুড়া করে Main Keyword নির্বাচন করবে না।
-
-Main Text:
-"""${fullText}"""
-
-নিয়ম:
-1. অবশ্যই মাত্র একটি Main Keyword দেবে। এটি বক্তব্যের কেন্দ্রীয় বিষয়/ঘটনা/ইস্যু/সিদ্ধান্ত/ঘোষণা/স্থান/প্রতিষ্ঠান/ব্যক্তি—যেটি বক্তব্যের প্রকৃত মূল বিষয়। বক্তব্যের বিষয়বস্তুই অগ্রাধিকার পাবে; বক্তার নাম বা পদবি কেবল তখনই Main Keyword হবে, যখন বক্তব্যের মূল বিষয় সেই ব্যক্তি নিজেই।
-2. What = মূল ঘটনা বা বিষয়; When = সময়/তারিখ/সাল; Where = স্থান; Who = বক্তব্যদাতা/সংশ্লিষ্ট ব্যক্তি বা প্রতিষ্ঠান; Whom = যার প্রতি বক্তব্য/কাজ প্রযোজ্য; Whose = মালিকানা বা সংশ্লিষ্টতা; Which = নির্দিষ্ট ব্যক্তি/বস্তু/বিষয়; Why = কারণ/উদ্দেশ্য; How = পদ্ধতি/প্রক্রিয়া।
-3. প্রতিটি WH প্রশ্ন কেবল Main Text-এ প্রাসঙ্গিক ও সমর্থিত তথ্য থাকলে পূরণ করবে। তথ্য না থাকলে "প্রযোজ্য নয়" লিখবে। অনুমান করে কোনো তথ্য যোগ করবে না।
-4. উত্তর সংক্ষিপ্ত, নির্ভুল এবং বাংলায় দেবে। Main Keyword একটি সংক্ষিপ্ত শব্দগুচ্ছ হবে, একাধিক বিকল্প নয়।
-5. উদাহরণ: "আমরা দেশের অর্থনৈতিক পরিস্থিতি উন্নয়নে নতুন পরিকল্পনা হাতে নিয়েছি"—এখানে Main Keyword হবে "অর্থনৈতিক উন্নয়ন", বক্তার নাম নয়।`;
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json", responseSchema: keywordSchema }
-            })
-          });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
-          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-          const result = JSON.parse(raw);
-          if (!result.main_keyword || !result.main_keyword.trim()) {
-            throw new Error("Gemini একটি Main Keyword দিতে পারেনি। আবার চেষ্টা করুন।");
-          }
-          renderKeywords(result);
-          setKeywordStatus("Keyword বিশ্লেষণ সম্পন্ন।");
-        } catch (error) {
-          setKeywordStatus("ত্রুটি: " + error.message, true);
-        } finally {
-          if (keywordButton) {
-            keywordButton.disabled = false;
-            keywordButton.textContent = "Gemini দিয়ে Keyword বের করুন";
-          }
-        }
-      }
-      // Keyword analysis is triggered automatically after Gemini fills Main Text.
-
       function setStatus(message, error = false) {
         status.textContent = message;
         status.style.color = error ? "#ff8d8d" : "#b9c5d8";
@@ -4386,6 +4201,8 @@ Main Text:
           const info = normalize(JSON.parse(raw));
 
           mainInput.value = info.main_statement;
+          clearTimeout(keywordTimer);
+          keywordTimer = setTimeout(generateSubjectBgKeyword, 100);
           subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
           // আগে কনফার্ম করা তথ্যসূত্র হলে পুনরায় কনফার্ম চাইবে না;
           // নতুন/ভিন্ন তথ্যসূত্র হলে কেবল সেটির জন্য কনফার্ম দেখাবে।
@@ -4403,8 +4220,6 @@ Main Text:
           });
           showPendingSource(info.source_outlet);
           setStatus("বিশ্লেষণ সম্পন্ন — Main Text ও Sub Text নতুন ছবির তথ্য দিয়ে রিপ্লেস হয়েছে।");
-          // ছবির লেখা Main Text-এ বসার পর তার বিষয়বস্তু থেকেও Keyword বের করো।
-          analyzeMainTextKeywords();
         } catch (err) {
           setStatus(`ত্রুটি: ${err.message}`, true);
         }
@@ -4417,9 +4232,6 @@ Main Text:
         lastBipAppliedCaption = "";
         // নতুন Gemini ছবি এলে আগের ছবির তথ্যসূত্র, Subject Image ও Subject BG সরিয়ে দাও।
         sourceInput.value = "";
-        mainKeywordValue.textContent = "—";
-        keywordDetails.replaceChildren();
-        keywordStatus.textContent = "";
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
         pendingGeminiSource = "";
