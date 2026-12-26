@@ -1458,16 +1458,22 @@
       const groups = new Map();
       for (const [key, item] of map.entries()) {
         if (!item || !item.name || !Array.isArray(item.roles)) continue;
-        // Group only names explicitly linked to the same canonical folder.
-        // Resolve alias chains first so unrelated spellings cannot collapse
-        // merely because one alias points to another alias.
         const canonicalKey = resolveSubjectCanonicalKey(key, aliases) || key;
-        if (!groups.has(canonicalKey)) groups.set(canonicalKey, { names: [], roles: [] });
+        if (!groups.has(canonicalKey)) groups.set(canonicalKey, { names: new Map(), roles: new Set() });
         const group = groups.get(canonicalKey);
-        if (!group.names.some(n => normalizeFolderToken(n) === key)) group.names.push(item.name);
-        for (const role of item.roles) if (!group.roles.includes(role)) group.roles.push(role);
+        // De-duplicate by normalized spelling, so repeated linking/saving never
+        // writes the same name repeatedly into the slash-separated text line.
+        const cleanName = String(item.name).trim();
+        const nameKey = normalizeFolderToken(cleanName);
+        if (nameKey && !group.names.has(nameKey)) group.names.set(nameKey, cleanName);
+        for (const role of item.roles) {
+          const cleanRole = String(role || '').trim();
+          if (cleanRole) group.roles.add(cleanRole);
+        }
       }
-      const blocks = [...groups.values()].map(g => `নাম: ${g.names.join("/")}\nপদবী: ${g.roles.join(" | ")}`);
+      const blocks = [...groups.values()].map(g =>
+        `নাম: ${[...g.names.values()].join("/")}\nপদবী: ${[...g.roles].join(" | ")}`
+      ).filter(block => !/^নাম:\s*\n/.test(block));
       return blocks.join("\n---\n") + (blocks.length ? "\n" : "");
     }
 
@@ -1477,22 +1483,34 @@
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       const aliases = readSubjectFolderAliases();
       const canonicalKey = resolveSubjectCanonicalKey(canonicalName, aliases);
-      const groupKeys = Object.keys(aliases).filter(k => resolveSubjectCanonicalKey(k, aliases) === canonicalKey);
-      groupKeys.push(canonicalKey, normalizeFolderToken(aliasName));
-      const roles = [];
-      for (const key of groupKeys) {
-        const rec = subRoleRecords.get(key);
-        if (rec) for (const role of rec.roles || []) if (!roles.includes(role)) roles.push(role);
+      const linkedKeys = new Set([canonicalKey, normalizeFolderToken(canonicalName), normalizeFolderToken(aliasName)]);
+      for (const key of Object.keys(aliases)) {
+        if (resolveSubjectCanonicalKey(key, aliases) === canonicalKey) linkedKeys.add(key);
       }
+
       const names = new Map();
-      names.set(canonicalKey, canonicalName);
-      for (const [k, v] of Object.entries(aliases)) {
-        if (resolveSubjectCanonicalKey(k, aliases) === canonicalKey) {
-          names.set(k, subRoleRecords.get(k)?.name || (normalizeFolderToken(v) === canonicalKey ? canonicalName : v));
+      const roles = new Set();
+      // Retain existing exact spellings and roles for this one canonical folder only.
+      for (const key of linkedKeys) {
+        const rec = subRoleRecords.get(key);
+        if (rec) {
+          const spelling = String(rec.name || key).trim();
+          const spellingKey = normalizeFolderToken(spelling);
+          if (spellingKey && !names.has(spellingKey)) names.set(spellingKey, spelling);
+          for (const role of rec.roles || []) if (String(role).trim()) roles.add(String(role).trim());
         }
       }
-      names.set(normalizeFolderToken(aliasName), aliasName);
-      for (const [key, name] of names) subRoleRecords.set(key, { name, roles: [...roles] });
+      for (const spelling of [canonicalName, aliasName]) {
+        const clean = String(spelling || '').trim();
+        const key = normalizeFolderToken(clean);
+        if (key && !names.has(key)) names.set(key, clean);
+      }
+
+      // Rebuild only records belonging to this linked folder; do not merge other groups.
+      for (const key of linkedKeys) subRoleRecords.delete(key);
+      for (const [nameKey, spelling] of names) {
+        subRoleRecords.set(nameKey, { name: spelling, roles: [...roles] });
+      }
       await writeSubRolesFileToDir(subRoleDirectoryHandle);
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
     }
@@ -1865,7 +1883,7 @@
       return firstLine.replace(/[\\/:*?"<>|]/g, "").trim();
     }
 
-    function normalizeFolderToken(name) { return (name || "").toLowerCase().replace(/[\s_\-.,]+/g, "").trim(); }
+    function normalizeFolderToken(name) { return String(name || "").normalize("NFC").toLowerCase().replace(/[\s_\-.,]+/g, "").trim(); }
 
     function computeNameSimilarity(a, b) {
       // Compare Bengali/Unicode names by code point, not UTF-16 code unit.
