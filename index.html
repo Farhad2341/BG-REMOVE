@@ -1710,7 +1710,10 @@
       try {
         for (const [recordKey, record] of subRoleRecords.entries()) {
           if (!record || !record.name) continue;
-          const canonicalName = aliases[recordKey] || aliases[normalizeFolderToken(record.name)] || record.name;
+          const canonicalKey = resolveSubjectCanonicalKey(recordKey, aliases) || normalizeFolderToken(record.name);
+          const canonicalName = subRoleRecords.get(canonicalKey)?.name
+            || aliases[normalizeFolderToken(record.name)]
+            || record.name;
           addCandidate(record.name, canonicalName);
         }
       } catch (_) {}
@@ -1734,28 +1737,41 @@
       chip.style.flex = "1";
       chip.textContent = `${best.matchedName} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
       chip.title = "নাম দুটি একই ইমেজ ফোল্ডারের সঙ্গে যুক্ত করুন";
-      chip.addEventListener("click", () => {
+      chip.addEventListener("click", async () => {
+        if (chip.disabled) return;
+        chip.disabled = true;
         const currentAliases = readSubjectFolderAliases();
-        const canonicalName = currentAliases[normalizeFolderToken(best.name)] || best.name;
+        const canonicalName = getCanonicalSubjectFolderName(best.name) || best.name;
         const canonicalKey = resolveSubjectCanonicalKey(best.name, currentAliases) || normalizeFolderToken(canonicalName);
-        // Keep every already-linked spelling pointing directly to the original folder name.
+
+        // আগে যুক্ত থাকা সব বানান একই মূল নামের অধীনে থাকবে।
         for (const aliasKey of Object.keys(currentAliases)) {
-          if (resolveSubjectCanonicalKey(aliasKey, currentAliases) === canonicalKey) currentAliases[aliasKey] = canonicalName;
+          if (resolveSubjectCanonicalKey(aliasKey, currentAliases) === canonicalKey) {
+            currentAliases[aliasKey] = canonicalName;
+          }
         }
         currentAliases[normalizeFolderToken(canonicalName)] = canonicalName;
-        currentAliases[normalizeFolderToken(queryName)] = canonicalName;
+        currentAliases[normalizeFolderToken(best.matchedName)] = canonicalName;
+        currentAliases[queryKey] = canonicalName;
         localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
-        persistLinkedNamesInSubRolesFile(canonicalName, queryName).then(() => updateSubRoleSuggestions());
-        folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই ইমেজ ফোল্ডার পাওয়া যাবে।`;
+
+        folderStatusLabel.textContent = `যুক্ত হচ্ছে: ${canonicalName} ↔ ${queryName}`;
         folderStatusLabel.classList.add("active");
-        chip.textContent = "যুক্ত হয়েছে";
-        chip.disabled = true;
-        chip.style.opacity = "0.75";
-        checkAndOpenMatchingSubfolder({ force: true });
-        window.setTimeout(() => {
-          wrap.remove();
-          if (!subSuggestChips.children.length) subSuggestBox.classList.remove("visible");
-        }, 1500);
+        chip.textContent = "যুক্ত হচ্ছে...";
+
+        try {
+          // TXT-তে দুই বানান এক গ্রুপে লিখে একই পদবী উভয় নামের জন্য কার্যকর করা।
+          await persistLinkedNamesInSubRolesFile(canonicalName, queryName);
+          await readSubRolesFileFromDir(subRoleDirectoryHandle);
+          chip.textContent = "যুক্ত হয়েছে";
+          folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই পদবী ও ইমেজ ফোল্ডার ব্যবহার হবে।`;
+          checkAndOpenMatchingSubfolder({ force: true });
+          updateSubRoleSuggestions();
+        } catch (err) {
+          chip.disabled = false;
+          chip.textContent = `${best.matchedName} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
+          folderStatusLabel.textContent = "নাম যুক্ত করা যায়নি। TXT ফাইলের ফোল্ডার অনুমতি পরীক্ষা করুন।";
+        }
       });
       wrap.appendChild(chip);
       subSuggestChips.prepend(wrap);
