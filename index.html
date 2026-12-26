@@ -1678,22 +1678,13 @@
 
     async function suggestFolderAliasForName(queryName) {
       const token = ++folderAliasSuggestionToken;
-      if (!queryName || !rootDirectoryHandle) return;
+      // TXT-তে থাকা নাম যাচাই করতে মূল ইমেজ ফোল্ডার সংযুক্ত থাকা বাধ্যতামূলক নয়।
+      if (!queryName) return;
       const aliases = readSubjectFolderAliases();
       const queryKey = normalizeFolderToken(queryName);
-      // Already-linked spellings do not need another linking prompt only when
-      // their saved canonical target still exists. If the old link is stale,
-      // allow the normal candidate scan to offer a valid folder link again.
-      const existingCanonical = aliases[queryKey];
-      if (existingCanonical) {
-        const canonicalKey = normalizeFolderToken(existingCanonical);
-        let canonicalExists = false;
-        try {
-          const h = await rootDirectoryHandle.getDirectoryHandle(existingCanonical);
-          canonicalExists = !!h;
-        } catch (_) {}
-        if (canonicalExists || canonicalKey === queryKey) return;
-      }
+      // আগে থেকেই যুক্ত থাকা নামের জন্য আবার সাজেশন দেখাবে না।
+      // এখানে কোনো ইমেজ ফোল্ডার খোঁজা হবে না; শুধু TXT-এর নাম ব্যবহার হবে।
+      if (aliases[queryKey]) return;
 
       const candidatesByCanonical = new Map();
       const addCandidate = (matchedName, canonicalName) => {
@@ -1713,18 +1704,8 @@
         }
       };
 
-      // Scan folders and TXT records independently. A folder-handle read error
-      // must not prevent suggestions from the names already stored in the TXT file.
+      // সাজেশনের জন্য একমাত্র উৎস subtext_roles.txt-এ লোড করা নামগুলো।
       try {
-        for await (const [entryName, handle] of rootDirectoryHandle.entries()) {
-          if (handle.kind !== "directory") continue;
-          const canonicalName = aliases[normalizeFolderToken(entryName)] || entryName;
-          addCandidate(entryName, canonicalName);
-        }
-      } catch (_) {}
-
-      try {
-        // Compare against every spelling stored in subtext_roles.txt.
         for (const [recordKey, record] of subRoleRecords.entries()) {
           if (!record || !record.name) continue;
           const canonicalName = aliases[recordKey] || aliases[normalizeFolderToken(record.name)] || record.name;
@@ -1732,19 +1713,16 @@
         }
       } catch (_) {}
 
-      try {
-        // Compare against all previously linked spellings too, allowing multiple aliases.
-        for (const [aliasKey, canonicalName] of Object.entries(aliases)) {
-          if (!canonicalName || aliasKey === queryKey) continue;
-          const knownName = subRoleRecords.get(aliasKey)?.name || aliasKey;
-          addCandidate(knownName, canonicalName);
-        }
-      } catch (_) {}
-
       if (token !== folderAliasSuggestionToken || getFirstSubTextLineName() !== queryName) return;
       const candidates = [...candidatesByCanonical.values()].sort((a, b) => b.score - a.score);
       const best = candidates[0];
-      if (!best) return;
+      if (!best) {
+        if (token === folderAliasSuggestionToken) {
+          subSuggestChips.innerHTML = "";
+          subSuggestBox.classList.remove("visible");
+        }
+        return;
+      }
 
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
@@ -1795,8 +1773,8 @@
       // Suggest linking a new spelling to an existing image folder when similarity is >= 60%.
       suggestFolderAliasForName(line1);
       if (!subRoleDirectoryHandle) {
-        if (rootDirectoryHandle) subSuggestBox.classList.add("visible");
-        else subSuggestBox.classList.remove("visible");
+        // TXT লোড না থাকলে সাজেশন দেখানোর মতো নির্ভরযোগ্য নামের তালিকা নেই।
+        subSuggestBox.classList.remove("visible");
         return;
       }
 
