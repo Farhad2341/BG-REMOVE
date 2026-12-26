@@ -59,6 +59,9 @@
 
     .keyword-box { background:#171724; border:1px solid #2d2d44; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:7px; }
     .keyword-box label { color:#9aa0c2; font-size:12px; font-weight:600; }
+    .keyword-label-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .keyword-box .keyword-reload-btn { width:27px; height:25px; padding:0; display:flex; align-items:center; justify-content:center; background:#34344b; color:#fff; border:1px solid #4a4a65; border-radius:5px; font-size:17px; line-height:1; cursor:pointer; }
+    .keyword-box .keyword-reload-btn:hover { background:#454562; }
     .keyword-box input { width:100%; min-width:0; box-sizing:border-box; padding:8px; color:#fff; background:#12121c; border:1px solid #41415a; border-radius:5px; outline:none; }
     .keyword-box button { width:100%; padding:8px; border:0; border-radius:5px; color:#fff; background:#2563eb; cursor:pointer; }
     .panel.right { border-left: 1px solid #303048; }
@@ -801,7 +804,10 @@
     </div>
 
     <div class="keyword-box">
-      <label for="subjectKeywordInput">Keyword</label>
+      <div class="keyword-label-row">
+        <label for="subjectKeywordInput">Keyword</label>
+        <button type="button" class="keyword-reload-btn" id="reloadSubjectKeywordBtn" title="নতুন Keyword তৈরি করুন" aria-label="নতুন Keyword তৈরি করুন">↻</button>
+      </div>
       <input type="text" id="subjectKeywordInput" placeholder="Gemini keyword..." />
       <button type="button" id="searchSubjectKeywordBtn">Search Image</button>
       <div class="serper-key-box">
@@ -4379,6 +4385,7 @@
       const mainInput = document.getElementById("textInput");
       const keywordInput = document.getElementById("subjectKeywordInput");
       const searchButton = document.getElementById("searchSubjectKeywordBtn");
+      const reloadKeywordButton = document.getElementById("reloadSubjectKeywordBtn");
       const serperKeyInput = document.getElementById("serperApiKeyInput");
       const backdrop = document.getElementById("imageSearchBackdrop");
       const closeButton = document.getElementById("closeImageSearchBtn");
@@ -4483,6 +4490,10 @@
         timer = setTimeout(makeKeyword, 1100);
       });
       searchButton.addEventListener("click", searchImages);
+      reloadKeywordButton.addEventListener("click", () => {
+        clearTimeout(timer);
+        makeKeyword();
+      });
       if (mainInput.value.trim()) setTimeout(makeKeyword, 700);
     })();
 
