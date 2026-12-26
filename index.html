@@ -1682,9 +1682,11 @@
       if (!queryName) return;
       const aliases = readSubjectFolderAliases();
       const queryKey = normalizeFolderToken(queryName);
-      // আগে থেকেই যুক্ত থাকা নামের জন্য আবার সাজেশন দেখাবে না।
-      // এখানে কোনো ইমেজ ফোল্ডার খোঁজা হবে না; শুধু TXT-এর নাম ব্যবহার হবে।
-      if (aliases[queryKey]) return;
+      // শুধু localStorage-এ alias mapping থাকলেই সাজেশন বন্ধ হবে না।
+      // পুরোনো/অসম্পূর্ণ mapping থাকলেও TXT-তে নামটি না থাকলে মিল পাওয়া
+      // বিদ্যমান নামের সঙ্গে যুক্ত করার সাজেশন দেখাতে হবে।
+      // TXT-তে নামটি আগে থেকেই থাকলে exact match (100%) হওয়ায় নিচের
+      // similarity filter নিজে থেকেই অপ্রয়োজনীয় সাজেশন আটকে দেবে।
 
       const candidatesByCanonical = new Map();
       const addCandidate = (matchedName, canonicalName) => {
