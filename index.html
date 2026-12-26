@@ -56,6 +56,11 @@
       z-index: 10;
     }
     .panel.left { border-right: 1px solid #303048; }
+
+    .keyword-box { background:#171724; border:1px solid #2d2d44; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:7px; }
+    .keyword-box label { color:#9aa0c2; font-size:12px; font-weight:600; }
+    .keyword-box input { width:100%; min-width:0; box-sizing:border-box; padding:8px; color:#fff; background:#12121c; border:1px solid #41415a; border-radius:5px; outline:none; }
+    .keyword-box button { width:100%; padding:8px; border:0; border-radius:5px; color:#fff; background:#2563eb; cursor:pointer; }
     .panel.right { border-left: 1px solid #303048; }
     .box {
       background: #171724;
@@ -776,6 +781,12 @@
         <button type="button" class="btn-schedule" id="fbScheduleNoSaveBtn">Schedule Without Save</button>
       </div>
       <div class="fb-status" id="fbStatusLabel"></div>
+    </div>
+
+    <div class="keyword-box">
+      <label for="subjectKeywordInput">Keyword</label>
+      <input type="text" id="subjectKeywordInput" placeholder="Gemini keyword..." />
+      <button type="button" id="searchSubjectKeywordBtn">Search Image</button>
     </div>
   </div>
 
@@ -4331,6 +4342,56 @@
     })();
 
   
+    // Main Text থেকে Gemini দিয়ে Subject BG image-search keyword তৈরি।
+    (() => {
+      const MODEL = "gemini-3.5-flash-lite";
+      const KEY_STORAGE = "gemini_quote_analyzer_api_key";
+      const mainInput = document.getElementById("textInput");
+      const keywordInput = document.getElementById("subjectKeywordInput");
+      const searchButton = document.getElementById("searchSubjectKeywordBtn");
+      let timer = null;
+      let requestId = 0;
+
+      async function makeKeyword() {
+        const text = (mainInput.value || "").trim();
+        if (!text) { keywordInput.value = ""; return; }
+        const apiKey = (localStorage.getItem(KEY_STORAGE) || "").trim();
+        if (!apiKey) return;
+        const thisRequest = ++requestId;
+        keywordInput.placeholder = "Generating...";
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Analyze this main text and return only one concise English visual search keyword or phrase (2-5 words) for a realistic subject background image. Describe the central subject or scene, not the text itself. No explanation, no quotes.\n\nMain Text: ${text}` }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 30 }
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+          const keyword = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim().replace(/^["']|["']$/g, "");
+          if (thisRequest === requestId && keyword) keywordInput.value = keyword;
+        } catch (error) {
+          console.warn("Keyword generation failed:", error);
+        } finally {
+          if (thisRequest === requestId) keywordInput.placeholder = "Gemini keyword...";
+        }
+      }
+
+      mainInput.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(makeKeyword, 1100);
+      });
+      searchButton.addEventListener("click", () => {
+        const keyword = keywordInput.value.trim();
+        if (!keyword) return;
+        window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(keyword), "_blank", "noopener");
+      });
+      if (mainInput.value.trim()) setTimeout(makeKeyword, 700);
+    })();
+
     // Double-click main canvas text to edit its displayed line breaks.
     (() => {
       const overlay = document.getElementById("canvasTextEditorOverlay");
