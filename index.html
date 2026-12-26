@@ -1601,12 +1601,49 @@
         subSuggestChips.innerHTML = "";
         return;
       }
-      const matches = getMatchingRolesForName(line1, 0.9);
-      if (!matches.length) {
-        subSuggestBox.classList.remove("visible");
-        subSuggestChips.innerHTML = "";
-        return;
+
+      subSuggestChips.innerHTML = "";
+
+      // Exact name-part match: any complete word (or consecutive phrase)
+      // in the saved full name can suggest that full name. Partial-word matches
+      // are intentionally not accepted.
+      const normalizedInputParts = line1.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
+      const fullNameMatches = [];
+      for (const rec of subRoleRecords.values()) {
+        const fullName = (rec.name || "").trim();
+        const nameParts = fullName.split(/\s+/).map(part => normalizeFolderToken(part)).filter(Boolean);
+        if (!fullName || !normalizedInputParts.length || normalizedInputParts.length > nameParts.length) continue;
+        const hasExactPartSequence = nameParts.some((_, index) =>
+          normalizedInputParts.every((part, offset) => nameParts[index + offset] === part)
+        );
+        if (hasExactPartSequence && normalizeFolderToken(fullName) !== normalizeFolderToken(line1)) {
+          fullNameMatches.push(fullName);
+        }
       }
+
+      for (const fullName of [...new Set(fullNameMatches)]) {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex;align-items:center;gap:5px;width:100%;";
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "sub-suggest-chip";
+        chip.style.flex = "1";
+        chip.textContent = `পূর্ণ নাম: ${fullName}`;
+        chip.title = `নামটি বসান: ${fullName}`;
+        chip.addEventListener("click", () => {
+          pushUndoStep();
+          const rawLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+          rawLines[0] = fullName;
+          subTextInput.value = rawLines.join("\n");
+          lastSubTextSnapshot = subTextInput.value;
+          resetSavedSubjectGuard();
+          subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        wrap.appendChild(chip);
+        subSuggestChips.appendChild(wrap);
+      }
+
+      const matches = getMatchingRolesForName(line1, 0.9);
       const roleBestPctMap = new Map();
       for (const m of matches) {
         const pct = Math.round(m.score * 100);
@@ -1615,12 +1652,7 @@
           if (prevPct === undefined || pct > prevPct) roleBestPctMap.set(r, pct);
         }
       }
-      if (!roleBestPctMap.size) {
-        subSuggestBox.classList.remove("visible");
-        subSuggestChips.innerHTML = "";
-        return;
-      }
-      subSuggestChips.innerHTML = "";
+
       for (const [role, pct] of roleBestPctMap.entries()) {
         const excluded = loadExcludedRoles(line1);
         if (excluded.includes(role)) continue;
@@ -1641,10 +1673,10 @@
           const all = JSON.parse(localStorage.getItem("sub_role_exclusions_v1") || "{}");
           all[key] = Array.from(new Set([...(all[key] || []), role]));
           localStorage.setItem("sub_role_exclusions_v1", JSON.stringify(all));
-          const currentLines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+          const currentLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
           if ((currentLines.slice(1).join(" ").trim()) === role) {
             pushUndoStep();
-            subTextInput.value = `${currentLines[0] || ""}\\n`;
+            subTextInput.value = `${currentLines[0] || ""}\n`;
             subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
           }
           updateSubRoleSuggestions();
@@ -1652,7 +1684,8 @@
         wrap.append(chip, remove);
         subSuggestChips.appendChild(wrap);
       }
-      subSuggestBox.classList.add("visible");
+
+      subSuggestBox.classList.toggle("visible", subSuggestChips.childElementCount > 0);
     }
 
     async function saveCurrentSubRoleToFolder() {
