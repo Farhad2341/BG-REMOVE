@@ -1428,13 +1428,16 @@
         }
         if (name) {
           // A slash-separated name line represents several exact spellings of one person/folder.
-          for (const part of name.split("/").map(v => v.trim()).filter(Boolean)) {
+          const linkedNames = name.split("/").map(v => v.trim()).filter(Boolean);
+          const mainName = linkedNames[0] || "";
+          for (const part of linkedNames) {
             const key = normalizeFolderToken(part);
             if (!key) continue;
             const existing = map.get(key);
             if (existing) {
               for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
-            } else map.set(key, { name: part, roles: [...roles] });
+              existing.mainName = mainName;
+            } else map.set(key, { name: part, roles: [...roles], mainName });
           }
         }
       }
@@ -1499,6 +1502,16 @@
           if (spellingKey && !names.has(spellingKey)) names.set(spellingKey, spelling);
           for (const role of rec.roles || []) if (String(role).trim()) roles.add(String(role).trim());
         }
+      }
+      // Main Name must always be the first spelling in the TXT line.
+      const primary = String(canonicalName || '').trim();
+      const primaryKey = normalizeFolderToken(primary);
+      if (primaryKey) {
+        const orderedNames = new Map();
+        orderedNames.set(primaryKey, names.get(primaryKey) || primary);
+        for (const [key, spelling] of names) if (key !== primaryKey) orderedNames.set(key, spelling);
+        names.clear();
+        for (const [key, spelling] of orderedNames) names.set(key, spelling);
       }
       for (const spelling of [canonicalName, aliasName]) {
         const clean = String(spelling || '').trim();
@@ -1671,9 +1684,14 @@
     }
 
     function getCanonicalSubjectFolderName(name) {
-      const aliases = readSubjectFolderAliases();
       const key = normalizeFolderToken(name);
-      return aliases[key] || name;
+      const aliases = readSubjectFolderAliases();
+      const resolvedKey = resolveSubjectCanonicalKey(key, aliases);
+      // TXT-র slash-separated group-এ প্রথম নামটিই সবসময় Main Name।
+      const record = subRoleRecords.get(key) || subRoleRecords.get(resolvedKey);
+      if (record && record.mainName) return record.mainName;
+      if (aliases[key]) return aliases[key];
+      return name;
     }
 
     async function suggestFolderAliasForName(queryName) {
@@ -1711,7 +1729,8 @@
         for (const [recordKey, record] of subRoleRecords.entries()) {
           if (!record || !record.name) continue;
           const canonicalKey = resolveSubjectCanonicalKey(recordKey, aliases) || normalizeFolderToken(record.name);
-          const canonicalName = subRoleRecords.get(canonicalKey)?.name
+          const canonicalName = record.mainName
+            || subRoleRecords.get(canonicalKey)?.mainName
             || aliases[normalizeFolderToken(record.name)]
             || record.name;
           addCandidate(record.name, canonicalName);
@@ -1741,8 +1760,13 @@
         if (chip.disabled) return;
         chip.disabled = true;
         const currentAliases = readSubjectFolderAliases();
-        const canonicalName = getCanonicalSubjectFolderName(best.name) || best.name;
-        const canonicalKey = resolveSubjectCanonicalKey(best.name, currentAliases) || normalizeFolderToken(canonicalName);
+        // Main Name হবে TXT-র "নাম:" লাইনের প্রথম নাম; যেমন
+        // হাসনাত আব্দুল্লাহ/হাসনাত আবদুল্লাহা হলে প্রথমটিই মূল নাম।
+        const bestRecord = subRoleRecords.get(normalizeFolderToken(best.matchedName));
+        const canonicalName = (bestRecord && bestRecord.mainName)
+          || getCanonicalSubjectFolderName(best.name)
+          || best.name;
+        const canonicalKey = normalizeFolderToken(canonicalName);
 
         // আগে যুক্ত থাকা সব বানান একই মূল নামের অধীনে থাকবে।
         for (const aliasKey of Object.keys(currentAliases)) {
