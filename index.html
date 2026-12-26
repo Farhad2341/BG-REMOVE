@@ -410,6 +410,15 @@
       color: #b9c5d8;
       font-size: 11px;
     }
+    .gemini-grounding-sources {
+      grid-column: 1 / -1; padding: 8px 10px; border: 1px solid #3e5268;
+      border-radius: 6px; background: #151d2a; color: #d9e7f5;
+      font-size: 11px; line-height: 1.5; overflow-wrap: anywhere;
+    }
+    .gemini-grounding-sources strong { display:block; margin-bottom:4px; color:#9ed0ff; }
+    .gemini-grounding-sources ul { margin:4px 0 0; padding-left:18px; }
+    .gemini-grounding-sources a { color:#8fc8ff; text-decoration:underline; }
+    .gemini-grounding-query { color:#bdc9d8; margin:2px 0; }
     @media (max-width: 700px) {
       .gemini-inline-panel { grid-template-columns: 1fr; }
       .gemini-inline-panel label, .gemini-inline-status { grid-column: 1; }
@@ -649,6 +658,12 @@
       </div>
       <input type="file" id="geminiInlineImage" accept="image/*" hidden />
       <div class="gemini-inline-status" id="geminiInlineStatus"></div>
+      <div id="geminiGroundingSources" class="gemini-grounding-sources" hidden>
+        <strong>Google Search যাচাইয়ের উৎস</strong>
+        <div id="geminiGroundingQueries"></div>
+        <ul id="geminiGroundingLinks"></ul>
+        <iframe id="geminiSearchSuggestions" title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" style="display:none;width:100%;min-height:52px;border:0;margin-top:6px;background:#fff;border-radius:4px"></iframe>
+      </div>
     </div>
   </div>
 
@@ -758,6 +773,13 @@
       </div>
     </div>
 
+    <div class="box" id="keywordBox">
+      <div class="box-title"><span>প্রধান Keyword / বিষয়</span></div>
+      <textarea id="geminiMainKeyword" class="bottom-txt" readonly placeholder="ছবি বিশ্লেষণের পর মূল Keyword এখানে আসবে..."></textarea>
+      <label for="geminiQuestionAnalysis">প্রশ্নভিত্তিক বিশ্লেষণ (5W1H + Whom/Whose/Which)</label>
+      <textarea id="geminiQuestionAnalysis" readonly placeholder="What, When, Where, Who, Whom, Whose, Which, Why, How..." style="min-height:115px"></textarea>
+    </div>
+
     <div class="box" id="publishBox">
       <div class="row">
         <button type="button" class="btn-manual-save" id="manualSaveSubjectBtn" title="সাব-টেক্সটের ১ম লাইনের নামের ফোল্ডারে ছবিটি ম্যানুয়ালি সেভ করুন">Save</button>
@@ -863,16 +885,18 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.cycleKey === currentCycle && Array.isArray(parsed.slots)) {
-            return { cycleKey: currentCycle, slots: parsed.slots };
+            return { cycleKey: currentCycle, slots: parsed.slots, reservedTimestamps: Array.isArray(parsed.reservedTimestamps) ? parsed.reservedTimestamps : [] };
           }
         }
       } catch (e) {}
-      const fresh = { cycleKey: currentCycle, slots: [] };
+      const fresh = { cycleKey: currentCycle, slots: [], reservedTimestamps: [] };
       try { localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
       return fresh;
     }
 
     let scheduleState = loadScheduledSlotsState();
+    if (!Array.isArray(scheduleState.reservedTimestamps)) scheduleState.reservedTimestamps = [];
+    let selectedScheduleTimestamp = null;
 
     function saveScheduledSlotsState() {
       try { localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(scheduleState)); } catch (e) {}
@@ -881,53 +905,74 @@
     function renderScheduleTimeBox() {
       const currentCycle = getCycleDayKey();
       if (scheduleState.cycleKey !== currentCycle) {
-        scheduleState = { cycleKey: currentCycle, slots: [] };
+        scheduleState = { cycleKey: currentCycle, slots: [], reservedTimestamps: scheduleState.reservedTimestamps || [] };
         saveScheduledSlotsState();
       }
       const bookedSet = new Set(scheduleState.slots);
-      let nextValidMins = null;
-      try {
-        const nextValid = getNextScheduleTimestamp();
-        nextValidMins = nextValid.dateObj.getHours() * 60 + nextValid.dateObj.getMinutes();
-      } catch (e) {}
-      scheduleTimeBox.innerHTML = "";
-      let nextValidItem = null;
-      for (const mins of SCHEDULE_SLOTS) {
-        const isBooked = bookedSet.has(mins);
-        const isNextValid = mins === nextValidMins;
-        const item = document.createElement("div");
-        item.className = "time-slot-item" + (isBooked ? " scheduled" : "") + (isNextValid ? " next-valid" : "");
-        if (isNextValid) nextValidItem = item;
-        const label = document.createElement("span");
-        label.textContent = formatSlotLabel(mins);
-        const circle = document.createElement("span");
-        circle.className = "time-slot-circle";
-        circle.textContent = isBooked ? "✓" : "";
-        item.appendChild(label);
-        item.appendChild(circle);
-        scheduleTimeBox.appendChild(item);
+      const now = new Date();
+      const minAllowedMs = now.getTime() + 20 * 60 * 1000;
+      const [year, month, day] = currentCycle.split("-").map(Number);
+      const cycleDate = new Date(year, month - 1, day, 0, 0, 0, 0);
+      const candidates = [];
+      // বর্তমান ও পরবর্তী ৩০ দিনের ভবিষ্যৎ বৈধ সময় দেখাও।
+      for (let cycleOffset = 0; cycleOffset < 30; cycleOffset++) {
+        const base = new Date(cycleDate);
+        base.setDate(base.getDate() + cycleOffset);
+        const cycleKey = getCycleDayKey(base);
+        for (const mins of SCHEDULE_SLOTS) {
+          const slotDate = new Date(base);
+          if (mins < 10 * 60) slotDate.setDate(slotDate.getDate() + 1);
+          slotDate.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+          if (slotDate.getTime() <= minAllowedMs) continue;
+          if ((scheduleState.reservedTimestamps || []).includes(slotDate.getTime())) continue;
+          if (cycleKey === scheduleState.cycleKey && bookedSet.has(mins)) continue;
+          candidates.push({ mins, date: slotDate, cycleKey });
+        }
       }
-      if (nextValidItem) {
-        requestAnimationFrame(() => {
-          scheduleTimeBox.scrollTop = nextValidItem.offsetTop - scheduleTimeBox.offsetTop
-            - (scheduleTimeBox.clientHeight - nextValidItem.offsetHeight) / 2;
+      scheduleTimeBox.innerHTML = "";
+      const heading = document.createElement("div");
+      heading.className = "scheduled-post-empty";
+      heading.textContent = "পরবর্তী ৩০ দিনের বৈধ সময় নির্বাচন করুন (সফল Schedule হলে সময়টি বন্ধ হয়ে যাবে):";
+      scheduleTimeBox.appendChild(heading);
+      if (!candidates.length) {
+        const empty = document.createElement("div");
+        empty.className = "scheduled-post-empty";
+        empty.textContent = "এখন কোনো বৈধ সময় পাওয়া যায়নি।";
+        scheduleTimeBox.appendChild(empty);
+        return;
+      }
+      for (const candidate of candidates) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "time-slot-item";
+        item.style.cssText = "width:100%;border:1px solid #34344b;text-align:left;cursor:pointer;";
+        const dateLabel = candidate.date.toLocaleDateString("bn-BD", { day:"2-digit", month:"short" });
+        const timeLabel = formatSlotLabel(candidate.mins);
+        const stamp = candidate.date.getTime();
+        if (selectedScheduleTimestamp === stamp) {
+          item.classList.add("next-valid");
+          item.style.borderColor = "#00bcd4";
+        }
+        item.textContent = `${dateLabel} — ${timeLabel}  ${selectedScheduleTimestamp === stamp ? "✓ নির্বাচিত" : "নির্বাচন করুন"}`;
+        item.addEventListener("click", () => {
+          selectedScheduleTimestamp = stamp;
+          renderScheduleTimeBox();
+          const d = new Date(stamp);
+          setFbStatus(`নির্বাচিত সময়: ${d.toLocaleString("bn-BD")}`, "working");
         });
+        scheduleTimeBox.appendChild(item);
       }
     }
 
     function markSlotScheduled(dateObj) {
-      const currentCycle = getCycleDayKey(dateObj);
+      const currentCycle = getCycleDayKey();
       if (scheduleState.cycleKey !== currentCycle) {
-        scheduleState = { cycleKey: currentCycle, slots: [] };
+        scheduleState = { cycleKey: currentCycle, slots: [], reservedTimestamps: scheduleState.reservedTimestamps || [] };
       }
-      const mins = dateObj.getHours() * 60 + dateObj.getMinutes();
-      let matchedSlot = SCHEDULE_SLOTS.find((s) => s === mins);
-      if (matchedSlot === undefined) {
-        matchedSlot = SCHEDULE_SLOTS.reduce((best, cur) =>
-          Math.abs(cur - mins) < Math.abs(best - mins) ? cur : best
-        , SCHEDULE_SLOTS[0]);
+      if (!scheduleState.reservedTimestamps.includes(dateObj.getTime())) {
+        scheduleState.reservedTimestamps.push(dateObj.getTime());
       }
-      if (!scheduleState.slots.includes(matchedSlot)) scheduleState.slots.push(matchedSlot);
+      if (selectedScheduleTimestamp === dateObj.getTime()) selectedScheduleTimestamp = null;
       saveScheduledSlotsState();
       renderScheduleTimeBox();
     }
@@ -935,7 +980,7 @@
     setInterval(() => {
       const currentCycle = getCycleDayKey();
       if (scheduleState.cycleKey !== currentCycle) {
-        scheduleState = { cycleKey: currentCycle, slots: [] };
+        scheduleState = { cycleKey: currentCycle, slots: [], reservedTimestamps: scheduleState.reservedTimestamps || [] };
         saveScheduledSlotsState();
         renderScheduleTimeBox();
       }
@@ -2806,6 +2851,18 @@
 
     function getNextScheduleTimestamp() {
       const now = new Date();
+      if (selectedScheduleTimestamp !== null) {
+        const selected = new Date(selectedScheduleTimestamp);
+        const minAllowedMs = now.getTime() + 20 * 60 * 1000;
+        const mins = selected.getHours() * 60 + selected.getMinutes();
+        const cycleKey = getCycleDayKey(selected);
+        const booked = (scheduleState.reservedTimestamps || []).includes(selected.getTime()) || (cycleKey === scheduleState.cycleKey && scheduleState.slots.includes(mins));
+        if (selected.getTime() > minAllowedMs && !booked && SCHEDULE_SLOTS.includes(mins)) {
+          return { unixSeconds: Math.floor(selected.getTime() / 1000), dateObj: selected };
+        }
+        selectedScheduleTimestamp = null;
+        renderScheduleTimeBox();
+      }
       const minAllowedMs = now.getTime() + 20 * 60 * 1000;
       const bookedSet = new Set(scheduleState.slots);
       const cycleKey = getCycleDayKey(now);
@@ -3995,9 +4052,15 @@
       const imageInput = document.getElementById("geminiInlineImage");
       const drop = document.getElementById("geminiInlineDrop");
       const status = document.getElementById("geminiInlineStatus");
+      const groundingPanel = document.getElementById("geminiGroundingSources");
+      const groundingQueries = document.getElementById("geminiGroundingQueries");
+      const groundingLinks = document.getElementById("geminiGroundingLinks");
+      const groundingSuggestions = document.getElementById("geminiSearchSuggestions");
       const mainInput = document.getElementById("textInput");
       const subInput = document.getElementById("subTextInput");
       const sourceInput = document.getElementById("bottomTextInput");
+      const keywordInput = document.getElementById("geminiMainKeyword");
+      const questionAnalysisInput = document.getElementById("geminiQuestionAnalysis");
       const PENDING_SOURCE_STORAGE = "gemini_quote_analyzer_pending_source_v1";
       const CONFIRMED_SOURCE_STORAGE = "gemini_quote_analyzer_confirmed_source_v1";
       const sourceSuggestion = document.getElementById("geminiSourceSuggestion");
@@ -4073,47 +4136,69 @@
           main_statement: { type: "STRING" },
           speaker_name: { type: "STRING" },
           speaker_role_and_party: { type: "STRING" },
-          source_outlet: { type: "STRING" }
+          source_outlet: { type: "STRING" },
+          main_keyword: { type: "STRING" },
+          question_analysis: { type: "STRING" }
         },
-        required: ["main_statement", "speaker_name", "speaker_role_and_party", "source_outlet"]
+        required: ["main_statement", "speaker_name", "speaker_role_and_party", "source_outlet", "main_keyword", "question_analysis"]
       };
 
-      const roleToName = [
-        { keys: ["স্বরাষ্ট্রমন্ত্রী", "home minister"], name: "সালাহউদ্দিন আহমদ" },
-        { keys: ["প্রধানমন্ত্রী", "prime minister"], name: "তারেক রহমান" },
-        { keys: ["অর্থমন্ত্রী", "finance minister"], name: "আমির খসরু মাহমুদ চৌধুরী" },
-        { keys: ["পররাষ্ট্রমন্ত্রী", "foreign minister"], name: "ড. খলিলুর রহমান" }
-      ];
-      const nameToRole = [
-        { keys: ["সালাহউদ্দিন আহমদ", "সালাহউদ্দিন আহমেদ", "salahuddin ahmed"], role: "স্বরাষ্ট্রমন্ত্রী, বিএনপি" },
-        { keys: ["তারেক রহমান", "tarique rahman"], role: "প্রধানমন্ত্রী, বিএনপি" },
-        { keys: ["আমির খসরু মাহমুদ চৌধুরী"], role: "অর্থ ও পরিকল্পনা মন্ত্রী, বিএনপি" },
-        { keys: ["খলিলুর রহমান"], role: "পররাষ্ট্রমন্ত্রী" }
-      ];
-      const missing = value => !value || ["", "উল্লেখ নেই", "n/a", "unknown", "নেই"].includes(value.trim().toLowerCase());
+      const missing = value => !value || ["", "উল্লেখ নেই", "n/a", "unknown", "নেই"].includes(String(value).trim().toLowerCase());
 
       function normalize(info) {
-        let name = (info.speaker_name || "").trim();
-        let role = (info.speaker_role_and_party || "").trim();
-        if (missing(name) && !missing(role)) {
-          const hit = roleToName.find(x => x.keys.some(k => role.toLowerCase().includes(k.toLowerCase())));
-          name = hit ? hit.name : "উল্লেখ নেই";
-        }
-        if (missing(role) && !missing(name)) {
-          const hit = nameToRole.find(x => x.keys.some(k => name.toLowerCase().includes(k.toLowerCase())));
-          role = hit ? hit.role : "উল্লেখ নেই";
-        }
+        const name = String(info.speaker_name || "").trim();
+        const role = String(info.speaker_role_and_party || "").trim();
         return {
-          main_statement: (info.main_statement || "").trim(),
+          main_statement: String(info.main_statement || "").trim(),
           speaker_name: missing(name) ? "উল্লেখ নেই" : name,
           speaker_role_and_party: missing(role) ? "উল্লেখ নেই" : role,
-          source_outlet: missing(info.source_outlet) ? "উল্লেখ নেই" : info.source_outlet.trim()
+          source_outlet: missing(info.source_outlet) ? "উল্লেখ নেই" : String(info.source_outlet).trim(),
+          main_keyword: missing(info.main_keyword) ? "উল্লেখ নেই" : String(info.main_keyword).trim(),
+          question_analysis: String(info.question_analysis || "").trim()
         };
       }
 
       function setStatus(message, error = false) {
         status.textContent = message;
         status.style.color = error ? "#ff8d8d" : "#b9c5d8";
+      }
+
+      function renderGroundingSources(metadata) {
+        groundingQueries.textContent = "";
+        groundingLinks.replaceChildren();
+        groundingSuggestions.removeAttribute("srcdoc");
+        groundingSuggestions.style.display = "none";
+        const suggestionsHtml = metadata?.searchEntryPoint?.renderedContent;
+        if (typeof suggestionsHtml === "string" && suggestionsHtml.trim()) {
+          groundingSuggestions.srcdoc = suggestionsHtml;
+          groundingSuggestions.style.display = "block";
+        }
+        const queries = Array.isArray(metadata?.webSearchQueries) ? metadata.webSearchQueries : [];
+        const chunks = Array.isArray(metadata?.groundingChunks) ? metadata.groundingChunks : [];
+        const seen = new Set();
+        if (queries.length) {
+          const line = document.createElement("div");
+          line.className = "gemini-grounding-query";
+          line.textContent = "সার্চ: " + queries.join(" | ");
+          groundingQueries.appendChild(line);
+        }
+        chunks.forEach(chunk => {
+          const web = chunk?.web;
+          const url = typeof web?.uri === "string" ? web.uri : "";
+          const title = typeof web?.title === "string" && web.title.trim() ? web.title.trim() : url;
+          if (!url || seen.has(url)) return;
+          try { const parsed = new URL(url); if (!/^https?:$/.test(parsed.protocol)) return; }
+          catch (_) { return; }
+          seen.add(url);
+          const li = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = url; link.textContent = title; link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          li.appendChild(link); groundingLinks.appendChild(li);
+        });
+        const hasSources = queries.length > 0 || groundingLinks.children.length > 0 || groundingSuggestions.style.display === "block";
+        groundingPanel.hidden = !hasSources;
+        return hasSources;
       }
 
       function fileBase64(file) {
@@ -4136,32 +4221,42 @@
         try {
           const base64 = await fileBase64(file);
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const prompt = `এই কোট কার্ড/পোস্টার থেকে শুধু নিচের তথ্যগুলো বের করো:
-- মূল বক্তব্য (সম্পূর্ণ ও হুবহু অর্থ বজায় রেখে, ডুপ্লিকেট ছাড়া)
-- ব্যক্তির নাম
-- পদবি/দল
-- তথ্যসূত্রের মাধ্যম/লোগো
+          const prompt = `তুমি একজন অত্যন্ত সতর্ক বাংলা সংবাদ-ছবি ও উদ্ধৃতি বিশ্লেষক। ছবির লেখা, লোগো, নাম, পদবি এবং বক্তব্য বিশ্লেষণ করে JSON schema অনুযায়ী তথ্য দাও।
 
-নিয়ম:
-১. ছবিতে পদবি থাকলে কিন্তু নাম না থাকলে, বাংলাদেশের বর্তমান দায়িত্বরত সংশ্লিষ্ট ব্যক্তির নাম বসাও (যেমন: স্বরাষ্ট্রমন্ত্রী হলে সালাহউদ্দিন আহমদ, প্রধানমন্ত্রী হলে তারেক রহমান)।
-২. ছবিতে নাম থাকলে কিন্তু পদবি না থাকলে, প্রচলিত/পরিচিত পদবি বসাও।
-৩. নাম ও পদবি—দুটোই ছবিতে না থাকলে দুটোতেই "উল্লেখ নেই" লেখো।
-৪. তারিখ, ডিজাইন, ব্যাকগ্রাউন্ড বা পোশাকের বর্ণনা দেবে না।`;
+মূল নিয়ম:
+১) ছবিতে ব্যক্তির পদবি/দায়িত্ব আছে কিন্তু নাম নেই—সেই পদে বর্তমানে যিনি দায়িত্বে আছেন তাঁর পূর্ণ নাম খুঁজে দাও। ছবিতে নাম আছে কিন্তু পদবি/পরিচয় নেই—নামের সঙ্গে নির্ভরযোগ্যভাবে মেলানো সম্পূর্ণ পদবি, প্রতিষ্ঠান/দলসহ পরিচয় দাও। নাম ও পদবি দুই দিকেই মিলিয়ে পূরণ করবে।
+২) সংক্ষিপ্ত নাম, initials, সংক্ষিপ্ত পদবি, সংক্ষিপ্ত দল/প্রতিষ্ঠান বা পরিচয় থাকলে প্রসঙ্গ অনুযায়ী পূর্ণ রূপ লেখো। বাংলা ও ইংরেজি বানানের ভিন্নতা বিবেচনা করো।
+৩) নাম, পদবি, বর্তমান পদধারী, দল/প্রতিষ্ঠান এবং সংক্ষিপ্ত রূপ যাচাইয়ের জন্য Google Search ব্যবহার করো। পদবি থেকে বর্তমান ব্যক্তির নাম বা নাম থেকে পদবি পূরণ করার আগে সাম্প্রতিক নির্ভরযোগ্য ওয়েব-তথ্য খুঁজে মিলিয়ে নাও; সরকারি/প্রাতিষ্ঠানিক ওয়েবসাইট ও বিশ্বস্ত সংবাদমাধ্যমকে অগ্রাধিকার দাও। ছবিটি ঐতিহাসিক হলে উদ্ধৃতির সময়কার পদবি ও বর্তমানে পদে কে আছেন—দুটি বিষয় গুলিয়ে ফেলবে না। নির্ভরযোগ্য মিল না পেলে সংশ্লিষ্ট পরিচয় “যাচাই হয়নি” লিখবে; অনুমান করবে না। একই নামের একাধিক ব্যক্তি থাকলে ছবির প্রসঙ্গ/দেশ/প্রতিষ্ঠান দিয়ে যাচাই করো।
+৪) বক্তব্যের মূল অর্থ অক্ষুণ্ণ রেখে সম্পূর্ণ বক্তব্য main_statement-এ দাও; অপ্রয়োজনীয় পুনরাবৃত্তি বাদ দাও।
+৫) What, When, Where, Who, Whom, Whose, Which, Why, How—প্রতিটি দৃষ্টিকোণ থেকে বক্তব্য বিশ্লেষণ করো। যে তথ্য অনুপস্থিত, সেটি “উল্লেখ নেই” বলো। question_analysis-এ সংক্ষিপ্তভাবে প্রতিটি প্রশ্নের উত্তর দাও।
+৬) main_keyword হবে মাত্র একটি—লেখা যত বড়ই হোক, বক্তার বক্তব্যের কেন্দ্রীয় বিষয়/ঘটনা/ব্যক্তি/স্থানকে সবচেয়ে ভালোভাবে প্রকাশ করে এমন একটিমাত্র সংক্ষিপ্ত বাংলা বা যথাযথ proper-noun keyword। একাধিক keyword তালিকা দেবে না।
+৭) source_outlet-এ ছবিতে থাকা সংবাদমাধ্যম/প্রকাশক/লোগোর নাম দাও; নিশ্চিত না হলে “উল্লেখ নেই”।
+৮) ছবিতে বক্তার বক্তব্যের বিষয়কে keyword হিসেবে ধরবে; শুধু বক্তার নামকে keyword করবে না, যদি না বক্তব্যের মূল বিষয়ই ওই ব্যক্তি হন।
+৯) ছবি থেকে প্রমাণিত তথ্য এবং প্রাসঙ্গিক জ্ঞান আলাদা করে বিচার করো; কোনো তথ্য বানিয়ে লিখবে না। ডিজাইন, ব্যাকগ্রাউন্ড বা পোশাক বর্ণনা করবে না।`;
           const response = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }] }],
+              tools: [{ google_search: {} }],
               generationConfig: { responseMimeType: "application/json", responseSchema: schema }
             })
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
-          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          const candidate = data.candidates?.[0];
+          const raw = candidate?.content?.parts?.map(part => part.text || "").join("\n").trim() || "{}";
           const info = normalize(JSON.parse(raw));
+          const hasGrounding = renderGroundingSources(candidate?.groundingMetadata);
+          info.question_analysis += (info.question_analysis ? "\n" : "") +
+            (hasGrounding
+              ? "Google Search যাচাই: নিচে দেখানো ওয়েব উৎসগুলো থেকে তথ্য মিলিয়ে দেখুন।"
+              : "Google Search যাচাই: কোনো Search citation ফেরত আসেনি; নাম/পদবি স্বাধীনভাবে যাচাই করা যায়নি।");
 
           mainInput.value = info.main_statement;
           subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
+          keywordInput.value = info.main_keyword;
+          questionAnalysisInput.value = info.question_analysis;
           // আগে কনফার্ম করা তথ্যসূত্র হলে পুনরায় কনফার্ম চাইবে না;
           // নতুন/ভিন্ন তথ্যসূত্র হলে কেবল সেটির জন্য কনফার্ম দেখাবে।
           try {
@@ -4190,6 +4285,13 @@
         lastBipAppliedCaption = "";
         // নতুন Gemini ছবি এলে আগের ছবির তথ্যসূত্র, Subject Image ও Subject BG সরিয়ে দাও।
         sourceInput.value = "";
+        keywordInput.value = "";
+        questionAnalysisInput.value = "";
+        groundingQueries.textContent = "";
+        groundingLinks.replaceChildren();
+        groundingSuggestions.removeAttribute("srcdoc");
+        groundingSuggestions.style.display = "none";
+        groundingPanel.hidden = true;
         sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
         sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
         pendingGeminiSource = "";
