@@ -1658,7 +1658,15 @@
         localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
         folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই ইমেজ ফোল্ডার পাওয়া যাবে।`;
         folderStatusLabel.classList.add("active");
+        chip.textContent = "যুক্ত হয়েছে";
+        chip.disabled = true;
+        chip.style.opacity = "0.75";
         checkAndOpenMatchingSubfolder({ force: true });
+        // Show the confirmation briefly, then remove the suggestion completely.
+        window.setTimeout(() => {
+          wrap.remove();
+          if (!subSuggestChips.children.length) subSuggestBox.classList.remove("visible");
+        }, 1500);
       });
       wrap.appendChild(chip);
       subSuggestChips.prepend(wrap);
