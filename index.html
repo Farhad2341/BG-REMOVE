@@ -1767,6 +1767,14 @@
           folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই পদবী ও ইমেজ ফোল্ডার ব্যবহার হবে।`;
           checkAndOpenMatchingSubfolder({ force: true });
           updateSubRoleSuggestions();
+
+          // "যুক্ত হয়েছে" বার্তাটি ১.৫ সেকেন্ড দেখিয়ে সাজেশন বক্সটি সরিয়ে দেবে।
+          window.setTimeout(() => {
+            wrap.remove();
+            if (!subSuggestChips.children.length) {
+              subSuggestBox.classList.remove("visible");
+            }
+          }, 1500);
         } catch (err) {
           chip.disabled = false;
           chip.textContent = `${best.matchedName} এবং ${queryName} যুক্ত করুন (${toBanglaDigits(Math.round(best.score * 100))}%)`;
