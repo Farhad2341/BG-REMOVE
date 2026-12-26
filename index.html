@@ -4465,7 +4465,7 @@
             card.addEventListener("click", async () => {
               status.textContent = "ক্যানভাসে ইমেজ বসানো হচ্ছে...";
               try {
-                await loadSubjectImageFromUrl(url, false);
+                await loadBacfontImageFromUrl(url, false);
                 closeSearch();
               } catch (error) {
                 status.textContent = "ইমেজটি লোড করা যায়নি। অন্য ইমেজ নির্বাচন করুন।";
