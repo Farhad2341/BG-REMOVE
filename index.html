@@ -1426,25 +1426,56 @@
             roles = ln.replace(/^(পদবী|role|roles|title)\s*[:ঃ]/i, "").split("|").map((r) => r.trim()).filter(Boolean);
           }
         }
-        if (name && roles.length > 0) {
-          const key = normalizeFolderToken(name);
-          if (!key) continue;
-          const existing = map.get(key);
-          if (existing) {
-            for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
-          } else map.set(key, { name, roles: [...roles] });
+        if (name) {
+          // A slash-separated name line represents several exact spellings of one person/folder.
+          for (const part of name.split("/").map(v => v.trim()).filter(Boolean)) {
+            const key = normalizeFolderToken(part);
+            if (!key) continue;
+            const existing = map.get(key);
+            if (existing) {
+              for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
+            } else map.set(key, { name: part, roles: [...roles] });
+          }
         }
       }
       return map;
     }
 
     function serializeSubRolesMap(map) {
-      const blocks = [];
-      for (const [, item] of map.entries()) {
-        if (!item.name || !item.roles || !item.roles.length) continue;
-        blocks.push(`নাম: ${item.name}\nপদবী: ${item.roles.join(" | ")}`);
+      const aliases = readSubjectFolderAliases();
+      const groups = new Map();
+      for (const [key, item] of map.entries()) {
+        if (!item.name || !item.roles) continue;
+        const canonical = aliases[key] || key;
+        if (!groups.has(canonical)) groups.set(canonical, { names: [], roles: [] });
+        const group = groups.get(canonical);
+        if (!group.names.some(n => normalizeFolderToken(n) === key)) group.names.push(item.name);
+        for (const role of item.roles) if (!group.roles.includes(role)) group.roles.push(role);
       }
+      const blocks = [...groups.values()].map(g => `নাম: ${g.names.join("/")}\nপদবী: ${g.roles.join(" | ")}`);
       return blocks.join("\n---\n") + (blocks.length ? "\n" : "");
+    }
+
+    async function persistLinkedNamesInSubRolesFile(canonicalName, aliasName) {
+      if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(true);
+      if (!subRoleDirectoryHandle) return;
+      await readSubRolesFileFromDir(subRoleDirectoryHandle);
+      const aliases = readSubjectFolderAliases();
+      const canonicalKey = normalizeFolderToken(canonicalName);
+      const groupKeys = Object.entries(aliases).filter(([k, v]) => normalizeFolderToken(v) === canonicalKey).map(([k]) => k);
+      groupKeys.push(canonicalKey, normalizeFolderToken(aliasName));
+      const roles = [];
+      for (const key of groupKeys) {
+        const rec = subRoleRecords.get(key);
+        if (rec) for (const role of rec.roles || []) if (!roles.includes(role)) roles.push(role);
+      }
+      const names = new Map();
+      names.set(canonicalKey, canonicalName);
+      for (const [k, v] of Object.entries(aliases)) if (normalizeFolderToken(v) === canonicalKey) names.set(k, v === canonicalName ? canonicalName : (subRoleRecords.get(k)?.name || v));
+      names.set(normalizeFolderToken(aliasName), aliasName);
+      for (const [key, name] of names) subRoleRecords.set(key, { name, roles: [...roles] });
+      await writeSubRolesFileToDir(subRoleDirectoryHandle);
+      await readSubRolesFileFromDir(subRoleDirectoryHandle);
     }
 
     async function readSubRolesFileFromDir(dirHandle) {
@@ -1656,6 +1687,7 @@
         currentAliases[normalizeFolderToken(queryName)] = canonicalName;
         currentAliases[normalizeFolderToken(canonicalName)] = canonicalName;
         localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(currentAliases));
+        persistLinkedNamesInSubRolesFile(canonicalName, queryName).then(() => updateSubRoleSuggestions());
         folderStatusLabel.textContent = `যুক্ত হয়েছে: ${canonicalName} ↔ ${queryName} — দুই নামেই একই ইমেজ ফোল্ডার পাওয়া যাবে।`;
         folderStatusLabel.classList.add("active");
         chip.textContent = "যুক্ত হয়েছে";
@@ -1690,7 +1722,8 @@
         return;
       }
 
-      const matches = getMatchingRolesForName(line1, 0.9);
+      // পদবী কেবল নামটি হুবহু মিলে গেলে বা আগে যুক্ত করা নাম হলে দেখাবে।
+      const matches = getMatchingRolesForName(line1, 1);
       const roleBestPctMap = new Map();
       for (const m of matches) {
         const pct = Math.round(m.score * 100);
@@ -1754,6 +1787,15 @@
         existing.name = line1;
         if (!existing.roles.includes(line2)) existing.roles.push(line2);
       } else subRoleRecords.set(key, { name: line1, roles: [line2] });
+      const aliases = readSubjectFolderAliases();
+      const canonical = aliases[key] || line1;
+      const canonicalKey = normalizeFolderToken(canonical);
+      for (const [aliasKey, folderName] of Object.entries(aliases)) {
+        if (normalizeFolderToken(folderName) !== canonicalKey) continue;
+        const rec = subRoleRecords.get(aliasKey) || { name: aliasKey, roles: [] };
+        if (!rec.roles.includes(line2)) rec.roles.push(line2);
+        subRoleRecords.set(aliasKey, rec);
+      }
       await writeSubRolesFileToDir(subRoleDirectoryHandle);
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       updateSubRoleSuggestions();
