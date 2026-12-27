@@ -1714,11 +1714,16 @@
       const key = normalizeFolderToken(name);
       const aliases = readSubjectFolderAliases();
       const resolvedKey = resolveSubjectCanonicalKey(key, aliases);
-      // TXT-র slash-separated group-এ প্রথম নামটিই সবসময় Main Name।
-      const record = subRoleRecords.get(key) || subRoleRecords.get(resolvedKey);
+      // Only a name actually present in the linked-names TXT may inherit a Main Name.
+      // A stale/local alias mapping alone must never open or use the Main Name folder.
+      const record = subRoleRecords.get(key);
       if (record && record.mainName) return record.mainName;
-      if (aliases[key]) return aliases[key];
       return name;
+    }
+
+    function isNameLinkedInSubRolesFile(name) {
+      const key = normalizeFolderToken(name);
+      return Boolean(key && subRoleRecords.has(key));
     }
 
     async function suggestFolderAliasForName(queryName) {
@@ -1924,7 +1929,7 @@
 
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       const aliases = readSubjectFolderAliases();
-      const canonicalName = getCanonicalSubjectFolderName(line1);
+      const canonicalName = isNameLinkedInSubRolesFile(line1) ? getCanonicalSubjectFolderName(line1) : line1;
       const canonicalKey = normalizeFolderToken(canonicalName);
       const queryKey = normalizeFolderToken(line1);
 
@@ -2094,7 +2099,8 @@
 
     manualSaveSubjectBtn.addEventListener("click", async () => {
       if (!hasImage) { alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।"); return; }
-      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
+      const typedName = getFirstSubTextLineName();
+      const targetName = isNameLinkedInSubRolesFile(typedName) ? getCanonicalSubjectFolderName(typedName) : typedName;
       if (!targetName) { alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।"); subTextInput.focus(); return; }
       let dirHandle = await ensureSavedDirectoryPermission(true);
       if (!dirHandle) {
@@ -2213,6 +2219,9 @@
 
     async function checkAndOpenMatchingSubfolder(options = {}) {
       const typedQueryName = getFirstSubTextLineName();
+      // নতুন/অসংযুক্ত নাম Main Name-এর ইমেজ ফোল্ডার খুলতে পারবে না।
+      // TXT-তে নামটি যুক্ত হওয়ার পরই Main Name-এর ফোল্ডার ব্যবহার হবে।
+      if (!isNameLinkedInSubRolesFile(typedQueryName)) return;
       const queryName = getCanonicalSubjectFolderName(typedQueryName);
       if (!queryName) return;
       const lowerQ = queryName.toLowerCase();
@@ -3288,7 +3297,8 @@
         folderStatusLabel.classList.add("active");
         return { ok: true, skipped: true, existing: true };
       }
-      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
+      const typedName = getFirstSubTextLineName();
+      const targetName = isNameLinkedInSubRolesFile(typedName) ? getCanonicalSubjectFolderName(typedName) : typedName;
       if (!targetName) {
         folderStatusLabel.textContent = "অটো-সেভ হয়নি: Sub Text-এর প্রথম লাইনে ফোল্ডারের নাম নেই।";
         folderStatusLabel.classList.add("active");
