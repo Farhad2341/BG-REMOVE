@@ -1455,9 +1455,13 @@
             if (!key) continue;
             const existing = map.get(key);
             if (existing) {
-              for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
+              // একই সংযুক্ত নাম একাধিক Main Name-এর অধীনে থাকলে শুধু Main Name-এর
+              // তালিকা একত্র হবে; ভিন্ন ব্যক্তির পদবী কখনো একসঙ্গে মেশানো হবে না।
+              // নির্বাচিত Main Name-এর নিজস্ব রেকর্ড থেকেই পদবী দেখানো হবে।
               existing.mainNames = [...new Set([...(existing.mainNames || [existing.mainName]), mainName].filter(Boolean))];
-            } else map.set(key, { name: part, roles: [...roles], mainName, mainNames: [mainName] });
+            } else {
+              map.set(key, { name: part, roles: [...roles], mainName, mainNames: [mainName] });
+            }
           }
         }
       }
