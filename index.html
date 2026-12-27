@@ -564,6 +564,33 @@
     .image-search-card .ratio{font-size:10px;color:#aeb4d0;text-align:center}
     @media(max-width:600px){.image-search-backdrop{padding:5px}.image-search-modal{width:100%;height:96vh}.image-search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 
+
+
+    .linked-name-choice-backdrop {
+      display:none; position:fixed; inset:0; z-index:100000;
+      background:rgba(0,0,0,.78); align-items:center; justify-content:center;
+      padding:18px;
+    }
+    .linked-name-choice-backdrop.open { display:flex; }
+    .linked-name-choice-modal {
+      width:min(420px,100%); background:#171725; color:#fff;
+      border:1px solid #53627d; border-radius:12px; padding:20px;
+      box-shadow:0 18px 60px rgba(0,0,0,.55);
+    }
+    .linked-name-choice-heading { font-size:17px; font-weight:700; margin-bottom:8px; }
+    .linked-name-choice-description { font-size:13px; color:#c5c9d8; margin-bottom:14px; }
+    .linked-name-choice-options { display:flex; flex-direction:column; gap:9px; }
+    .linked-name-choice-options button {
+      width:100%; text-align:left; padding:12px 14px; border-radius:8px;
+      background:#203b60; border:1px solid #4c82b8; color:#fff;
+      font-size:15px; cursor:pointer;
+    }
+    .linked-name-choice-options button:hover { background:#2b527f; }
+    .linked-name-choice-cancel {
+      margin-top:14px; padding:8px 14px; background:#343444;
+      border:1px solid #555568; color:#fff; border-radius:7px; cursor:pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -1203,6 +1230,8 @@
     let subRoleDirectoryHandle = null;
     let savedPendingSubRoleDirHandle = null;
     let subRoleRecords = new Map();
+    // একই Alias একাধিক Main Name-এর অধীনে থাকলে সব গ্রুপ আলাদাভাবে রাখুন।
+    let subRoleExactNameGroups = new Map();
     let fallbackFolderFiles = [];
     let currentModalThumbUrls = [];
     let currentOpenedFolderName = "";
@@ -1414,6 +1443,7 @@
 
     function parseSubRolesText(rawText) {
       const map = new Map();
+      subRoleExactNameGroups = new Map();
       if (!rawText || !rawText.trim()) return map;
       const blocks = rawText.replace(/\r\n/g, "\n").split(/\n-{3,}\n/g);
       for (const blk of blocks) {
@@ -1433,6 +1463,11 @@
           for (const part of linkedNames) {
             const key = normalizeFolderToken(part);
             if (!key) continue;
+            if (!subRoleExactNameGroups.has(key)) subRoleExactNameGroups.set(key, []);
+            const groupList = subRoleExactNameGroups.get(key);
+            if (!groupList.some(item => normalizeFolderToken(item.mainName) === normalizeFolderToken(mainName))) {
+              groupList.push({ mainName, names: [...linkedNames], roles: [...roles] });
+            }
             const existing = map.get(key);
             if (existing) {
               for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
@@ -3985,6 +4020,71 @@
       subFolderCheckTimer = setTimeout(() => checkAndOpenMatchingSubfolder({ fromClick: true }), 60);
     });
 
+    let linkedNameChoiceToken = 0;
+    let linkedNameChoiceOpen = false;
+
+    function closeLinkedNameChoice() {
+      const backdrop = document.getElementById("linkedNameChoiceBackdrop");
+      if (backdrop) {
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
+      linkedNameChoiceOpen = false;
+    }
+
+    function applyLinkedMainName(mainName, expectedAlias) {
+      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+      if (normalizeFolderToken(lines[0] || "") !== normalizeFolderToken(expectedAlias)) return;
+      pushUndoStep();
+      lines[0] = mainName;
+      subTextInput.value = lines.join("\\n");
+      lastSubTextSnapshot = subTextInput.value;
+      resetSavedSubjectGuard();
+      closeLinkedNameChoice();
+      subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function showLinkedNameChoice(aliasName, candidates) {
+      const backdrop = document.getElementById("linkedNameChoiceBackdrop");
+      const options = document.getElementById("linkedNameChoiceOptions");
+      const description = document.getElementById("linkedNameChoiceDescription");
+      options.innerHTML = "";
+      description.textContent = `“${aliasName}” নামটি একাধিক মেইন নামের সঙ্গে যুক্ত আছে। সঠিক মেইন নামটি নির্বাচন করুন।`;
+      candidates.forEach(candidate => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = candidate.mainName;
+        button.addEventListener("click", () => applyLinkedMainName(candidate.mainName, aliasName));
+        options.appendChild(button);
+      });
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      linkedNameChoiceOpen = true;
+    }
+
+    async function autoResolveExactLinkedName() {
+      const token = ++linkedNameChoiceToken;
+      const aliasName = getFirstSubTextLineName();
+      const aliasKey = normalizeFolderToken(aliasName);
+      if (!aliasKey || !subRoleDirectoryHandle) return;
+      await readSubRolesFileFromDir(subRoleDirectoryHandle);
+      if (token !== linkedNameChoiceToken || normalizeFolderToken(getFirstSubTextLineName()) !== aliasKey) return;
+      const groups = subRoleExactNameGroups.get(aliasKey) || [];
+      const candidates = [...new Map(groups
+        .filter(group => group.mainName && normalizeFolderToken(group.mainName) !== aliasKey)
+        .map(group => [normalizeFolderToken(group.mainName), group])).values()];
+      if (candidates.length === 1) {
+        applyLinkedMainName(candidates[0].mainName, aliasName);
+      } else if (candidates.length > 1) {
+        showLinkedNameChoice(aliasName, candidates);
+      }
+    }
+
+    document.getElementById("linkedNameChoiceCancel").addEventListener("click", closeLinkedNameChoice);
+    document.getElementById("linkedNameChoiceBackdrop").addEventListener("click", event => {
+      if (event.target.id === "linkedNameChoiceBackdrop") closeLinkedNameChoice();
+    });
+
     const handleSubTextChange = () => {
       if (!isRestoringUndo && subTextInput.value !== lastSubTextSnapshot) {
         const previousFirstLine = (lastSubTextSnapshot || "").replace(/\r\n/g, "\n").split("\n")[0].trim().toLowerCase();
@@ -3999,8 +4099,12 @@
         lastSubTextSnapshot = subTextInput.value;
         resetSavedSubjectGuard();
       }
-      if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
-      else updateSubRoleSuggestions();
+      if (subRoleDirectoryHandle) {
+        readSubRolesFileFromDir(subRoleDirectoryHandle).then(async () => {
+          updateSubRoleSuggestions();
+          await autoResolveExactLinkedName();
+        });
+      } else updateSubRoleSuggestions();
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(() => checkAndOpenMatchingSubfolder({ fromClick: false }), 220);
@@ -4883,5 +4987,16 @@
       window.addEventListener("scroll", positionEditor, true);
     })();
 </script>
+
+
+  <div id="linkedNameChoiceBackdrop" class="linked-name-choice-backdrop" aria-hidden="true">
+    <div class="linked-name-choice-modal" role="dialog" aria-modal="true" aria-labelledby="linkedNameChoiceTitle">
+      <div class="linked-name-choice-heading" id="linkedNameChoiceTitle">কোন মেইন নামটি নিতে চান?</div>
+      <div class="linked-name-choice-description" id="linkedNameChoiceDescription"></div>
+      <div id="linkedNameChoiceOptions" class="linked-name-choice-options"></div>
+      <button type="button" id="linkedNameChoiceCancel" class="linked-name-choice-cancel">বাতিল</button>
+    </div>
+  </div>
+
 </body>
 </html>
