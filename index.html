@@ -2537,11 +2537,11 @@
     // বাইরের লেখা পেস্ট করলে আগে থেকে থাকা slash/quote-জাতীয় চিহ্ন বাদ যাবে।
     // পরে Bip.txt-এ সংরক্ষিত শব্দের সঠিক slash-রূপ স্বয়ংক্রিয়ভাবে আবার বসবে।
     function sanitizeIncomingText(str) {
-      return str
-        .replace(/[\\/\\'’‘‛′＇`´ʼ]/g, "")
-        .replace(/[“”„‟"]/g, "")
-        .replace(/\\r\\n|\\r|\\n/g, " ")
-        .replace(/\\s{2,}/g, " ");
+      return String(str || "")
+        // বাইরের লেখার slash, apostrophe ও quote চিহ্ন বাদ যাবে।
+        .replace(/[\/\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
+        .replace(/\r\n|\r|\n/g, " ")
+        .replace(/\s{2,}/g, " ");
     }
     function sanitizeMainTextPaste(str) { return sanitizeIncomingText(str); }
     function sanitizeCaptionPaste(str) { return sanitizeIncomingText(str); }
@@ -3885,8 +3885,12 @@
       normalizeAndApplyBipWords(textInput, true);
     }
 
-    function handleCaptionInput() {
-      syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
+    function handleCaptionInput(info = {}) {
+      // পেস্ট করা বাইরের slash/quote-চিহ্ন কখনো Bip.txt-এর নিয়ম মুছে ফেলবে না।
+      // ম্যানুয়াল এডিটে আগের মতো অভিধান আপডেট/মুছে ফেলার নিয়ম থাকবে।
+      if (!info.isPaste) {
+        syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
+      }
       clearTimeout(captionBipApplyTimer);
       captionBipApplyTimer = setTimeout(() => {
         applyBipWordsToMainText();
