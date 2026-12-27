@@ -1920,7 +1920,38 @@
         const remove = document.createElement("button");
         remove.type = "button"; remove.textContent = "Remove";
         remove.style.cssText = "flex:0 0 auto;padding:4px 6px;font-size:9px;background:#6b2525;border:1px solid #a94444;";
-        remove.addEventListener("click", () => {
+        remove.addEventListener("click", async () => {
+          remove.disabled = true;
+          try {
+            if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(true);
+            if (!subRoleDirectoryHandle) {
+              alert("আগে Sub Text-এর TXT ফোল্ডার নির্বাচন করুন।");
+              return;
+            }
+            const handle = await subRoleDirectoryHandle.getFileHandle(SUB_ROLES_TXT_FILENAME, { create: false });
+            const fresh = parseSubRolesText(await (await handle.getFile()).text());
+            const aliases = readSubjectFolderAliases();
+            const selected = fresh.get(normalizeFolderToken(line1));
+            const mainKey = normalizeFolderToken(selected?.mainName || getCanonicalSubjectFolderName(line1));
+            const canonicalKey = resolveSubjectCanonicalKey(mainKey, aliases);
+            for (const [key, record] of fresh) {
+              const recordMain = normalizeFolderToken(record.mainName || record.name);
+              if (recordMain === mainKey || resolveSubjectCanonicalKey(key, aliases) === canonicalKey) {
+                record.roles = (record.roles || []).filter(r => r !== role);
+              }
+            }
+            const previous = subRoleRecords;
+            subRoleRecords = fresh;
+            if (!(await writeSubRolesFileToDir(subRoleDirectoryHandle))) {
+              subRoleRecords = previous;
+              throw new Error("TXT write failed");
+            }
+          } catch (err) {
+            alert("পদবী TXT ফাইলে রিমুভ করা যায়নি। ফোল্ডারের অনুমতি পরীক্ষা করুন।");
+            return;
+          } finally {
+            remove.disabled = false;
+          }
           const key = normalizeFolderToken(line1);
           const all = JSON.parse(localStorage.getItem("sub_role_exclusions_v1") || "{}");
           all[key] = Array.from(new Set([...(all[key] || []), role]));
