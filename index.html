@@ -4010,7 +4010,7 @@
 
     function applyExactLinkedMainName() {
       if (!subRoleDirectoryHandle) return;
-      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
       const typedName = (lines[0] || "").trim();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
@@ -4028,14 +4028,20 @@
 
       pushUndoStep();
       lines[0] = mainName;
-      subTextInput.value = lines.join("\\n");
+      subTextInput.value = lines.join("\n");
       lastSubTextSnapshot = subTextInput.value;
       resetSavedSubjectGuard();
       subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     const handleSubTextChange = () => {
-      if (!linkedNameDialogOpen) applyExactLinkedMainName();
+      if (!linkedNameDialogOpen && subRoleDirectoryHandle) {
+        readSubRolesFileFromDir(subRoleDirectoryHandle).then(() => {
+          // Only replace when the current first line is an exact linked-name entry.
+          applyExactLinkedMainName();
+          updateSubRoleSuggestions();
+        });
+      }
       if (!isRestoringUndo && subTextInput.value !== lastSubTextSnapshot) {
         const previousFirstLine = (lastSubTextSnapshot || "").replace(/\r\n/g, "\n").split("\n")[0].trim().toLowerCase();
         const currentFirstLine = getFirstSubTextLineName().toLowerCase();
@@ -4049,8 +4055,7 @@
         lastSubTextSnapshot = subTextInput.value;
         resetSavedSubjectGuard();
       }
-      if (subRoleDirectoryHandle) readSubRolesFileFromDir(subRoleDirectoryHandle).then(updateSubRoleSuggestions);
-      else updateSubRoleSuggestions();
+      if (!subRoleDirectoryHandle) updateSubRoleSuggestions();
       render();
       if (subFolderCheckTimer) clearTimeout(subFolderCheckTimer);
       subFolderCheckTimer = setTimeout(() => checkAndOpenMatchingSubfolder({ fromClick: false }), 220);
