@@ -3845,22 +3845,21 @@
       const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
 
       const transform = (source) => {
-        // Apostrophe/quote বাদ; শব্দে ঠিক একটি / থাকলে সেটি অক্ষত থাকবে।
-        let result = source
-          .replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
-          .replace(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu, token =>
-            (token.match(/\//g) || []).length === 1 ? token : token.replace(/\//g, "")
-          );
+        // প্রথমে apostrophe/quote বাদ দেওয়া হবে। বাইরের লেখায় কোনো শব্দে
+        // একাধিক slash থাকলে সেগুলো সরিয়ে শব্দটিকে Bip.txt-এর সঙ্গে মেলানো হবে।
+        const cleaned = source.replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "");
 
-        // আগে থেকেই একটি slash থাকা শব্দে আর slash যোগ হবে না।
-        for (const [plain, marked] of entries) {
-          const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          result = result.replace(
-            new RegExp(`(^|[^\\p{L}\\p{M}/])(${escaped})(?=$|[^\\p{L}\\p{M}/])`, "gu"),
-            (match, before) => before + marked
-          );
-        }
-        return result;
+        return cleaned.replace(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu, (token) => {
+          const slashCount = (token.match(/\//g) || []).length;
+
+          // একটি slash থাকলে সেটি গ্রহণ; একাধিক থাকলে বাইরের slash বাদ।
+          if (slashCount === 1) return token;
+
+          const plain = token.replace(/\//g, "");
+          // slash বাদ দেওয়ার পর Bip.txt-এ শব্দটি থাকলে ফাইলে সংরক্ষিত
+          // সঠিক slash-যুক্ত রূপটি বসবে।
+          return bipWordMap.get(plain) || plain;
+        });
       };
 
       let value = transform(original);
