@@ -1712,12 +1712,12 @@
 
     function getCanonicalSubjectFolderName(name) {
       const key = normalizeFolderToken(name);
-      const aliases = readSubjectFolderAliases();
-      const resolvedKey = resolveSubjectCanonicalKey(key, aliases);
-      // TXT-র slash-separated group-এ প্রথম নামটিই সবসময় Main Name।
-      const record = subRoleRecords.get(key) || subRoleRecords.get(resolvedKey);
+      if (!key) return name;
+      // কেবল subtext_roles.txt-এর একই "নাম: Main/Alias" লাইনে থাকা
+      // স্পষ্টভাবে সংযুক্ত নামই Main Name-এ resolve হবে।
+      // পুরোনো localStorage alias mapping একা কোনো নামকে যুক্ত বলে গণ্য করবে না।
+      const record = subRoleRecords.get(key);
       if (record && record.mainName) return record.mainName;
-      if (aliases[key]) return aliases[key];
       return name;
     }
 
@@ -4006,25 +4006,29 @@
     });
 
 
-    let linkedNameChoiceToken = 0;
     let linkedNameDialogOpen = false;
 
     function applyExactLinkedMainName() {
-      if (!subRoleDirectoryHandle || linkedNameDialogOpen) return;
-      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+      if (!subRoleDirectoryHandle) return;
+      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
       const typedName = (lines[0] || "").trim();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
-      const rec = subRoleRecords.get(typedKey);
-      if (!rec) return;
 
-      // সংযুক্ত নামের জায়গায় সংশ্লিষ্ট গ্রুপের Main Name স্বয়ংক্রিয়ভাবে বসবে।
-      const mainName = String(rec.mainName || (rec.mainNames || []).find(Boolean) || "").trim();
+      // Parser শুধু slash-separated "Main/Alias" গ্রুপের নামগুলোকেই
+      // একই mainName দেয়। একাধিক Main Name পাওয়া গেলে কিছুই পরিবর্তন হবে না।
+      const rec = subRoleRecords.get(typedKey);
+      if (!rec || !rec.mainName) return;
+      const mains = [...new Set((rec.mainNames || [rec.mainName])
+        .filter(Boolean).map(v => String(v).trim()))];
+      if (mains.length !== 1) return;
+
+      const mainName = mains[0];
       if (!mainName || normalizeFolderToken(mainName) === typedKey) return;
 
       pushUndoStep();
       lines[0] = mainName;
-      subTextInput.value = lines.join("\n");
+      subTextInput.value = lines.join("\\n");
       lastSubTextSnapshot = subTextInput.value;
       resetSavedSubjectGuard();
       subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
