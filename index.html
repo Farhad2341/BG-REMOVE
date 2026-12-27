@@ -2534,8 +2534,18 @@
       } catch (e) {}
     }
 
-    function sanitizeMainTextPaste(str) { return str.replace(/\r\n|\r|\n/g, " ").replace(/\s{2,}/g, " "); }
-    function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\r\n|\r/g, "\n"); }
+    // বাইরের লেখা পেস্ট করলে আগে থেকে থাকা slash/quote-জাতীয় চিহ্ন বাদ যাবে।
+    // পরে Bip.txt-এ সংরক্ষিত শব্দের সঠিক slash-রূপ স্বয়ংক্রিয়ভাবে আবার বসবে।
+    function sanitizeIncomingText(str) {
+      return str
+        .replace(/[\\/\\'’‘‛′＇`´ʼ]/g, "")
+        .replace(/[“”„‟"]/g, "")
+        .replace(/\\r\\n|\\r|\\n/g, " ")
+        .replace(/\\s{2,}/g, " ");
+    }
+    function sanitizeMainTextPaste(str) { return sanitizeIncomingText(str); }
+    function sanitizeCaptionPaste(str) { return sanitizeIncomingText(str); }
+    function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\\r\\n|\\r/g, "\\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
       el.addEventListener("paste", (e) => {
@@ -3875,7 +3885,7 @@
       normalizeAndApplyBipWords(textInput, true);
     }
 
-    postCaptionInput.addEventListener("input", () => {
+    function handleCaptionInput() {
       syncBipDictionaryFromEdit(postCaptionInput, lastBipAppliedCaption);
       clearTimeout(captionBipApplyTimer);
       captionBipApplyTimer = setTimeout(() => {
@@ -3883,7 +3893,9 @@
         applyBipWordsToCaption();
       }, 180);
       try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
-    });
+    }
+    postCaptionInput.addEventListener("input", handleCaptionInput);
+    attachCleanPasteHandler(postCaptionInput, sanitizeCaptionPaste, handleCaptionInput);
 
     function escapeBipRegExp(value) {
       return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
