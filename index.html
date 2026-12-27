@@ -569,7 +569,10 @@
     .linked-name-modal { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.68); }
     .linked-name-modal.visible { display:flex; }
     .linked-name-dialog { width:min(340px,calc(100vw - 32px)); max-height:min(78vh,560px); overflow:auto; background:#202020; color:#fff; border:1px solid #666; border-radius:12px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.55); }
-    .linked-name-dialog h3 { margin:0 0 8px; font-size:16px; }
+    .linked-name-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+    .linked-name-dialog h3 { margin:0; font-size:16px; }
+    #manualLinkCloseBtn { flex:0 0 30px; width:30px; height:30px; padding:0; border-radius:6px; background:#b91c1c; border:1px solid #ef4444; color:#fff; font-size:22px; line-height:1; display:flex; align-items:center; justify-content:center; }
+    #manualLinkCloseBtn:hover { background:#dc2626; }
     .linked-name-dialog p { margin:0 0 14px; color:#ddd; line-height:1.5; }
     .linked-name-options { display:flex; flex-direction:column; gap:8px; }
     .linked-name-options button { width:100%; flex:none; padding:11px 12px; background:#353535; border:1px solid #777; color:#fff; text-align:left; border-radius:7px; cursor:pointer; }
@@ -592,12 +595,14 @@
 
   <div class="linked-name-modal" id="manualLinkModal" role="dialog" aria-modal="true" aria-labelledby="manualLinkTitle">
     <div class="linked-name-dialog">
-      <h3 id="manualLinkTitle">কোন Main Name-এর সঙ্গে যুক্ত করবেন?</h3>
+      <div class="linked-name-dialog-head">
+        <h3 id="manualLinkTitle">কোন Main Name-এর সঙ্গে যুক্ত করবেন?</h3>
+        <button type="button" id="manualLinkCloseBtn" aria-label="বন্ধ করুন" title="বন্ধ করুন">×</button>
+      </div>
       <input id="manualLinkSearch" type="text" placeholder="Main Name সার্চ করুন..." style="width:100%;margin:8px 0 12px;padding:10px;border-radius:7px;border:1px solid #777;background:#111;color:#fff;">
       <div class="linked-name-options" id="manualLinkResults"></div>
       <p id="manualLinkStatus" aria-live="polite"></p>
       <button type="button" id="manualLinkConfirmBtn" disabled>এই নামের সঙ্গে সংযুক্ত করুন</button>
-      <button type="button" id="manualLinkCloseBtn" style="margin-top:8px;">বন্ধ করুন</button>
     </div>
   </div>
 
@@ -3510,8 +3515,10 @@
 
     function syncLabels() {
       const line1 = Math.max(2, parseInt(subSizeSlider.value, 10) || 28);
+      subSizeSlider.value = String(line1);
       subLine2Slider.max = String(Math.max(1, line1 - 1));
-      if ((parseInt(subLine2Slider.value, 10) || 1) >= line1) subLine2Slider.value = String(Math.max(1, line1 - 1));
+      const line2 = Math.max(1, Math.min(line1 - 1, parseInt(subLine2Slider.value, 10) || 1));
+      subLine2Slider.value = String(line2);
       quoteVal.textContent = quoteSlider.value + " px";
       subSizeVal.textContent = subSizeSlider.value;
       subLine2Val.textContent = subLine2Slider.value;
@@ -4119,7 +4126,12 @@
 
     function renderManualLinkResults() {
       manualLinkResults.innerHTML = "";
-      const matches = getAllMainNamesForManualLink(manualLinkSearch.value.trim());
+      const query = manualLinkSearch.value.trim();
+      selectedManualMainName = selectedManualMainName && query ? selectedManualMainName : "";
+      manualLinkConfirmBtn.disabled = true;
+      // Keep the result area completely empty until the user enters a search term.
+      if (!query) return;
+      const matches = getAllMainNamesForManualLink(query);
       if (!matches.length) {
         const empty = document.createElement("p");
         empty.textContent = subRoleDirectoryHandle ? "কোনো Main Name পাওয়া যায়নি।" : "আগে Sub Text-এর TXT ফোল্ডার নির্বাচন করুন।";
