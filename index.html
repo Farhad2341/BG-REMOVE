@@ -1455,13 +1455,9 @@
             if (!key) continue;
             const existing = map.get(key);
             if (existing) {
-              // একই সংযুক্ত নাম একাধিক Main Name-এর অধীনে থাকলে শুধু Main Name-এর
-              // তালিকা একত্র হবে; ভিন্ন ব্যক্তির পদবী কখনো একসঙ্গে মেশানো হবে না।
-              // নির্বাচিত Main Name-এর নিজস্ব রেকর্ড থেকেই পদবী দেখানো হবে।
+              for (const r of roles) if (!existing.roles.includes(r)) existing.roles.push(r);
               existing.mainNames = [...new Set([...(existing.mainNames || [existing.mainName]), mainName].filter(Boolean))];
-            } else {
-              map.set(key, { name: part, roles: [...roles], mainName, mainNames: [mainName] });
-            }
+            } else map.set(key, { name: part, roles: [...roles], mainName, mainNames: [mainName] });
           }
         }
       }
@@ -1718,16 +1714,11 @@
       const key = normalizeFolderToken(name);
       const aliases = readSubjectFolderAliases();
       const resolvedKey = resolveSubjectCanonicalKey(key, aliases);
-      // Only a name actually present in the linked-names TXT may inherit a Main Name.
-      // A stale/local alias mapping alone must never open or use the Main Name folder.
-      const record = subRoleRecords.get(key);
+      // TXT-র slash-separated group-এ প্রথম নামটিই সবসময় Main Name।
+      const record = subRoleRecords.get(key) || subRoleRecords.get(resolvedKey);
       if (record && record.mainName) return record.mainName;
+      if (aliases[key]) return aliases[key];
       return name;
-    }
-
-    function isNameLinkedInSubRolesFile(name) {
-      const key = normalizeFolderToken(name);
-      return Boolean(key && subRoleRecords.has(key));
     }
 
     async function suggestFolderAliasForName(queryName) {
@@ -1933,7 +1924,7 @@
 
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
       const aliases = readSubjectFolderAliases();
-      const canonicalName = isNameLinkedInSubRolesFile(line1) ? getCanonicalSubjectFolderName(line1) : line1;
+      const canonicalName = getCanonicalSubjectFolderName(line1);
       const canonicalKey = normalizeFolderToken(canonicalName);
       const queryKey = normalizeFolderToken(line1);
 
@@ -2103,8 +2094,7 @@
 
     manualSaveSubjectBtn.addEventListener("click", async () => {
       if (!hasImage) { alert("সেভ করার জন্য আগে একটি Subject Image যোগ করুন।"); return; }
-      const typedName = getFirstSubTextLineName();
-      const targetName = isNameLinkedInSubRolesFile(typedName) ? getCanonicalSubjectFolderName(typedName) : typedName;
+      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
       if (!targetName) { alert("সাব-টেক্সটের প্রথম লাইনে ফোল্ডারের নাম লিখুন।"); subTextInput.focus(); return; }
       let dirHandle = await ensureSavedDirectoryPermission(true);
       if (!dirHandle) {
@@ -2223,9 +2213,6 @@
 
     async function checkAndOpenMatchingSubfolder(options = {}) {
       const typedQueryName = getFirstSubTextLineName();
-      // নতুন/অসংযুক্ত নাম Main Name-এর ইমেজ ফোল্ডার খুলতে পারবে না।
-      // TXT-তে নামটি যুক্ত হওয়ার পরই Main Name-এর ফোল্ডার ব্যবহার হবে।
-      if (!isNameLinkedInSubRolesFile(typedQueryName)) return;
       const queryName = getCanonicalSubjectFolderName(typedQueryName);
       if (!queryName) return;
       const lowerQ = queryName.toLowerCase();
@@ -3301,8 +3288,7 @@
         folderStatusLabel.classList.add("active");
         return { ok: true, skipped: true, existing: true };
       }
-      const typedName = getFirstSubTextLineName();
-      const targetName = isNameLinkedInSubRolesFile(typedName) ? getCanonicalSubjectFolderName(typedName) : typedName;
+      const targetName = getCanonicalSubjectFolderName(getFirstSubTextLineName());
       if (!targetName) {
         folderStatusLabel.textContent = "অটো-সেভ হয়নি: Sub Text-এর প্রথম লাইনে ফোল্ডারের নাম নেই।";
         folderStatusLabel.classList.add("active");
@@ -4023,44 +4009,29 @@
     let linkedNameChoiceToken = 0;
     let linkedNameDialogOpen = false;
 
-    async function applyExactLinkedMainName() {
+    function applyExactLinkedMainName() {
       if (!subRoleDirectoryHandle || linkedNameDialogOpen) return;
-      const token = ++linkedNameChoiceToken;
-      const typedName = getFirstSubTextLineName();
+      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+      const typedName = (lines[0] || "").trim();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
-
-      // TXT ফাইলটি সর্বশেষ অবস্থায় পড়ে ১০০% exact linked-name মিল যাচাই করুন।
-      // এতে ফাইল পড়ার আগেই টাইপ করলে অটো-নাম প্রতিস্থাপন বাদ পড়ে যাবে না।
-      await readSubRolesFileFromDir(subRoleDirectoryHandle);
-      if (token !== linkedNameChoiceToken || getFirstSubTextLineName() !== typedName) return;
-
       const rec = subRoleRecords.get(typedKey);
       if (!rec) return;
-      const mains = [...new Set((rec.mainNames || [rec.mainName])
-        .filter(Boolean).map(v => String(v).trim()))];
+      const mains = [...new Set((rec.mainNames || [rec.mainName]).filter(Boolean).map(v => String(v).trim()))];
       if (!mains.length) return;
-
-      // যে নামটি নিজেই কোনো গ্রুপের Main Name, সেটিকে আরেকটি নামে বদলাবেন না।
-      if (mains.some(main => normalizeFolderToken(main) === typedKey)) return;
-
       const applyName = (mainName) => {
         if (!mainName || normalizeFolderToken(mainName) === typedKey) return;
-        const currentLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-        if (normalizeFolderToken((currentLines[0] || "").trim()) !== typedKey) return;
         pushUndoStep();
-        currentLines[0] = mainName;
-        subTextInput.value = currentLines.join("\n");
+        lines[0] = mainName;
+        subTextInput.value = lines.join("\n");
         lastSubTextSnapshot = subTextInput.value;
         resetSavedSubjectGuard();
         subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
       };
-
       if (mains.length === 1) {
         applyName(mains[0]);
         return;
       }
-
       linkedNameDialogOpen = true;
       const modal = document.getElementById("linkedNameModal");
       const question = document.getElementById("linkedNameModalQuestion");
@@ -4074,7 +4045,7 @@
         btn.addEventListener("click", () => {
           modal.classList.remove("visible");
           linkedNameDialogOpen = false;
-          if (getFirstSubTextLineName() === typedName) applyName(mainName);
+          if ((subTextInput.value.split(/\r?\n/)[0] || "").trim() === typedName) applyName(mainName);
         });
         options.appendChild(btn);
       }
