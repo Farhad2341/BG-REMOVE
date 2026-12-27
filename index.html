@@ -2537,8 +2537,10 @@
     // Main Text-এ একটি শব্দের ভেতরে ঠিক একটি / থাকলে সেটি গ্রহণ করা হবে।
     // Apostrophe/quote চিহ্ন গ্রহণ করা হবে না; Bip.txt-এর অটো-স্ল্যাশ আগের মতোই কাজ করবে।
     function sanitizeIncomingText(str) {
+      // বাইরের উৎস থেকে আসা / বা apostrophe/quote কখনো গ্রহণ করা হবে না।
+      // অনুমোদিত slash কেবল Bip.txt-এর শব্দ মিলিয়ে স্বয়ংক্রিয়ভাবে বসবে।
       return String(str || "")
-        .replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
+        .replace(/[\/\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
         .replace(/\r\n|\r|\n/g, " ")
         .replace(/\s{2,}/g, " ");
     }
@@ -3845,19 +3847,11 @@
       const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
 
       const transform = (source) => {
-        // প্রথমে apostrophe/quote বাদ দেওয়া হবে। বাইরের লেখায় কোনো শব্দে
-        // একাধিক slash থাকলে সেগুলো সরিয়ে শব্দটিকে Bip.txt-এর সঙ্গে মেলানো হবে।
+        // বাইরের/এডিট করা লেখার slash ও quote চিহ্নকে সরাসরি বিশ্বাস করা হবে না।
+        // প্রতিটি শব্দের slash বাদ দিয়ে Bip.txt-এর plain-key দিয়ে canonical রূপ খোঁজা হবে।
         const cleaned = source.replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "");
-
         return cleaned.replace(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu, (token) => {
-          const slashCount = (token.match(/\//g) || []).length;
-
-          // একটি slash থাকলে সেটি গ্রহণ; একাধিক থাকলে বাইরের slash বাদ।
-          if (slashCount === 1) return token;
-
           const plain = token.replace(/\//g, "");
-          // slash বাদ দেওয়ার পর Bip.txt-এ শব্দটি থাকলে ফাইলে সংরক্ষিত
-          // সঠিক slash-যুক্ত রূপটি বসবে।
           return bipWordMap.get(plain) || plain;
         });
       };
@@ -3922,7 +3916,7 @@
       // slash-সহ নতুন/ম্যানুয়ালি সম্পাদিত শব্দ অভিধানে যোগ বা আপডেট হবে।
       const markedTokens = current.match(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu) || [];
       for (const marked of markedTokens) {
-        if (!marked.includes("/")) continue;
+        if ((marked.match(/\//g) || []).length !== 1) continue;
         const plain = marked.replace(/\//g, "");
         if (!plain) continue;
         if (bipWordMap.get(plain) !== marked) {
@@ -3998,7 +3992,10 @@
     textInput.addEventListener("input", () => {
       syncBipDictionaryFromEdit(textInput, lastBipAppliedText);
       clearTimeout(bipApplyTimer);
-      bipApplyTimer = setTimeout(() => applyBipWordsToMainText(), 180);
+      bipApplyTimer = setTimeout(() => {
+        applyBipWordsToMainText();
+        applyBipWordsToCaption();
+      }, 180);
     });
 
     const BIP_HANDLE_DB = "canvas-bip-folder-db";
