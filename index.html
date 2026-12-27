@@ -1855,8 +1855,16 @@
 
       subSuggestChips.innerHTML = "";
 
-      // Suggest linking a new spelling to an existing image folder when similarity is >= 60%.
-      suggestFolderAliasForName(line1);
+      // নতুন/আংশিক মিলে যাওয়া নামকে আর সংযুক্ত করার কোনো সাজেশন দেখানো হবে না।
+      // আগে থেকে সংযুক্ত নাম হলে শুধু ১০০% exact record থেকে Main Name বসবে।
+      const linkedRecord = subRoleRecords.get(normalizeFolderToken(line1));
+      if (linkedRecord && linkedRecord.mainName &&
+          normalizeFolderToken(linkedRecord.mainName) !== normalizeFolderToken(line1)) {
+        subSuggestBox.classList.remove("visible");
+        subSuggestChips.innerHTML = "";
+        applyExactLinkedMainName();
+        return;
+      }
       if (!subRoleDirectoryHandle) {
         // TXT লোড না থাকলে সাজেশন দেখানোর মতো নির্ভরযোগ্য নামের তালিকা নেই।
         subSuggestBox.classList.remove("visible");
@@ -4010,46 +4018,23 @@
     let linkedNameDialogOpen = false;
 
     function applyExactLinkedMainName() {
-      if (!subRoleDirectoryHandle || linkedNameDialogOpen) return;
-      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+      if (!subRoleDirectoryHandle) return;
+      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
       const typedName = (lines[0] || "").trim();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
+
+      // কেবল TXT-তে আগে থেকে সংযুক্ত এবং ১০০% exact নামই Main Name-এ রূপান্তর হবে।
       const rec = subRoleRecords.get(typedKey);
-      if (!rec) return;
-      const mains = [...new Set((rec.mainNames || [rec.mainName]).filter(Boolean).map(v => String(v).trim()))];
-      if (!mains.length) return;
-      const applyName = (mainName) => {
-        if (!mainName || normalizeFolderToken(mainName) === typedKey) return;
-        pushUndoStep();
-        lines[0] = mainName;
-        subTextInput.value = lines.join("\n");
-        lastSubTextSnapshot = subTextInput.value;
-        resetSavedSubjectGuard();
-        subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
-      };
-      if (mains.length === 1) {
-        applyName(mains[0]);
-        return;
-      }
-      linkedNameDialogOpen = true;
-      const modal = document.getElementById("linkedNameModal");
-      const question = document.getElementById("linkedNameModalQuestion");
-      const options = document.getElementById("linkedNameModalOptions");
-      question.textContent = `“${typedName}” সংযুক্ত নামটি একাধিক মেইন নামের সঙ্গে যুক্ত। কোনটি নিতে চান?`;
-      options.innerHTML = "";
-      for (const mainName of mains) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = mainName;
-        btn.addEventListener("click", () => {
-          modal.classList.remove("visible");
-          linkedNameDialogOpen = false;
-          if ((subTextInput.value.split(/\r?\n/)[0] || "").trim() === typedName) applyName(mainName);
-        });
-        options.appendChild(btn);
-      }
-      modal.classList.add("visible");
+      const mainName = rec && String(rec.mainName || "").trim();
+      if (!mainName || normalizeFolderToken(mainName) === typedKey) return;
+
+      pushUndoStep();
+      lines[0] = mainName;
+      subTextInput.value = lines.join("\\n");
+      lastSubTextSnapshot = subTextInput.value;
+      resetSavedSubjectGuard();
+      subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     const handleSubTextChange = () => {
