@@ -1853,7 +1853,7 @@
 
           // নতুন Alias যুক্ত হওয়ার পর Sub Text বক্সে সেটিই থাকলে
           // সঙ্গে সঙ্গেই Main Name দিয়ে প্রতিস্থাপন করুন।
-          const currentFirstLine = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n")[0].trim();
+          const currentFirstLine = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n")[0].trim();
           if (normalizeFolderToken(currentFirstLine) === normalizeFolderToken(queryName)) {
             applyExactLinkedMainName();
           }
@@ -4084,12 +4084,12 @@
     const linkedNameModalOptions = document.getElementById("linkedNameModalOptions");
 
     function replaceSubTextFirstLineWithMain(mainName) {
-      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
       const typedName = (lines[0] || "").trim();
       if (!mainName || normalizeFolderToken(mainName) === normalizeFolderToken(typedName)) return;
       pushUndoStep();
       lines[0] = mainName;
-      subTextInput.value = lines.join("\\n");
+      subTextInput.value = lines.join("\n");
       lastSubTextSnapshot = subTextInput.value;
       resetSavedSubjectGuard();
       subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -4117,7 +4117,7 @@
 
     function applyExactLinkedMainName() {
       if (!subRoleDirectoryHandle || linkedNameDialogOpen) return;
-      const lines = (subTextInput.value || "").replace(/\\r\\n/g, "\\n").split("\\n");
+      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
       const typedName = (lines[0] || "").trim();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
@@ -4340,7 +4340,7 @@
       try {
         const fileHandle = await dir.getFileHandle("তথ্যসূত্র.txt", { create: true });
         const file = await fileHandle.getFile();
-        const values = (await file.text()).replace(/\\r?\\n/g, "\n").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        const values = (await file.text()).replace(/\r?\n/g, "\n").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
         setSavedSources(values);
       } catch (e) { console.warn("তথ্যসূত্র ফাইল পড়া যায়নি", e); }
     }
