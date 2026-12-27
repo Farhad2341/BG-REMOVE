@@ -4023,29 +4023,44 @@
     let linkedNameChoiceToken = 0;
     let linkedNameDialogOpen = false;
 
-    function applyExactLinkedMainName() {
+    async function applyExactLinkedMainName() {
       if (!subRoleDirectoryHandle || linkedNameDialogOpen) return;
-      const lines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
-      const typedName = (lines[0] || "").trim();
+      const token = ++linkedNameChoiceToken;
+      const typedName = getFirstSubTextLineName();
       const typedKey = normalizeFolderToken(typedName);
       if (!typedKey) return;
+
+      // TXT ফাইলটি সর্বশেষ অবস্থায় পড়ে ১০০% exact linked-name মিল যাচাই করুন।
+      // এতে ফাইল পড়ার আগেই টাইপ করলে অটো-নাম প্রতিস্থাপন বাদ পড়ে যাবে না।
+      await readSubRolesFileFromDir(subRoleDirectoryHandle);
+      if (token !== linkedNameChoiceToken || getFirstSubTextLineName() !== typedName) return;
+
       const rec = subRoleRecords.get(typedKey);
       if (!rec) return;
-      const mains = [...new Set((rec.mainNames || [rec.mainName]).filter(Boolean).map(v => String(v).trim()))];
+      const mains = [...new Set((rec.mainNames || [rec.mainName])
+        .filter(Boolean).map(v => String(v).trim()))];
       if (!mains.length) return;
+
+      // যে নামটি নিজেই কোনো গ্রুপের Main Name, সেটিকে আরেকটি নামে বদলাবেন না।
+      if (mains.some(main => normalizeFolderToken(main) === typedKey)) return;
+
       const applyName = (mainName) => {
         if (!mainName || normalizeFolderToken(mainName) === typedKey) return;
+        const currentLines = (subTextInput.value || "").replace(/\r\n/g, "\n").split("\n");
+        if (normalizeFolderToken((currentLines[0] || "").trim()) !== typedKey) return;
         pushUndoStep();
-        lines[0] = mainName;
-        subTextInput.value = lines.join("\n");
+        currentLines[0] = mainName;
+        subTextInput.value = currentLines.join("\n");
         lastSubTextSnapshot = subTextInput.value;
         resetSavedSubjectGuard();
         subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
       };
+
       if (mains.length === 1) {
         applyName(mains[0]);
         return;
       }
+
       linkedNameDialogOpen = true;
       const modal = document.getElementById("linkedNameModal");
       const question = document.getElementById("linkedNameModalQuestion");
@@ -4059,7 +4074,7 @@
         btn.addEventListener("click", () => {
           modal.classList.remove("visible");
           linkedNameDialogOpen = false;
-          if ((subTextInput.value.split(/\r?\n/)[0] || "").trim() === typedName) applyName(mainName);
+          if (getFirstSubTextLineName() === typedName) applyName(mainName);
         });
         options.appendChild(btn);
       }
