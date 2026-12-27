@@ -2534,12 +2534,11 @@
       } catch (e) {}
     }
 
-    // বাইরের লেখা পেস্ট করলে আগে থেকে থাকা slash/quote-জাতীয় চিহ্ন বাদ যাবে।
-    // পরে Bip.txt-এ সংরক্ষিত শব্দের সঠিক slash-রূপ স্বয়ংক্রিয়ভাবে আবার বসবে।
+    // Main Text-এ একটি শব্দের ভেতরে ঠিক একটি / থাকলে সেটি গ্রহণ করা হবে।
+    // Apostrophe/quote চিহ্ন গ্রহণ করা হবে না; Bip.txt-এর অটো-স্ল্যাশ আগের মতোই কাজ করবে।
     function sanitizeIncomingText(str) {
       return String(str || "")
-        // বাইরের লেখার slash, apostrophe ও quote চিহ্ন বাদ যাবে।
-        .replace(/[\/\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
+        .replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
         .replace(/\r\n|\r|\n/g, " ")
         .replace(/\s{2,}/g, " ");
     }
@@ -3841,26 +3840,30 @@
 
     function normalizeAndApplyBipWords(inputEl, isMainText = false) {
       const original = inputEl.value || "";
-      // বাইরের লেখা থেকে আসা / কখনো অভিধান হিসেবে গ্রহণ করা হবে না।
-      // প্রথমে সব slash সরিয়ে, তারপর শুধু Bip.txt-এর নির্দিষ্ট রূপ বসানো হবে।
-      let value = original.replace(/\//g, "");
-      const start = inputEl.selectionStart ?? value.length;
-      const end = inputEl.selectionEnd ?? value.length;
+      const start = inputEl.selectionStart ?? original.length;
+      const end = inputEl.selectionEnd ?? original.length;
       const entries = Array.from(bipWordMap.entries()).sort((a, b) => b[0].length - a[0].length);
 
       const transform = (source) => {
-        let result = source.replace(/\//g, "");
+        // Apostrophe/quote বাদ; শব্দে ঠিক একটি / থাকলে সেটি অক্ষত থাকবে।
+        let result = source
+          .replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
+          .replace(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu, token =>
+            (token.match(/\//g) || []).length === 1 ? token : token.replace(/\//g, "")
+          );
+
+        // আগে থেকেই একটি slash থাকা শব্দে আর slash যোগ হবে না।
         for (const [plain, marked] of entries) {
           const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
           result = result.replace(
-            new RegExp(`(^|[^\\p{L}\\p{M}])(${escaped})(?=$|[^\\p{L}\\p{M}])`, "gu"),
+            new RegExp(`(^|[^\\p{L}\\p{M}/])(${escaped})(?=$|[^\\p{L}\\p{M}/])`, "gu"),
             (match, before) => before + marked
           );
         }
         return result;
       };
 
-      value = transform(original);
+      let value = transform(original);
       if (value !== original) {
         const nextStart = transform(original.slice(0, start)).length;
         const nextEnd = transform(original.slice(0, end)).length;
