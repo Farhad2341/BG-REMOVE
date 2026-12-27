@@ -568,12 +568,15 @@
     /* Exact linked-name choice dialog: independent of the main layout. */
     .linked-name-modal { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.68); }
     .linked-name-modal.visible { display:flex; }
-    .linked-name-dialog { width:min(420px,100%); background:#202020; color:#fff; border:1px solid #666; border-radius:12px; padding:20px; box-shadow:0 12px 40px rgba(0,0,0,.55); }
-    .linked-name-dialog h3 { margin:0 0 8px; font-size:18px; }
+    .linked-name-dialog { width:min(340px,calc(100vw - 32px)); max-height:min(78vh,560px); overflow:auto; background:#202020; color:#fff; border:1px solid #666; border-radius:12px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.55); }
+    .linked-name-dialog h3 { margin:0 0 8px; font-size:16px; }
     .linked-name-dialog p { margin:0 0 14px; color:#ddd; line-height:1.5; }
     .linked-name-options { display:flex; flex-direction:column; gap:8px; }
     .linked-name-options button { width:100%; flex:none; padding:11px 12px; background:#353535; border:1px solid #777; color:#fff; text-align:left; border-radius:7px; cursor:pointer; }
     .linked-name-options button:hover { background:#505050; }
+    #manualLinkResults button.selected { background:#174b35; border-color:#42b983; }
+    #manualLinkConfirmBtn { width:100%; margin-top:10px; background:#1877f2; border:1px solid #3a8df5; }
+    #manualLinkStatus { min-height:16px; margin:7px 0 0; color:#a5d6a7; font-size:12px; }
 
   </style>
 </head>
@@ -592,7 +595,9 @@
       <h3 id="manualLinkTitle">কোন Main Name-এর সঙ্গে যুক্ত করবেন?</h3>
       <input id="manualLinkSearch" type="text" placeholder="Main Name সার্চ করুন..." style="width:100%;margin:8px 0 12px;padding:10px;border-radius:7px;border:1px solid #777;background:#111;color:#fff;">
       <div class="linked-name-options" id="manualLinkResults"></div>
-      <button type="button" id="manualLinkCloseBtn" style="margin-top:12px;">বন্ধ করুন</button>
+      <p id="manualLinkStatus" aria-live="polite"></p>
+      <button type="button" id="manualLinkConfirmBtn" disabled>এই নামের সঙ্গে সংযুক্ত করুন</button>
+      <button type="button" id="manualLinkCloseBtn" style="margin-top:8px;">বন্ধ করুন</button>
     </div>
   </div>
 
@@ -1562,7 +1567,8 @@
       for (const [nameKey, spelling] of names) {
         subRoleRecords.set(nameKey, { name: spelling, roles: [...roles] });
       }
-      await writeSubRolesFileToDir(subRoleDirectoryHandle);
+      const saved = await writeSubRolesFileToDir(subRoleDirectoryHandle);
+      if (!saved) throw new Error("Sub Text TXT file write failed");
       await readSubRolesFileFromDir(subRoleDirectoryHandle);
     }
 
@@ -4087,13 +4093,15 @@
       if (mains.length === 1) replaceSubTextFirstLineWithMain(mains[0]);
     }
 
-    // Manual linking: search all Main Names present in the selected TXT file,
-    // then persist the current Sub Text name under the chosen Main Name.
+    // Manual linking: select a Main Name first, then explicitly confirm the link.
     const manualLinkOpenBtn = document.getElementById("manualLinkOpenBtn");
     const manualLinkModal = document.getElementById("manualLinkModal");
     const manualLinkSearch = document.getElementById("manualLinkSearch");
     const manualLinkResults = document.getElementById("manualLinkResults");
     const manualLinkCloseBtn = document.getElementById("manualLinkCloseBtn");
+    const manualLinkConfirmBtn = document.getElementById("manualLinkConfirmBtn");
+    const manualLinkStatus = document.getElementById("manualLinkStatus");
+    let selectedManualMainName = "";
 
     function getAllMainNamesForManualLink(query = "") {
       const q = normalizeFolderToken(query);
@@ -4111,60 +4119,80 @@
 
     function renderManualLinkResults() {
       manualLinkResults.innerHTML = "";
-      const query = manualLinkSearch.value.trim();
-      const matches = getAllMainNamesForManualLink(query);
+      const matches = getAllMainNamesForManualLink(manualLinkSearch.value.trim());
       if (!matches.length) {
         const empty = document.createElement("p");
         empty.textContent = subRoleDirectoryHandle ? "কোনো Main Name পাওয়া যায়নি।" : "আগে Sub Text-এর TXT ফোল্ডার নির্বাচন করুন।";
         manualLinkResults.appendChild(empty);
+        selectedManualMainName = "";
+        manualLinkConfirmBtn.disabled = true;
         return;
       }
       for (const mainName of matches.slice(0, 100)) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = mainName;
-        btn.addEventListener("click", async () => {
-          const aliasName = getFirstSubTextLineName();
-          if (!aliasName) { alert("আগে Sub Text বক্সে যে নামটি যুক্ত করতে চান সেটি লিখুন।"); return; }
-          if (!subRoleDirectoryHandle) { alert("আগে Sub Text-এর TXT ফোল্ডার নির্বাচন করুন।"); return; }
-          if (normalizeFolderToken(aliasName) === normalizeFolderToken(mainName)) {
-            manualLinkModal.classList.remove("visible");
-            return;
-          }
-          btn.disabled = true;
-          btn.textContent = "যুক্ত হচ্ছে...";
-          try {
-            // The manual choice is authoritative: map this spelling to the
-            // selected Main Name so TXT serialization keeps the chosen group.
-            const chosenAliases = readSubjectFolderAliases();
-            chosenAliases[normalizeFolderToken(mainName)] = mainName;
-            chosenAliases[normalizeFolderToken(aliasName)] = mainName;
-            localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(chosenAliases));
-            await persistLinkedNamesInSubRolesFile(mainName, aliasName);
-            await readSubRolesFileFromDir(subRoleDirectoryHandle);
-            manualLinkModal.classList.remove("visible");
-            replaceSubTextFirstLineWithMain(mainName);
-            updateSubRoleSuggestions();
-            checkAndOpenMatchingSubfolder({ force: true });
-          } catch (err) {
-            btn.disabled = false;
-            btn.textContent = mainName;
-            alert("নামটি TXT ফাইলে সেভ করা যায়নি। ফোল্ডারের অনুমতি পরীক্ষা করুন।");
-          }
+        btn.classList.toggle("selected", normalizeFolderToken(mainName) === normalizeFolderToken(selectedManualMainName));
+        btn.setAttribute("aria-pressed", String(normalizeFolderToken(mainName) === normalizeFolderToken(selectedManualMainName)));
+        btn.addEventListener("click", () => {
+          selectedManualMainName = mainName;
+          manualLinkStatus.textContent = "";
+          renderManualLinkResults();
         });
         manualLinkResults.appendChild(btn);
       }
+      manualLinkConfirmBtn.disabled = !selectedManualMainName || !matches.some(n => normalizeFolderToken(n) === normalizeFolderToken(selectedManualMainName));
     }
+
+    manualLinkConfirmBtn.addEventListener("click", async () => {
+      const mainName = selectedManualMainName;
+      const aliasName = getFirstSubTextLineName();
+      if (!mainName) return;
+      if (!aliasName) { manualLinkStatus.textContent = "আগে Sub Text বক্সে যে নামটি যুক্ত করতে চান সেটি লিখুন।"; return; }
+      if (!subRoleDirectoryHandle) { manualLinkStatus.textContent = "আগে Sub Text-এর TXT ফোল্ডার নির্বাচন করুন।"; return; }
+      if (normalizeFolderToken(aliasName) === normalizeFolderToken(mainName)) {
+        replaceSubTextFirstLineWithMain(mainName);
+        manualLinkStatus.textContent = "নামটি ইতিমধ্যেই Main Name।";
+        return;
+      }
+      manualLinkConfirmBtn.disabled = true;
+      manualLinkConfirmBtn.textContent = "সেভ হচ্ছে...";
+      manualLinkStatus.textContent = "";
+      try {
+        const chosenAliases = readSubjectFolderAliases();
+        chosenAliases[normalizeFolderToken(mainName)] = mainName;
+        chosenAliases[normalizeFolderToken(aliasName)] = mainName;
+        localStorage.setItem(SUBJECT_FOLDER_ALIASES_KEY, JSON.stringify(chosenAliases));
+        await persistLinkedNamesInSubRolesFile(mainName, aliasName);
+        await readSubRolesFileFromDir(subRoleDirectoryHandle);
+        replaceSubTextFirstLineWithMain(mainName);
+        updateSubRoleSuggestions();
+        await checkAndOpenMatchingSubfolder({ force: true });
+        manualLinkStatus.textContent = `“${aliasName}” নামটি “${mainName}”-এর সঙ্গে TXT ফাইলে সংযুক্ত হয়েছে।`;
+        renderManualLinkResults();
+      } catch (err) {
+        manualLinkStatus.textContent = "নামটি TXT ফাইলে সেভ করা যায়নি। ফোল্ডারের অনুমতি পরীক্ষা করুন।";
+        console.error("Manual name linking failed", err);
+      } finally {
+        manualLinkConfirmBtn.textContent = "এই নামের সঙ্গে সংযুক্ত করুন";
+        manualLinkConfirmBtn.disabled = !selectedManualMainName;
+      }
+    });
 
     manualLinkOpenBtn.addEventListener("click", async () => {
       if (!subRoleDirectoryHandle && savedPendingSubRoleDirHandle) await ensureSubRoleDirectoryPermission(true);
       if (subRoleDirectoryHandle) await readSubRolesFileFromDir(subRoleDirectoryHandle);
+      selectedManualMainName = "";
+      manualLinkStatus.textContent = "";
       manualLinkSearch.value = "";
       renderManualLinkResults();
       manualLinkModal.classList.add("visible");
       manualLinkSearch.focus();
     });
-    manualLinkSearch.addEventListener("input", renderManualLinkResults);
+    manualLinkSearch.addEventListener("input", () => {
+      selectedManualMainName = "";
+      renderManualLinkResults();
+    });
     manualLinkCloseBtn.addEventListener("click", () => manualLinkModal.classList.remove("visible"));
     linkedNameModal.addEventListener("click", e => { if (e.target === linkedNameModal) { linkedNameModal.classList.remove("visible"); linkedNameDialogOpen = false; } });
     manualLinkModal.addEventListener("click", e => { if (e.target === manualLinkModal) manualLinkModal.classList.remove("visible"); });
