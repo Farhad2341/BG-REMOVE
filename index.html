@@ -2752,6 +2752,52 @@
     const subjectKeywordFeatureBox = document.querySelector(".keyword-box");
     const noSaveActionRow = document.getElementById("fbPublishNoSaveBtn").closest(".row");
 
+    // Keep each mode's main text and Subject Image completely independent.
+    const independentModeState = {
+      quote: { mainText: textInput.value, imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null },
+      news:  { mainText: textInput.value, imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null }
+    };
+
+    function saveIndependentModeState(mode) {
+      const state = independentModeState[mode];
+      if (!state) return;
+      state.mainText = textInput.value;
+      state.hasImage = Boolean(hasImage);
+      state.imageData = hasImage ? subjectCanvas.toDataURL("image/png") : null;
+      state.x = subjectPos.x;
+      state.y = subjectPos.y;
+      state.scale = subjectScale;
+      state.source = currentSubjectSource ? { ...currentSubjectSource } : null;
+    }
+
+    function restoreIndependentModeState(mode) {
+      const state = independentModeState[mode];
+      if (!state) return;
+      textInput.value = state.mainText || "";
+      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      hasImage = Boolean(state.hasImage && state.imageData);
+      subjectImageOwnerMode = mode;
+      subjectPos = { x: state.x || 0, y: state.y || 0 };
+      subjectScale = state.scale || 1;
+      currentSubjectSource = state.source ? { ...state.source } : null;
+      currentSubjectRect = null;
+      if (hasImage) {
+        const restoredImage = new Image();
+        restoredImage.onload = () => {
+          subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          subjectCtx.drawImage(restoredImage, 0, 0, CANVAS_W, CANVAS_H);
+          render();
+        };
+        restoredImage.onerror = () => {
+          hasImage = false;
+          currentSubjectSource = null;
+          render();
+        };
+        restoredImage.src = state.imageData;
+      }
+    }
+
     function applyCanvasMode() {
       const news = isNewsMode();
       quoteBox.style.display = news ? "none" : "";
@@ -2762,7 +2808,7 @@
         subSuggestChips.innerHTML = "";
         if (subFolderCheckTimer) { clearTimeout(subFolderCheckTimer); subFolderCheckTimer = null; }
       }
-      subjectImageFeatureBox.style.display = news ? "none" : "";
+      subjectImageFeatureBox.style.display = "";
       if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = news ? "none" : "";
       if (newsBgLineControls) newsBgLineControls.style.display = news ? "flex" : "none";
       noSaveActionRow.style.display = news ? "none" : "";
@@ -2778,7 +2824,10 @@
       render();
     }
     canvasModeSwitch.addEventListener("click", () => {
+      const previousMode = canvasMode;
+      saveIndependentModeState(previousMode);
       canvasMode = isNewsMode() ? "quote" : "news";
+      restoreIndependentModeState(canvasMode);
       applyCanvasMode();
     });
     applyCanvasMode();
@@ -3404,7 +3453,7 @@
       }
 
       currentSubjectRect = null;
-      if (hasImage && !isNewsMode()) {
+      if (hasImage && subjectImageOwnerMode === canvasMode) {
         ctx.save(); ctx.imageSmoothingEnabled = true;
         ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
