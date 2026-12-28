@@ -2839,7 +2839,9 @@
       const textBoxLeft = left, textBoxTop = top + 10, textBoxWidth = Math.max(0, CANVAS_W - left - right);
       if (!rawText.trim() || textBoxWidth <= 0 || mid <= textBoxTop + 4) { cachedLayoutKey = ""; cachedMainLayout = null; return null; }
       const hltKey = highlightRanges.map((r) => `${r.start}-${r.end}`).join(",");
-      const key = `${rawText}|||${left}|${right}|${top}|${mid}|${isNewsMode() ? "center" : "left"}|||${hltKey}`;
+      const key = isNewsMode()
+        ? `${rawText}|||${left}|${right}|${top}|${mid}|news-center|||${hltKey}`
+        : `${rawText}|||${left}|${right}|${top}|${mid}|||${hltKey}`;
       if (key === cachedLayoutKey && cachedMainLayout) return cachedMainLayout;
       const { fontSize, lineItems } = fitTextToLine(rawText, textBoxWidth, textBoxTop, mid, MAIN_FONT);
       cachedLayoutKey = key;
@@ -2944,7 +2946,9 @@
       if (!item || !item.text) return item ? item.start : 0;
       const itemW = measureTextWithCommaFont(item.text, fontSize, fontFamily);
       const lineLeft = isNewsMode() ? textBoxLeft + (textBoxWidth - itemW) / 2 : textBoxLeft;
-      const relX = Math.max(0, Math.min(itemW, pos.x - lineLeft));
+      const relX = isNewsMode()
+        ? Math.max(0, Math.min(itemW, pos.x - lineLeft))
+        : Math.max(0, Math.min(textBoxWidth, pos.x - textBoxLeft));
       let bestIdx = 0, bestDist = Infinity;
       for (let i = 0; i <= item.text.length; i++) {
         const d = Math.abs(measureTextWithCommaFont(item.text.slice(0, i), fontSize, fontFamily) - relX);
