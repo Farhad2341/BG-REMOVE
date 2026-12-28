@@ -1889,6 +1889,11 @@
     }
 
     function updateSubRoleSuggestions() {
+      if (isNewsMode()) {
+        subSuggestBox.classList.remove("visible");
+        subSuggestChips.innerHTML = "";
+        return;
+      }
       const { line1 } = getSubTextLines();
       if (!line1) {
         subSuggestBox.classList.remove("visible");
@@ -2708,6 +2713,12 @@
       const news = isNewsMode();
       quoteBox.style.display = news ? "none" : "";
       subTextFeatureBox.style.display = news ? "none" : "";
+      subTextFeatureBox.querySelectorAll("input, textarea, button, select").forEach(el => { el.disabled = news; });
+      if (news) {
+        subSuggestBox.classList.remove("visible");
+        subSuggestChips.innerHTML = "";
+        if (subFolderCheckTimer) { clearTimeout(subFolderCheckTimer); subFolderCheckTimer = null; }
+      }
       subjectImageFeatureBox.style.display = news ? "none" : "";
       if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = news ? "none" : "";
       noSaveActionRow.style.display = news ? "none" : "";
@@ -3160,7 +3171,7 @@
       const subStartY = getSubBgMinTopY();
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
-      const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, subTextInput.value, subSize1, subSize2);
+      const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, (isNewsMode() ? "" : subTextInput.value), subSize1, subSize2);
       const maskLimitY = subBgBox ? subBgBox.y : subStartY;
 
       currentBacfontRect = null;
@@ -3189,7 +3200,7 @@
           ctx.save(); ctx.globalCompositeOperation = isNewsMode() ? "source-over" : "multiply"; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
         }
 
-        if (hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
+        if (!isNewsMode() && hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
           const fFit = getFittedRect(filterImg.naturalWidth, filterImg.naturalHeight);
           filterOverlayCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           filterOverlayCtx.save();
