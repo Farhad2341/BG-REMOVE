@@ -2505,7 +2505,7 @@
     subjectCanvas.width = CANVAS_W; subjectCanvas.height = CANVAS_H;
     const subjectCtx = subjectCanvas.getContext("2d");
 
-    let hasImage = false, subjectPos = { x: 0, y: 0 }, subjectScale = 1, currentSubjectRect = null;
+    let hasImage = false, subjectImageOwnerMode = canvasMode, subjectPos = { x: 0, y: 0 }, subjectScale = 1, currentSubjectRect = null;
     let subjectSelected = false, draggingSubject = false, subjectDragOffset = { x: 0, y: 0 };
     let resizingSubjectTop = false, subjectTopResizeAnchor = { bottomY: CANVAS_H, anchorX: 0, initialHeight: 100, initialScale: 1 };
 
@@ -3483,7 +3483,7 @@
         ctx.restore();
       }
 
-      if (hasImage && !isNewsMode() && subjectSelected && currentSubjectRect) {
+      if (hasImage && subjectImageOwnerMode === canvasMode && !isNewsMode() && subjectSelected && currentSubjectRect) {
         const { x, y, w, h } = currentSubjectRect;
         const handleRect = getSubjectTopHandleRect();
         ctx.save(); ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
@@ -3832,7 +3832,7 @@
         const fitted = getFittedRect(img.width, img.height);
         subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         subjectCtx.drawImage(img, fitted.dx, fitted.dy, fitted.drawW, fitted.drawH);
-        hasImage = true; placeSubjectBottomLeftInitial();
+        hasImage = true; subjectImageOwnerMode = canvasMode; placeSubjectBottomLeftInitial();
         currentSubjectSource = {
           id: ++subjectInstanceCounter,
           file: sourceFile || null,
@@ -4898,7 +4898,7 @@
         lastTextSnapshot = textInput.value; clearActiveCanvasSelection(); hideHighlightPopover(); invalidateMainLayoutCache(); didDelete = true;
       } else if (targetHighlightIdToRemove !== null) {
         pushUndoStep(); highlightRanges = highlightRanges.filter((r) => r.id !== targetHighlightIdToRemove); hideHighlightPopover(); invalidateMainLayoutCache(); didDelete = true;
-      } else if (subjectSelected && hasImage) {
+      } else if (subjectSelected && hasImage && subjectImageOwnerMode === canvasMode) {
         pushUndoStep(); subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasImage = false; subjectSelected = false; currentSubjectRect = null; currentSubjectSource = null; resetSavedSubjectGuard(); hideSavePrompt(); didDelete = true;
       } else if (bacfontSelected && hasBacfontImage) {
         pushUndoStep(); bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H); hasBacfontImage = false; bacfontSelected = false; currentBacfontRect = null; cachedBacfontRawBounds = null; bacfontRightMaskInset = 0; didDelete = true;
