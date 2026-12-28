@@ -2762,12 +2762,13 @@
       const state = independentModeState[mode];
       if (!state) return;
       state.mainText = textInput.value;
-      state.hasImage = Boolean(hasImage);
-      state.imageData = hasImage ? subjectCanvas.toDataURL("image/png") : null;
-      state.x = subjectPos.x;
-      state.y = subjectPos.y;
-      state.scale = subjectScale;
-      state.source = currentSubjectSource ? { ...currentSubjectSource } : null;
+      // Subject Image exists only in Quote Mode; never persist it into News Mode.
+      state.hasImage = mode === "quote" && Boolean(hasImage);
+      state.imageData = state.hasImage ? subjectCanvas.toDataURL("image/png") : null;
+      state.x = mode === "quote" ? subjectPos.x : 0;
+      state.y = mode === "quote" ? subjectPos.y : 0;
+      state.scale = mode === "quote" ? subjectScale : 1;
+      state.source = mode === "quote" && currentSubjectSource ? { ...currentSubjectSource } : null;
     }
 
     function restoreIndependentModeState(mode) {
@@ -2776,8 +2777,8 @@
       textInput.value = state.mainText || "";
       textInput.dispatchEvent(new Event("input", { bubbles: true }));
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-      hasImage = Boolean(state.hasImage && state.imageData);
-      subjectImageOwnerMode = mode;
+      hasImage = mode === "quote" && Boolean(state.hasImage && state.imageData);
+      subjectImageOwnerMode = "quote";
       subjectPos = { x: state.x || 0, y: state.y || 0 };
       subjectScale = state.scale || 1;
       currentSubjectSource = state.source ? { ...state.source } : null;
@@ -2808,7 +2809,7 @@
         subSuggestChips.innerHTML = "";
         if (subFolderCheckTimer) { clearTimeout(subFolderCheckTimer); subFolderCheckTimer = null; }
       }
-      subjectImageFeatureBox.style.display = "";
+      subjectImageFeatureBox.style.display = news ? "none" : "";
       if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = news ? "none" : "";
       if (newsBgLineControls) newsBgLineControls.style.display = news ? "flex" : "none";
       noSaveActionRow.style.display = news ? "none" : "";
@@ -3453,7 +3454,7 @@
       }
 
       currentSubjectRect = null;
-      if (hasImage && subjectImageOwnerMode === canvasMode) {
+      if (hasImage && !isNewsMode() && subjectImageOwnerMode === "quote") {
         ctx.save(); ctx.imageSmoothingEnabled = true;
         ctx.drawImage(subjectCanvas, subjectPos.x, subjectPos.y, CANVAS_W * subjectScale, CANVAS_H * subjectScale);
         ctx.restore();
