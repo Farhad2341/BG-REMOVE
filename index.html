@@ -3975,6 +3975,12 @@
     async function handleDroppedImageData(dataTransfer, target = "subject") {
       const extracted = await extractImageUrlFromDataTransfer(dataTransfer);
       if (!extracted) return;
+      if (target === "subject" && isNewsMode()) {
+        subTextInput.value = "";
+        subTextInput.dispatchEvent(new Event("input", { bubbles: true }));
+        subTextInput.dispatchEvent(new Event("change", { bubbles: true }));
+        lastSubTextSnapshot = subTextInput.value;
+      }
       if (target === "bacfont") { bacfontFileHandle = null; await loadBacfontImageFromUrl(extracted.url, extracted.revokeAfter); }
       else if (target === "filter") await loadFilterImageFromUrl(extracted.url, extracted.revokeAfter);
       else { subjectFileHandle = null; await loadSubjectImageFromUrl(extracted.url, extracted.revokeAfter, { sourceFile: extracted.file }); }
@@ -5121,7 +5127,11 @@
           const info = normalize(JSON.parse(raw));
 
           mainInput.value = info.main_statement;
-          subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
+          if (isNewsMode()) {
+            subInput.value = "";
+          } else {
+            subInput.value = `${info.speaker_name}\n${info.speaker_role_and_party}`;
+          }
           // আগে কনফার্ম করা তথ্যসূত্র হলে পুনরায় কনফার্ম চাইবে না;
           // নতুন/ভিন্ন তথ্যসূত্র হলে কেবল সেটির জন্য কনফার্ম দেখাবে।
           try {
@@ -5137,13 +5147,21 @@
             el.dispatchEvent(new Event("change", { bubbles: true }));
           });
           showPendingSource(info.source_outlet);
-          setStatus("বিশ্লেষণ সম্পন্ন — Main Text ও Sub Text নতুন ছবির তথ্য দিয়ে রিপ্লেস হয়েছে।");
+          setStatus(isNewsMode()
+            ? "বিশ্লেষণ সম্পন্ন — News Mode-এ Sub Text ফাঁকা রাখা হয়েছে।"
+            : "বিশ্লেষণ সম্পন্ন — Main Text ও Sub Text নতুন ছবির তথ্য দিয়ে রিপ্লেস হয়েছে।");
         } catch (err) {
           setStatus(`ত্রুটি: ${err.message}`, true);
         }
       }
 
       function clearPreviousImageContent() {
+        // News Mode-এ নতুন ছবি দিলে Sub Text সম্পূর্ণ ফাঁকা থাকবে।
+        if (isNewsMode()) {
+          subInput.value = "";
+          subInput.dispatchEvent(new Event("input", { bubbles: true }));
+          subInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
         // নতুন Gemini ছবি এলে আগের ক্যাপশনও সরিয়ে দাও, যাতে পুরোনো পোস্টের লেখা থেকে না যায়।
         postCaptionInput.value = "";
         try { localStorage.removeItem(POST_CAPTION_STORAGE_KEY); } catch (_) {}
