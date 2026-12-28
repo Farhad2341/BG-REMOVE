@@ -132,6 +132,16 @@
     }
     .chk-row input[type="checkbox"] { accent-color: #4caf50; cursor: pointer; margin: 0; }
     .news-bg-folder-icon { width:22px; min-width:22px; height:20px; padding:0; font-size:12px; line-height:18px; border-radius:4px; }
+    .news-subject-bg-multiply-row { min-height:18px; }
+    .news-subject-bg-multiply { display:inline-flex; align-items:center; gap:4px; font-size:11px; line-height:16px; cursor:pointer; }
+    .news-subject-bg-multiply input { width:12px; height:12px; margin:0; }
+    .news-bg-line-controls { padding:5px 6px; border:1px solid rgba(150,160,200,.18); border-radius:5px; gap:4px; }
+    .news-bg-line-folder-row { display:flex; align-items:center; gap:5px; min-width:0; }
+    .news-bg-line-folder-row label, .news-bg-line-select-row label { flex:0 0 auto; font-size:11px; margin:0; white-space:nowrap; }
+    .news-bg-line-folder-row #newsBgLineFolderStatus { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; color:#9aa0c2; }
+    .news-bg-line-select-row { display:flex; align-items:center; gap:7px; min-width:0; }
+    .news-bg-line-select-row select { flex:1 1 auto; width:1%; min-width:0; height:25px; padding:2px 5px; font-size:11px; }
+
     .highlight-color-picker { width:16px !important; height:16px !important; min-width:16px; padding:0 !important; border:1px solid #aeb3c7 !important; border-radius:3px !important; cursor:pointer; vertical-align:middle; }
     label {
       font-size: 12px;
@@ -831,21 +841,29 @@
           <span>ON</span>
         </label>
       </div>
+      <div class="row news-subject-bg-multiply-row" style="align-items:center; justify-content:flex-start; gap:5px; margin:2px 0 5px;">
+        <label class="chk-row news-subject-bg-multiply" title="News Mode-এ Subject BG ছবিতে Multiply প্রয়োগ করুন">
+          <input type="checkbox" id="newsSubjectBgMultiplyChk" />
+          <span>Multiply</span>
+        </label>
+      </div>
       <div class="row">
         <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
         <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
       </div>
-      <div class="group" id="newsBgLineControls" style="display:none; margin-top:8px;">
-        <div class="row" style="align-items:center; justify-content:flex-start; gap:5px;">
-          <label for="newsBgLineFolderInput" style="flex:0 0 auto;">BG Line Folder</label>
+      <div class="group news-bg-line-controls" id="newsBgLineControls" style="display:none; margin-top:6px;">
+        <div class="news-bg-line-folder-row">
+          <label for="newsBgLineFolderInput">BG Line Folder</label>
           <button type="button" class="btn-dir news-bg-folder-icon" id="chooseNewsBgLineFolderBtn" title="BG Line-এর ফোল্ডার নির্বাচন করুন" aria-label="BG Line folder">📁</button>
+          <span id="newsBgLineFolderStatus">ফোল্ডার সিলেক্ট করা হয়নি</span>
         </div>
         <input type="file" id="newsBgLineFolderInput" webkitdirectory directory multiple accept="image/*" style="display:none;" />
-        <label for="newsBgLineSelect">BG Line</label>
-        <select id="newsBgLineSelect" style="width:100%; min-width:0;">
-          <option value="">কোনো BG Line নির্বাচন করা হয়নি</option>
-        </select>
-        <div id="newsBgLineFolderStatus" style="font-size:11px;color:#9aa0c2;">ফোল্ডার সিলেক্ট করা হয়নি</div>
+        <div class="news-bg-line-select-row">
+          <label for="newsBgLineSelect">BG Line</label>
+          <select id="newsBgLineSelect">
+            <option value="">কোনো BG Line নির্বাচন করা হয়নি</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -1193,6 +1211,14 @@
     const chooseFilterBtn = document.getElementById("chooseFilterBtn");
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
+    const newsSubjectBgMultiplyChk = document.getElementById("newsSubjectBgMultiplyChk");
+    const NEWS_SUBJECT_BG_MULTIPLY_KEY = "news_subject_bg_multiply_enabled_v1";
+    try { newsSubjectBgMultiplyChk.checked = localStorage.getItem(NEWS_SUBJECT_BG_MULTIPLY_KEY) === "1"; } catch (_) {}
+    newsSubjectBgMultiplyChk.addEventListener("change", () => {
+      try { localStorage.setItem(NEWS_SUBJECT_BG_MULTIPLY_KEY, newsSubjectBgMultiplyChk.checked ? "1" : "0"); } catch (_) {}
+      pushUndoStep();
+      render();
+    });
     const newsBgLineControls = document.getElementById("newsBgLineControls");
     const newsBgLineFolderInput = document.getElementById("newsBgLineFolderInput");
     const chooseNewsBgLineFolderBtn = document.getElementById("chooseNewsBgLineFolderBtn");
@@ -3328,7 +3354,10 @@
         if (maskLimitY > 0) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
         if (rightMaskX !== null) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
         bacfontCompositeCtx.restore();
-        ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
+        const subjectBgBlendMode = isNewsMode()
+          ? (newsSubjectBgMultiplyChk && newsSubjectBgMultiplyChk.checked ? "multiply" : "source-over")
+          : "multiply";
+        ctx.save(); ctx.globalCompositeOperation = subjectBgBlendMode; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
 
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -3341,7 +3370,7 @@
           if (maskLimitY > 0) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
           if (rightMaskX !== null) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
           bacfontColorLayerCtx.restore();
-          ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = subjectBgBlendMode; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
         }
 
         if (!isNewsMode() && hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
