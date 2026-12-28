@@ -131,6 +131,8 @@
       user-select: none;
     }
     .chk-row input[type="checkbox"] { accent-color: #4caf50; cursor: pointer; margin: 0; }
+    .news-bg-folder-icon { width:22px; min-width:22px; height:20px; padding:0; font-size:12px; line-height:18px; border-radius:4px; }
+    .highlight-color-picker { width:16px !important; height:16px !important; min-width:16px; padding:0 !important; border:1px solid #aeb3c7 !important; border-radius:3px !important; cursor:pointer; vertical-align:middle; }
     label {
       font-size: 12px;
       color: #d6d6e8;
@@ -730,6 +732,7 @@
 
   <div class="highlight-popover" id="highlightPopover">
     <button type="button" class="pop-btn-yes" id="confirmHighlightBtn">Highlight</button>
+    <input type="color" id="highlightColorInput" class="highlight-color-picker" value="#f6ff00" title="হাইলাইটের রং পরিবর্তন করুন" aria-label="হাইলাইট কালার" />
     <button type="button" class="pop-btn-remove" id="removeHighlightBtn" style="display: none;">Remove</button>
     <button type="button" class="pop-btn-cancel" id="cancelHighlightBtn">✕</button>
   </div>
@@ -831,6 +834,18 @@
       <div class="row">
         <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
         <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
+      </div>
+      <div class="group" id="newsBgLineControls" style="display:none; margin-top:8px;">
+        <div class="row" style="align-items:center; justify-content:flex-start; gap:5px;">
+          <label for="newsBgLineFolderInput" style="flex:0 0 auto;">BG Line Folder</label>
+          <button type="button" class="btn-dir news-bg-folder-icon" id="chooseNewsBgLineFolderBtn" title="BG Line-এর ফোল্ডার নির্বাচন করুন" aria-label="BG Line folder">📁</button>
+        </div>
+        <input type="file" id="newsBgLineFolderInput" webkitdirectory directory multiple accept="image/*" style="display:none;" />
+        <label for="newsBgLineSelect">BG Line</label>
+        <select id="newsBgLineSelect" style="width:100%; min-width:0;">
+          <option value="">কোনো BG Line নির্বাচন করা হয়নি</option>
+        </select>
+        <div id="newsBgLineFolderStatus" style="font-size:11px;color:#9aa0c2;">ফোল্ডার সিলেক্ট করা হয়নি</div>
       </div>
     </div>
 
@@ -1087,7 +1102,9 @@
     const COMMA_FONT = '"Bensen"';
     const SOURCE_PREFIX = "তথ্যসূত্রঃ ";
     const DEFAULT_NO_SOURCE_TEXT = "Follow to more";
-    const HIGHLIGHT_COLOR = "#f6ff00";
+    const HIGHLIGHT_COLOR_STORAGE_KEY = "canvas_highlight_color_v1";
+    let HIGHLIGHT_COLOR = "#f6ff00";
+    try { const saved = localStorage.getItem(HIGHLIGHT_COLOR_STORAGE_KEY); if (saved && /^#[0-9a-fA-F]{6}$/.test(saved)) HIGHLIGHT_COLOR = saved; } catch (e) {}
 
     const MAIN_FONT = '"Kalpurush"';
     const QUOTE_FONT = '"Shorif Jonota Unicode"';
@@ -1176,6 +1193,13 @@
     const chooseFilterBtn = document.getElementById("chooseFilterBtn");
     const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
+    const newsBgLineControls = document.getElementById("newsBgLineControls");
+    const newsBgLineFolderInput = document.getElementById("newsBgLineFolderInput");
+    const chooseNewsBgLineFolderBtn = document.getElementById("chooseNewsBgLineFolderBtn");
+    const newsBgLineSelect = document.getElementById("newsBgLineSelect");
+    const newsBgLineFolderStatus = document.getElementById("newsBgLineFolderStatus");
+    let newsBgLineImage = null;
+    let newsBgLineObjectUrl = "";
     const manualSaveSubjectBtn = document.getElementById("manualSaveSubjectBtn");
     const downloadNoMarginBtn = document.getElementById("downloadNoMarginBtn");
     const fbPublishNowBtn = document.getElementById("fbPublishNowBtn");
@@ -1211,6 +1235,8 @@
     const clearAllHighlightsBtn = document.getElementById("clearAllHighlightsBtn");
     const highlightPopover = document.getElementById("highlightPopover");
     const confirmHighlightBtn = document.getElementById("confirmHighlightBtn");
+    const highlightColorInput = document.getElementById("highlightColorInput");
+    highlightColorInput.value = HIGHLIGHT_COLOR;
     const removeHighlightBtn = document.getElementById("removeHighlightBtn");
     const cancelHighlightBtn = document.getElementById("cancelHighlightBtn");
     const subTextInput = document.getElementById("subTextInput");
@@ -2445,7 +2471,13 @@
       return ctx.createPattern(tile, "repeat");
     }
 
-    const highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
+    let highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
+    highlightColorInput.addEventListener("input", () => {
+      HIGHLIGHT_COLOR = highlightColorInput.value;
+      highlightCanvasTexture = createSoftPhotoshopCanvasTexturePattern(1, HIGHLIGHT_COLOR);
+      try { localStorage.setItem(HIGHLIGHT_COLOR_STORAGE_KEY, HIGHLIGHT_COLOR); } catch (e) {}
+      render();
+    });
     const bacfontCompositeCanvas = document.createElement("canvas");
     bacfontCompositeCanvas.width = CANVAS_W; bacfontCompositeCanvas.height = CANVAS_H;
     const bacfontCompositeCtx = bacfontCompositeCanvas.getContext("2d");
@@ -2554,10 +2586,9 @@
     // Main Text-এ একটি শব্দের ভেতরে ঠিক একটি / থাকলে সেটি গ্রহণ করা হবে।
     // Apostrophe/quote চিহ্ন গ্রহণ করা হবে না; Bip.txt-এর অটো-স্ল্যাশ আগের মতোই কাজ করবে।
     function sanitizeIncomingText(str) {
-      // বাইরের উৎস থেকে আসা / বা apostrophe/quote কখনো গ্রহণ করা হবে না।
-      // অনুমোদিত slash কেবল Bip.txt-এর শব্দ মিলিয়ে স্বয়ংক্রিয়ভাবে বসবে।
+      // Main Text-এ এক শব্দের ভেতরে একাধিক / অথবা \\ চিহ্ন অক্ষত থাকবে।
       return String(str || "")
-        .replace(/[\/\\'’‘‛′＇`´ʼ“”„‟"]/g, "")
+        .replace(/[\'’‘‛′＇`´ʼ“”„‟"]/g, "")
         .replace(/\r\n|\r|\n/g, " ")
         .replace(/\s{2,}/g, " ");
     }
@@ -2721,6 +2752,7 @@
       }
       subjectImageFeatureBox.style.display = news ? "none" : "";
       if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = news ? "none" : "";
+      if (newsBgLineControls) newsBgLineControls.style.display = news ? "flex" : "none";
       noSaveActionRow.style.display = news ? "none" : "";
       canvasModeSwitch.setAttribute("aria-checked", news ? "true" : "false");
       canvasModeSwitch.style.background = news ? "#238636" : "#777";
@@ -2738,6 +2770,98 @@
       applyCanvasMode();
     });
     applyCanvasMode();
+
+    const NEWS_BG_LINE_HANDLE_KEY = "news-bg-line-folder";
+    const NEWS_BG_LINE_SELECTED_KEY = "news-bg-line-selected-file";
+    let newsBgLineDirectoryHandle = null;
+    let newsBgLineFiles = [];
+
+    function setNewsBgLineFiles(files, folderName = "") {
+      newsBgLineFiles = (files || []).filter(file => file && file.type && file.type.startsWith("image/"))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+      newsBgLineSelect.innerHTML = '<option value="">কোনো BG Line নির্বাচন করা হয়নি</option>';
+      newsBgLineFiles.forEach((file, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = file.name.replace(/\.[^.]+$/, "");
+        option._file = file;
+        newsBgLineSelect.appendChild(option);
+      });
+      newsBgLineFolderStatus.textContent = newsBgLineFiles.length
+        ? `${folderName ? folderName + " · " : ""}${newsBgLineFiles.length}টি BG Line পাওয়া গেছে`
+        : (folderName ? `${folderName} · ` : "") + "ফোল্ডারে কোনো ইমেজ পাওয়া যায়নি";
+      newsBgLineImage = null;
+      if (newsBgLineObjectUrl) URL.revokeObjectURL(newsBgLineObjectUrl);
+      newsBgLineObjectUrl = "";
+      render();
+    }
+
+    async function readNewsBgLineDirectory(handle, restoreSelection = true) {
+      const files = [];
+      for await (const [name, entry] of handle.entries()) {
+        if (entry.kind === "file" && /\.(png|jpe?g|webp|gif|bmp)$/i.test(name)) {
+          try { files.push(await entry.getFile()); } catch (e) {}
+        }
+      }
+      setNewsBgLineFiles(files, handle.name);
+      if (restoreSelection) {
+        let savedName = "";
+        try { savedName = localStorage.getItem(NEWS_BG_LINE_SELECTED_KEY) || ""; } catch (e) {}
+        const index = newsBgLineFiles.findIndex(file => file.name === savedName);
+        if (index >= 0) {
+          newsBgLineSelect.value = String(index);
+          newsBgLineSelect.dispatchEvent(new Event("change"));
+        }
+      }
+    }
+
+    chooseNewsBgLineFolderBtn.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          if (newsBgLineDirectoryHandle) {
+            const permission = await newsBgLineDirectoryHandle.requestPermission({ mode: "read" });
+            if (permission === "granted") { await readNewsBgLineDirectory(newsBgLineDirectoryHandle, true); return; }
+          }
+          newsBgLineDirectoryHandle = await window.showDirectoryPicker({ mode: "read" });
+          await saveDirectoryHandleToDb(NEWS_BG_LINE_HANDLE_KEY, newsBgLineDirectoryHandle);
+          try { localStorage.removeItem(NEWS_BG_LINE_SELECTED_KEY); } catch (e) {}
+          await readNewsBgLineDirectory(newsBgLineDirectoryHandle, false);
+        } catch (err) {
+          if (err.name !== "AbortError") { newsBgLineFolderStatus.textContent = "ফোল্ডার খোলা যায়নি"; console.error("BG Line folder open failed", err); }
+        }
+      } else newsBgLineFolderInput.click();
+    });
+
+    newsBgLineFolderInput.addEventListener("change", () => {
+      const files = Array.from(newsBgLineFolderInput.files || []);
+      setNewsBgLineFiles(files, files[0]?.webkitRelativePath?.split("/")[0] || "");
+    });
+
+    (async () => {
+      const savedHandle = await loadDirectoryHandleFromDb(NEWS_BG_LINE_HANDLE_KEY);
+      if (!savedHandle) return;
+      newsBgLineDirectoryHandle = savedHandle;
+      try {
+        const permission = await savedHandle.queryPermission({ mode: "read" });
+        if (permission === "granted") await readNewsBgLineDirectory(savedHandle, true);
+        else newsBgLineFolderStatus.textContent = `📁 ${savedHandle.name} (ফোল্ডার আইকনে চাপ দিন)`;
+      } catch (e) { console.warn("BG Line folder restore failed", e); }
+    })();
+    newsBgLineSelect.addEventListener("change", () => {
+      const option = newsBgLineSelect.selectedOptions[0];
+      const file = option && option._file;
+      try { if (file) localStorage.setItem(NEWS_BG_LINE_SELECTED_KEY, file.name); else localStorage.removeItem(NEWS_BG_LINE_SELECTED_KEY); } catch (e) {}
+      if (newsBgLineObjectUrl) URL.revokeObjectURL(newsBgLineObjectUrl);
+      newsBgLineObjectUrl = "";
+      newsBgLineImage = null;
+      if (file) {
+        newsBgLineObjectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { newsBgLineImage = img; render(); };
+        img.onerror = () => { newsBgLineImage = null; render(); };
+        img.src = newsBgLineObjectUrl;
+      } else render();
+    });
 
     quoteToggleBtn.addEventListener("click", () => { quoteArrow.textContent = quoteBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     bgToggleBtn.addEventListener("click", () => { bgArrow.textContent = bgBox.classList.toggle("collapsed") ? "▸" : "▾"; });
@@ -3161,6 +3285,26 @@
       return matched[0].name;
     }
 
+    const newsBgLineTopCache = new WeakMap();
+    function getNewsBgLineVisibleTop(img) {
+      if (newsBgLineTopCache.has(img)) return newsBgLineTopCache.get(img);
+      let top = 0;
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0);
+        const pixels = cx.getImageData(0, 0, c.width, c.height).data;
+        outer: for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) {
+            if (pixels[(y * c.width + x) * 4 + 3] > 0) { top = y; break outer; }
+          }
+        }
+      } catch (_) { top = 0; }
+      newsBgLineTopCache.set(img, top);
+      return top;
+    }
+
     function render() {
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
@@ -3184,7 +3328,7 @@
         if (maskLimitY > 0) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
         if (rightMaskX !== null) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
         bacfontCompositeCtx.restore();
-        ctx.save(); ctx.globalCompositeOperation = isNewsMode() ? "source-over" : "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
 
         if (bacfontColorEnableChk.checked) {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -3197,7 +3341,7 @@
           if (maskLimitY > 0) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
           if (rightMaskX !== null) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
           bacfontColorLayerCtx.restore();
-          ctx.save(); ctx.globalCompositeOperation = isNewsMode() ? "source-over" : "multiply"; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
         }
 
         if (!isNewsMode() && hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
@@ -3212,6 +3356,23 @@
           ctx.save(); ctx.globalCompositeOperation = isNewsMode() ? "source-over" : "multiply"; ctx.imageSmoothingEnabled = true; ctx.drawImage(filterOverlayCanvas, 0, 0); ctx.restore();
         }
         currentBacfontRect = computeBacfontVisualBounds();
+      }
+
+      // News Mode BG Line: top edge touches the lower edge of the middle margin guide.
+      if (isNewsMode() && newsBgLineImage && newsBgLineImage.complete && newsBgLineImage.naturalWidth > 0) {
+        const lineLeft = 0;
+        const lineWidth = CANVAS_W;
+        const ratio = newsBgLineImage.naturalHeight / newsBgLineImage.naturalWidth;
+        const lineHeight = Math.max(1, lineWidth * ratio);
+        // Anchor the visible BG image to the bottom edge of the draggable middle guide.
+        const lineY = mid + 1;
+        const cropTop = getNewsBgLineVisibleTop(newsBgLineImage);
+        const sourceH = newsBgLineImage.naturalHeight - cropTop;
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(newsBgLineImage, 0, cropTop, newsBgLineImage.naturalWidth, sourceH,
+          lineLeft, lineY, lineWidth, sourceH * lineWidth / newsBgLineImage.naturalWidth);
+        ctx.restore();
       }
 
       currentSubjectRect = null;
@@ -3918,8 +4079,8 @@
         // বাইরের/এডিট করা লেখার slash ও quote চিহ্নকে সরাসরি বিশ্বাস করা হবে না।
         // প্রতিটি শব্দের slash বাদ দিয়ে Bip.txt-এর plain-key দিয়ে canonical রূপ খোঁজা হবে।
         const cleaned = source.replace(/[\\'’‘‛′＇`´ʼ“”„‟"]/g, "");
-        return cleaned.replace(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu, (token) => {
-          const plain = token.replace(/\//g, "");
+        return cleaned.replace(/[\p{L}\p{M}]+(?:[\/\\][\p{L}\p{M}]+)*/gu, (token) => {
+          const plain = token.replace(/[\/\\]/g, "");
           return bipWordMap.get(plain) || plain;
         });
       };
@@ -3982,10 +4143,9 @@
       let changed = false;
 
       // slash-সহ নতুন/ম্যানুয়ালি সম্পাদিত শব্দ অভিধানে যোগ বা আপডেট হবে।
-      const markedTokens = current.match(/[\p{L}\p{M}]+(?:\/[\p{L}\p{M}]+)*/gu) || [];
+      const markedTokens = current.match(/[\p{L}\p{M}]+(?:[\/\\][\p{L}\p{M}]+)+/gu) || [];
       for (const marked of markedTokens) {
-        if ((marked.match(/\//g) || []).length !== 1) continue;
-        const plain = marked.replace(/\//g, "");
+        const plain = marked.replace(/[\/\\]/g, "");
         if (!plain) continue;
         if (bipWordMap.get(plain) !== marked) {
           bipWordMap.set(plain, marked);
@@ -4017,8 +4177,8 @@
       const map = new Map();
       (content || "").split(/\r?\n/).forEach(line => {
         const marked = line.trim();
-        if (!marked || marked.startsWith("#") || !marked.includes("/")) return;
-        const plain = marked.replace(/\//g, "").trim();
+        if (!marked || marked.startsWith("#") || !/[\/\\]/.test(marked)) return;
+        const plain = marked.replace(/[\/\\]/g, "").trim();
         if (plain && plain !== marked) map.set(plain, marked);
       });
       return map;
