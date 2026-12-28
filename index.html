@@ -131,13 +131,13 @@
       user-select: none;
     }
     .chk-row input[type="checkbox"] { accent-color: #4caf50; cursor: pointer; margin: 0; }
-    .news-bg-folder-icon { width:22px; min-width:22px; height:20px; padding:0; font-size:12px; line-height:18px; border-radius:4px; }
+    .news-bg-folder-text { flex:0 0 auto; min-width:0; padding:2px 5px; font-size:11px; line-height:17px; }
     .news-subject-bg-multiply-row { min-height:18px; }
     .news-subject-bg-multiply { display:inline-flex; align-items:center; gap:4px; font-size:11px; line-height:16px; cursor:pointer; }
     .news-subject-bg-multiply input { width:12px; height:12px; margin:0; }
     .news-bg-line-controls { padding:5px 6px; border:1px solid rgba(150,160,200,.18); border-radius:5px; gap:4px; }
     .news-bg-line-folder-row { display:flex; align-items:center; gap:5px; min-width:0; }
-    .news-bg-line-folder-row label, .news-bg-line-select-row label { flex:0 0 auto; font-size:11px; margin:0; white-space:nowrap; }
+    .news-bg-line-folder-row #chooseNewsBgLineFolderBtn, .news-bg-line-select-row label { flex:0 0 auto; font-size:11px; margin:0; white-space:nowrap; }
     .news-bg-line-folder-row #newsBgLineFolderStatus { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; color:#9aa0c2; }
     .news-bg-line-select-row { display:flex; align-items:center; gap:7px; min-width:0; }
     .news-bg-line-select-row select { flex:1 1 auto; width:1%; min-width:0; height:25px; padding:2px 5px; font-size:11px; }
@@ -836,32 +836,25 @@
     <div class="box" id="subjectBgColorBox">
       <div class="box-title">
         <span>subject bg Color</span>
-        <label class="chk-row" title="Enable Color Multiply on Image">
-          <input type="checkbox" id="bacfontColorEnableChk" checked />
-          <span>ON</span>
-        </label>
       </div>
-      <div class="row news-subject-bg-multiply-row" style="align-items:center; justify-content:flex-start; gap:5px; margin:2px 0 5px;">
-        <label class="chk-row news-subject-bg-multiply" title="News Mode-এ Subject BG ছবিতে Multiply প্রয়োগ করুন">
+      <div class="row news-subject-bg-multiply-row" style="align-items:center; justify-content:space-between; gap:7px; margin:3px 0 2px;">
+        <label class="chk-row news-subject-bg-multiply" title="Subject BG ছবির উপর Multiply Color প্রয়োগ করুন">
           <input type="checkbox" id="newsSubjectBgMultiplyChk" />
           <span>Multiply</span>
         </label>
-      </div>
-      <div class="row">
-        <label for="bacfontMultiplyColorInput" style="flex: 1;"><span>Multiply Color</span></label>
+        <label for="bacfontMultiplyColorInput" style="flex:1; text-align:right; margin:0;"><span>Color</span></label>
         <input type="color" id="bacfontMultiplyColorInput" value="#ffaa00" />
       </div>
       <div class="group news-bg-line-controls" id="newsBgLineControls" style="display:none; margin-top:6px;">
         <div class="news-bg-line-folder-row">
-          <label for="newsBgLineFolderInput">BG Line Folder</label>
-          <button type="button" class="btn-dir news-bg-folder-icon" id="chooseNewsBgLineFolderBtn" title="BG Line-এর ফোল্ডার নির্বাচন করুন" aria-label="BG Line folder">📁</button>
+          <button type="button" class="btn-tool news-bg-folder-text" id="chooseNewsBgLineFolderBtn" title="ফোল্ডার নির্বাচন করুন">Line Folder</button>
           <span id="newsBgLineFolderStatus">ফোল্ডার সিলেক্ট করা হয়নি</span>
         </div>
         <input type="file" id="newsBgLineFolderInput" webkitdirectory directory multiple accept="image/*" style="display:none;" />
         <div class="news-bg-line-select-row">
           <label for="newsBgLineSelect">BG Line</label>
           <select id="newsBgLineSelect">
-            <option value="">কোনো BG Line নির্বাচন করা হয়নি</option>
+            <option value="">No Selection</option>
           </select>
         </div>
       </div>
@@ -1209,7 +1202,6 @@
     const chooseBacfontBtn = document.getElementById("chooseBacfontBtn");
     const filterInput = document.getElementById("filterInput");
     const chooseFilterBtn = document.getElementById("chooseFilterBtn");
-    const bacfontColorEnableChk = document.getElementById("bacfontColorEnableChk");
     const bacfontMultiplyColorInput = document.getElementById("bacfontMultiplyColorInput");
     const newsSubjectBgMultiplyChk = document.getElementById("newsSubjectBgMultiplyChk");
     const NEWS_SUBJECT_BG_MULTIPLY_KEY = "news_subject_bg_multiply_enabled_v1";
@@ -1345,7 +1337,6 @@
         doubleLayer: doubleLayerChk.checked,
         showMargins: showMarginsChk.checked,
         lockMargins: lockMarginsChk.checked,
-        bacfontColorEnabled: bacfontColorEnableChk.checked,
         bacfontColor: bacfontMultiplyColorInput.value,
         margins: { ...marginsState },
         quoteOffsets: { ...quoteOffsetsState },
@@ -1407,7 +1398,6 @@
       doubleLayerChk.checked = s.doubleLayer;
       showMarginsChk.checked = s.showMargins;
       lockMarginsChk.checked = s.lockMargins;
-      bacfontColorEnableChk.checked = s.bacfontColorEnabled;
       bacfontMultiplyColorInput.value = s.bacfontColor;
       marginsState = { ...s.margins };
       saveMarginsAsDefault();
@@ -2435,7 +2425,6 @@
     function saveSubBgColorSettings() {
       try {
         localStorage.setItem(SUB_BG_COLOR_STORAGE_KEY, bacfontMultiplyColorInput.value || "#ffaa00");
-        localStorage.setItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY, bacfontColorEnableChk.checked ? "1" : "0");
       } catch (e) {}
     }
 
@@ -2443,8 +2432,6 @@
       try {
         const savedColor = localStorage.getItem(SUB_BG_COLOR_STORAGE_KEY);
         if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) bacfontMultiplyColorInput.value = savedColor;
-        const savedEnabled = localStorage.getItem(SUB_BG_COLOR_ENABLED_STORAGE_KEY);
-        if (savedEnabled !== null) bacfontColorEnableChk.checked = savedEnabled === "1" || savedEnabled === "true";
       } catch (e) {}
     }
 
@@ -2452,7 +2439,6 @@
     bacfontToggleBtn.addEventListener("click", () => { bacfontArrow.textContent = bacfontBox.classList.toggle("collapsed") ? "▸" : "▾"; });
     bacfontMultiplyColorInput.addEventListener("input", () => { saveSubBgColorSettings(); render(); });
     bacfontMultiplyColorInput.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
-    bacfontColorEnableChk.addEventListener("change", () => { pushUndoStep(); saveSubBgColorSettings(); render(); });
 
     function createSoftPhotoshopCanvasTexturePattern(strengthMultiplier = 1, baseHex = HIGHLIGHT_COLOR) {
       const scaleFactor = Math.max(0.5, CANVAS_TEX_SCALING / 100);
@@ -2805,7 +2791,7 @@
     function setNewsBgLineFiles(files, folderName = "") {
       newsBgLineFiles = (files || []).filter(file => file && file.type && file.type.startsWith("image/"))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
-      newsBgLineSelect.innerHTML = '<option value="">কোনো BG Line নির্বাচন করা হয়নি</option>';
+      newsBgLineSelect.innerHTML = '<option value="">No Selection</option>';
       newsBgLineFiles.forEach((file, index) => {
         const option = document.createElement("option");
         option.value = String(index);
@@ -2844,18 +2830,25 @@
     chooseNewsBgLineFolderBtn.addEventListener("click", async () => {
       if (typeof window.showDirectoryPicker === "function") {
         try {
-          if (newsBgLineDirectoryHandle) {
-            const permission = await newsBgLineDirectoryHandle.requestPermission({ mode: "read" });
-            if (permission === "granted") { await readNewsBgLineDirectory(newsBgLineDirectoryHandle, true); return; }
-          }
-          newsBgLineDirectoryHandle = await window.showDirectoryPicker({ mode: "read" });
+          // Always open a fresh picker so a different folder can be selected.
+          const pickedHandle = await window.showDirectoryPicker({ mode: "read" });
+          newsBgLineDirectoryHandle = pickedHandle;
           await saveDirectoryHandleToDb(NEWS_BG_LINE_HANDLE_KEY, newsBgLineDirectoryHandle);
           try { localStorage.removeItem(NEWS_BG_LINE_SELECTED_KEY); } catch (e) {}
+          newsBgLineSelect.value = "";
           await readNewsBgLineDirectory(newsBgLineDirectoryHandle, false);
         } catch (err) {
-          if (err.name !== "AbortError") { newsBgLineFolderStatus.textContent = "ফোল্ডার খোলা যায়নি"; console.error("BG Line folder open failed", err); }
+          if (err.name !== "AbortError") {
+            newsBgLineFolderStatus.textContent = "ফোল্ডার খোলা যায়নি";
+            console.error("BG Line folder open failed; using folder-input fallback", err);
+            newsBgLineFolderInput.value = "";
+            newsBgLineFolderInput.click();
+          }
         }
-      } else newsBgLineFolderInput.click();
+      } else {
+        newsBgLineFolderInput.value = "";
+        newsBgLineFolderInput.click();
+      }
     });
 
     newsBgLineFolderInput.addEventListener("change", () => {
@@ -2870,7 +2863,7 @@
       try {
         const permission = await savedHandle.queryPermission({ mode: "read" });
         if (permission === "granted") await readNewsBgLineDirectory(savedHandle, true);
-        else newsBgLineFolderStatus.textContent = `📁 ${savedHandle.name} (ফোল্ডার আইকনে চাপ দিন)`;
+        else newsBgLineFolderStatus.textContent = `${savedHandle.name} (Line Folder-এ ক্লিক করুন)`;
       } catch (e) { console.warn("BG Line folder restore failed", e); }
     })();
     newsBgLineSelect.addEventListener("change", () => {
@@ -3354,12 +3347,9 @@
         if (maskLimitY > 0) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
         if (rightMaskX !== null) { bacfontCompositeCtx.globalCompositeOperation = "destination-out"; bacfontCompositeCtx.fillStyle = "#000000"; bacfontCompositeCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
         bacfontCompositeCtx.restore();
-        const subjectBgBlendMode = isNewsMode()
-          ? (newsSubjectBgMultiplyChk && newsSubjectBgMultiplyChk.checked ? "multiply" : "source-over")
-          : "multiply";
-        ctx.save(); ctx.globalCompositeOperation = subjectBgBlendMode; ctx.imageSmoothingEnabled = true; ctx.drawImage(bacfontCompositeCanvas, 0, 0); ctx.restore();
-
-        if (bacfontColorEnableChk.checked) {
+        // Build the color-multiplied Subject BG image first. The checkbox below
+        // controls only whether this finished image multiplies with the canvas.
+        {
           bacfontColorLayerCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
           bacfontColorLayerCtx.save();
           bacfontColorLayerCtx.imageSmoothingEnabled = true;
@@ -3370,8 +3360,17 @@
           if (maskLimitY > 0) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(0, 0, CANVAS_W, maskLimitY); }
           if (rightMaskX !== null) { bacfontColorLayerCtx.globalCompositeOperation = "destination-out"; bacfontColorLayerCtx.fillStyle = "#000000"; bacfontColorLayerCtx.fillRect(rightMaskX, 0, CANVAS_W - rightMaskX, CANVAS_H); }
           bacfontColorLayerCtx.restore();
-          ctx.save(); ctx.globalCompositeOperation = subjectBgBlendMode; ctx.drawImage(bacfontColorLayerCanvas, 0, 0); ctx.restore();
+          bacfontCompositeCtx.save();
+          bacfontCompositeCtx.globalCompositeOperation = "multiply";
+          bacfontCompositeCtx.drawImage(bacfontColorLayerCanvas, 0, 0);
+          bacfontCompositeCtx.restore();
         }
+
+        ctx.save();
+        ctx.globalCompositeOperation = newsSubjectBgMultiplyChk && newsSubjectBgMultiplyChk.checked ? "multiply" : "source-over";
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bacfontCompositeCanvas, 0, 0);
+        ctx.restore();
 
         if (!isNewsMode() && hasFilterImage && filterImg && filterImg.complete && filterImg.naturalWidth > 0) {
           const fFit = getFittedRect(filterImg.naturalWidth, filterImg.naturalHeight);
