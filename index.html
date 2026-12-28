@@ -2752,17 +2752,48 @@
     const subjectKeywordFeatureBox = document.querySelector(".keyword-box");
     const noSaveActionRow = document.getElementById("fbPublishNoSaveBtn").closest(".row");
 
-    // Keep each mode's main text and Subject Image completely independent.
+    // Each mode owns an independent canvas state. Text and text styling never cross modes.
+    const makeModeState = (mode) => ({
+      mainText: mode === "quote" ? textInput.value : "",
+      subText: mode === "quote" ? subTextInput.value : "",
+      bottomText: mode === "quote" ? bottomTextInput.value : "",
+      postCaption: mode === "quote" ? postCaptionInput.value : "",
+      quoteSize: quoteSlider.value,
+      subSize1: subSizeSlider.value,
+      subSize2: subLine2Slider.value,
+      highlights: mode === "quote" ? highlightRanges.map(h => ({ ...h })) : [],
+      nextHighlightId: mode === "quote" ? nextHighlightId : 1,
+      quoteOffsets: { ...quoteOffsetsState },
+      margins: { ...marginsState },
+      doubleLayer: doubleLayerChk.checked,
+      showMargins: showMarginsChk.checked,
+      lockMargins: lockMarginsChk.checked,
+      imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null
+    });
     const independentModeState = {
-      quote: { mainText: textInput.value, imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null },
-      news:  { mainText: textInput.value, imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null }
+      quote: makeModeState("quote"),
+      news: makeModeState("news")
     };
 
     function saveIndependentModeState(mode) {
       const state = independentModeState[mode];
       if (!state) return;
       state.mainText = textInput.value;
-      // Subject Image exists only in Quote Mode; never persist it into News Mode.
+      state.subText = subTextInput.value;
+      state.bottomText = bottomTextInput.value;
+      state.postCaption = postCaptionInput.value;
+      state.quoteSize = quoteSlider.value;
+      state.subSize1 = subSizeSlider.value;
+      state.subSize2 = subLine2Slider.value;
+      state.highlights = highlightRanges.map(h => ({ ...h }));
+      state.nextHighlightId = nextHighlightId;
+      state.quoteOffsets = { ...quoteOffsetsState };
+      state.margins = { ...marginsState };
+      state.doubleLayer = doubleLayerChk.checked;
+      state.showMargins = showMarginsChk.checked;
+      state.lockMargins = lockMarginsChk.checked;
+
+      // Subject Image is a Quote Mode-only feature.
       state.hasImage = mode === "quote" && Boolean(hasImage);
       state.imageData = state.hasImage ? subjectCanvas.toDataURL("image/png") : null;
       state.x = mode === "quote" ? subjectPos.x : 0;
@@ -2774,8 +2805,30 @@
     function restoreIndependentModeState(mode) {
       const state = independentModeState[mode];
       if (!state) return;
+
+      // Restore all text fields from this mode's own saved state.
       textInput.value = state.mainText || "";
-      textInput.dispatchEvent(new Event("input", { bubbles: true }));
+      subTextInput.value = state.subText || "";
+      bottomTextInput.value = state.bottomText || "";
+      postCaptionInput.value = state.postCaption || "";
+      quoteSlider.value = state.quoteSize;
+      subSizeSlider.value = state.subSize1;
+      subLine2Slider.value = state.subSize2;
+      highlightRanges = (state.highlights || []).map(h => ({ ...h }));
+      nextHighlightId = state.nextHighlightId || 1;
+      quoteOffsetsState = { ...state.quoteOffsets };
+      marginsState = { ...state.margins };
+      doubleLayerChk.checked = Boolean(state.doubleLayer);
+      showMarginsChk.checked = Boolean(state.showMargins);
+      lockMarginsChk.checked = Boolean(state.lockMargins);
+      saveMarginsAsDefault();
+      saveQuoteOffsets();
+      syncTextSnapshots();
+      invalidateMainLayoutCache();
+      clearAllSelections();
+
+      // Do not fire the normal text-input handler: it can mutate highlights,
+      // trigger Bip automation, and accidentally affect the other mode.
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       hasImage = mode === "quote" && Boolean(state.hasImage && state.imageData);
       subjectImageOwnerMode = "quote";
@@ -2797,6 +2850,8 @@
         };
         restoredImage.src = state.imageData;
       }
+      syncLabels();
+      render();
     }
 
     function applyCanvasMode() {
@@ -2828,6 +2883,7 @@
       const previousMode = canvasMode;
       saveIndependentModeState(previousMode);
       canvasMode = isNewsMode() ? "quote" : "news";
+      undoStack.length = 0;
       restoreIndependentModeState(canvasMode);
       applyCanvasMode();
     });
