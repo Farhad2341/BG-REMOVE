@@ -2768,7 +2768,9 @@
       doubleLayer: doubleLayerChk.checked,
       showMargins: showMarginsChk.checked,
       lockMargins: lockMarginsChk.checked,
-      imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null
+      imageData: null, hasImage: false, x: 0, y: 0, scale: 1, source: null,
+      bacfontImageData: null, hasBacfontImage: false, bacfontX: 0, bacfontY: 0,
+      bacfontScale: 1, bacfontMultiply: false, bacfontMultiplyColor: "#ffaa00"
     });
     const independentModeState = {
       quote: makeModeState("quote"),
@@ -2800,6 +2802,20 @@
       state.y = mode === "quote" ? subjectPos.y : 0;
       state.scale = mode === "quote" ? subjectScale : 1;
       state.source = mode === "quote" && currentSubjectSource ? { ...currentSubjectSource } : null;
+
+      // Subject BG is also mode-specific: never carry the image into the other mode.
+      state.hasBacfontImage = Boolean(hasBacfontImage);
+      try {
+        state.bacfontImageData = hasBacfontImage ? bacfontCanvas.toDataURL("image/png") : null;
+      } catch (_) {
+        state.bacfontImageData = null;
+        state.hasBacfontImage = false;
+      }
+      state.bacfontX = bacfontPos.x;
+      state.bacfontY = bacfontPos.y;
+      state.bacfontScale = bacfontScale;
+      state.bacfontMultiply = Boolean(newsSubjectBgMultiplyChk && newsSubjectBgMultiplyChk.checked);
+      state.bacfontMultiplyColor = bacfontMultiplyColorInput ? bacfontMultiplyColorInput.value : "#ffaa00";
     }
 
     function restoreIndependentModeState(mode) {
@@ -2830,6 +2846,27 @@
       // Do not fire the normal text-input handler: it can mutate highlights,
       // trigger Bip automation, and accidentally affect the other mode.
       subjectCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      // Clear the shared Subject BG canvas first, then restore only this mode's copy.
+      bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      bacfontFileHandle = null;
+      lastBacfontFileModified = 0;
+      hasBacfontImage = Boolean(state.hasBacfontImage && state.bacfontImageData);
+      bacfontPos = { x: state.bacfontX || 0, y: state.bacfontY || 0 };
+      bacfontScale = state.bacfontScale || 1;
+      bacfontRightMaskInset = 0;
+      cachedBacfontRawBounds = null;
+      if (newsSubjectBgMultiplyChk) newsSubjectBgMultiplyChk.checked = Boolean(state.bacfontMultiply);
+      if (bacfontMultiplyColorInput) bacfontMultiplyColorInput.value = state.bacfontMultiplyColor || "#ffaa00";
+      if (hasBacfontImage) {
+        const restoredBacfont = new Image();
+        restoredBacfont.onload = () => {
+          bacfontCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          bacfontCtx.drawImage(restoredBacfont, 0, 0, CANVAS_W, CANVAS_H);
+          render();
+        };
+        restoredBacfont.onerror = () => { hasBacfontImage = false; render(); };
+        restoredBacfont.src = state.bacfontImageData;
+      }
       hasImage = mode === "quote" && Boolean(state.hasImage && state.imageData);
       subjectImageOwnerMode = "quote";
       subjectPos = { x: state.x || 0, y: state.y || 0 };
@@ -5231,6 +5268,13 @@
           if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
           const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
           const info = normalize(JSON.parse(raw));
+
+          if (isNewsMode()) {
+            // The exact image submitted to Gemini becomes News Mode's Subject BG.
+            bacfontFileHandle = null;
+            lastBacfontFileModified = 0;
+            await loadBacfontImageFromUrl(URL.createObjectURL(file), true);
+          }
 
           mainInput.value = info.main_statement;
           if (isNewsMode()) {
