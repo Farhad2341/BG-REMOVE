@@ -3395,6 +3395,10 @@
 
     function hitTestBacfont(pos) {
       if (!hasBacfontImage || !currentBacfontRect) return false;
+      // The Subject BG is visually masked above the top margin; it must also
+      // be transparent to pointer hit-testing there so text can be selected.
+      const visibleTop = getMargins().top;
+      if (pos.y < visibleTop) return false;
       if (pos.x < currentBacfontRect.x || pos.x > currentBacfontRect.x + currentBacfontRect.w || pos.y < currentBacfontRect.y || pos.y > currentBacfontRect.y + currentBacfontRect.h) return false;
       const origX = Math.floor((pos.x - bacfontPos.x) / bacfontScale), origY = Math.floor((pos.y - bacfontPos.y) / bacfontScale);
       if (origX < 0 || origX >= CANVAS_W || origY < 0 || origY >= CANVAS_H) return false;
@@ -3423,7 +3427,10 @@
       const unmaskedCanvasRight = bacfontPos.x + CANVAS_W * bacfontScale;
       const maskLimitX = bacfontRightMaskInset > 0 ? unmaskedCanvasRight - bacfontRightMaskInset : rawRight;
       const clampedRight = Math.max(rawLeft + 4, Math.min(rawRight, maskLimitX));
-      return { x: rawLeft, y: bacfontPos.y + rawMinY * bacfontScale, w: clampedRight - rawLeft, h: (rawMaxY - rawMinY + 1) * bacfontScale, rawMinX, rawMinY, rawMaxX, rawMaxY };
+      const rawTop = bacfontPos.y + rawMinY * bacfontScale;
+      const rawBottom = bacfontPos.y + (rawMaxY + 1) * bacfontScale;
+      const visibleTop = Math.max(rawTop, getMargins().top);
+      return { x: rawLeft, y: visibleTop, w: clampedRight - rawLeft, h: Math.max(0, rawBottom - visibleTop), rawMinX, rawMinY, rawMaxX, rawMaxY };
     }
 
     function placeBacfontBottomLeftInitial() {
