@@ -235,6 +235,9 @@
     .saved-source-item { display:flex; align-items:center; gap:6px; width:100%; padding:5px 7px; background:#1d3557; border:1px solid #457b9d; border-radius:5px; color:#e0f7fa; font-size:11px; text-align:left; }
     .saved-source-item span { flex:1; overflow-wrap:anywhere; }
     .saved-source-item button { flex:0 0 auto; padding:2px 5px; font-size:9px; background:#303247; }
+    .saved-source-item button.source-verified { background:#198754; border-color:#28a745; color:#fff; }
+    .saved-source-item button.source-verify { background:#303247; color:#d8e5ef; }
+    .saved-source-item button.source-verify.source-verified { background:#198754; color:#fff; }
     .gemini-source-suggestion { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
     .gemini-source-suggestion button { padding:2px 5px; font-size:9px; line-height:1.2; }
 
@@ -4750,6 +4753,7 @@
     // তথ্যসূত্র: নির্বাচিত ফোল্ডারের তথ্যসূত্র.txt-ই মূল তালিকা।
     const SOURCE_LIST_KEY = "saved_sources_v1";
     const SOURCE_DIR_KEY = "source_directory_handle_v1";
+    const SOURCE_VERIFIED_KEY = "saved_sources_verified_v1";
     const saveSourceBtn = document.getElementById("saveSourceBtn");
     const sourceListToggle = document.getElementById("sourceListToggle");
     const chooseSourceFolderBtn = document.getElementById("chooseSourceFolderBtn");
@@ -4758,6 +4762,18 @@
     let sourceDirectoryHandle = null;
     let savedSourceDirectoryHandle = null;
     let sourceFileValues = [];
+    function getVerifiedSources() {
+      try { const value = JSON.parse(localStorage.getItem(SOURCE_VERIFIED_KEY) || "[]"); return Array.isArray(value) ? value : []; }
+      catch (_) { return []; }
+    }
+    function isSourceVerified(value) { return getVerifiedSources().includes(String(value || "").trim()); }
+    function setSourceVerified(value, verified) {
+      const clean = String(value || "").trim();
+      const values = getVerifiedSources().filter(x => x !== clean);
+      if (verified && clean) values.push(clean);
+      try { localStorage.setItem(SOURCE_VERIFIED_KEY, JSON.stringify(values)); } catch (_) {}
+      renderSavedSources();
+    }
 
     function getSavedSources() { return [...sourceFileValues]; }
     function setSavedSources(items) {
@@ -4782,6 +4798,15 @@
           bottomTextInput.dispatchEvent(new Event("change", { bubbles: true }));
           closeSavedSourcesPopup();
         });
+        const verify = document.createElement("button");
+        verify.type = "button";
+        verify.textContent = "Verified";
+        verify.className = "source-verify" + (isSourceVerified(value) ? " source-verified" : "");
+        verify.title = isSourceVerified(value) ? "ভেরিফিকেশন বাতিল করুন" : "এই তথ্যসূত্র ভেরিফাইড হিসেবে চিহ্নিত করুন";
+        verify.addEventListener("click", (event) => {
+          event.stopPropagation();
+          setSourceVerified(value, !isSourceVerified(value));
+        });
         const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
         remove.addEventListener("click", async (event) => {
           event.stopPropagation();
@@ -4789,7 +4814,7 @@
           try { await writeSourceFileToDir(); }
           catch (e) { console.warn("তথ্যসূত্র TXT থেকে মুছতে সমস্যা:", e); }
         });
-        item.append(text, remove); savedSourcesList.appendChild(item);
+        item.append(text, verify, remove); savedSourcesList.appendChild(item);
       });
       savedSourcesList.classList.toggle("visible", savedSourcesList.dataset.open === "1");
       if (!sourceFileValues.length && savedSourcesList.dataset.open === "1") {
@@ -5168,7 +5193,23 @@
           sourceInput.classList.remove("gemini-pending");
           return;
         }
-        // Gemini text stays inside the existing main source box; do not render it yet.
+        // Verified sources are accepted automatically; unverified sources still require confirmation.
+        if (typeof isSourceVerified === "function" && isSourceVerified(candidate)) {
+          sourceInput.value = candidate;
+          sourceInput.classList.remove("gemini-pending");
+          sourceInput.dispatchEvent(new Event("input", { bubbles: true }));
+          sourceInput.dispatchEvent(new Event("change", { bubbles: true }));
+          confirmedGeminiSource = candidate;
+          try {
+            localStorage.setItem(CONFIRMED_SOURCE_STORAGE, candidate);
+            localStorage.removeItem(PENDING_SOURCE_STORAGE);
+          } catch (_) {}
+          sourceSuggestion.hidden = true;
+          confirmSourceButton.hidden = true;
+          saveGeminiSourceButton.hidden = true;
+          return;
+        }
+        // Unverified Gemini text waits for manual confirmation.
         sourceInput.value = candidate;
         sourceInput.classList.add("gemini-pending");
         sourceSuggestionValue.textContent = "";
