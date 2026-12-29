@@ -2618,7 +2618,10 @@
         .replace(/\s{2,}/g, " ");
     }
     function sanitizeMainTextPaste(str) { return sanitizeIncomingText(str); }
-    function sanitizeCaptionPaste(str) { return sanitizeIncomingText(str); }
+    // Caption paste must preserve paragraph breaks, blank lines and spacing exactly.
+    function sanitizeCaptionPaste(str) {
+      return String(str ?? "").replace(/\r\n?/g, "\n");
+    }
     function sanitizeGeneralTextPaste(str) { return str.replace(/[/*;>]/g, "").replace(/\\r\\n|\\r/g, "\\n"); }
 
     function attachCleanPasteHandler(el, sanitizer, onCleanChange) {
@@ -3510,7 +3513,8 @@
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
       const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, (isNewsMode() ? "" : subTextInput.value), subSize1, subSize2);
-      const maskLimitY = subBgBox ? subBgBox.y : subStartY;
+      // Subject BG is clipped at the upper margin: anything above the top guide is masked.
+      const maskLimitY = Math.max(0, Math.min(CANVAS_H, top));
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
@@ -3882,7 +3886,7 @@
           const postForm = new FormData();
           postForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           postForm.append("attached_media[0]", JSON.stringify({ media_fbid: photoData.id }));
-          postForm.append("message", postCaptionInput.value.trim());
+          postForm.append("message", postCaptionInput.value);
           postForm.append("published", "false");
           postForm.append("scheduled_publish_time", String(unixSeconds));
           postForm.append("unpublished_content_type", "SCHEDULED");
@@ -3903,7 +3907,7 @@
           const publishForm = new FormData();
           publishForm.append("access_token", FB_PAGE_ACCESS_TOKEN);
           publishForm.append("source", blob, `post-${Date.now()}.png`);
-          publishForm.append("message", postCaptionInput.value.trim());
+          publishForm.append("message", postCaptionInput.value);
           publishForm.append("published", "true");
           const resp = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${FB_PAGE_ID}/photos`, { method: "POST", body: publishForm });
           const data = await resp.json();
