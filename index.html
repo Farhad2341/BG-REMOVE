@@ -1285,6 +1285,13 @@
     const POST_CAPTION_STORAGE_KEY = "canvas_post_caption_v1";
     try { postCaptionInput.value = localStorage.getItem(POST_CAPTION_STORAGE_KEY) || ""; } catch (e) {}
     postCaptionInput.addEventListener("input", () => {
+      // Main Text ও Post Caption-এ সেমিকোলন লিখলেই কমায় রূপান্তর হবে।
+      const pos = postCaptionInput.selectionStart;
+      if (postCaptionInput.value.includes(";")) {
+        const before = postCaptionInput.value.slice(0, pos).replace(/;/g, ",").length;
+        postCaptionInput.value = postCaptionInput.value.replace(/;/g, ",");
+        postCaptionInput.setSelectionRange(before, before);
+      }
       try { localStorage.setItem(POST_CAPTION_STORAGE_KEY, postCaptionInput.value); } catch (e) {}
     });
     const canvas = document.getElementById("canvas");
@@ -2926,7 +2933,7 @@
         if (subFolderCheckTimer) { clearTimeout(subFolderCheckTimer); subFolderCheckTimer = null; }
       }
       subjectImageFeatureBox.style.display = news ? "none" : "";
-      if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = news ? "none" : "";
+      if (subjectKeywordFeatureBox) subjectKeywordFeatureBox.style.display = ""; // Keyword system Quote ও News—দুই মোডেই থাকবে।
       if (newsBgLineControls) newsBgLineControls.style.display = news ? "flex" : "none";
       noSaveActionRow.style.display = news ? "none" : "";
       canvasModeSwitch.setAttribute("aria-checked", news ? "true" : "false");
@@ -4252,6 +4259,13 @@
     textInput.addEventListener("focus", () => { lastTextSnapshot = textInput.value; });
 
     const handleMainTextChange = (evtInfo = {}) => {
+      // Main Text-এ যেখানেই ; আসবে, সেটি স্বয়ংক্রিয়ভাবে কমা হবে।
+      if (textInput.value.includes(";")) {
+        const pos = textInput.selectionStart;
+        const before = textInput.value.slice(0, pos).replace(/;/g, ",").length;
+        textInput.value = textInput.value.replace(/;/g, ",");
+        textInput.setSelectionRange(before, before);
+      }
       const isPastedNewText = Boolean(evtInfo && evtInfo.isPaste);
       if (!isRestoringUndo && lastTextSnapshot !== textInput.value) {
         const prevSnap = { ...captureSnapshot(), mainText: lastTextSnapshot };
@@ -5512,7 +5526,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Analyze this main text and return only one concise English visual search keyword or phrase (2-5 words) for a realistic subject background image. Describe the central subject or scene, not the text itself. No explanation, no quotes.\n\nMain Text: ${text}` }] }],
+              contents: [{ parts: [{ text: `মূল লেখাটি গভীরভাবে বিশ্লেষণ করে বাস্তবসম্মত Subject BG ছবি খোঁজার জন্য শুধু একটি সংক্ষিপ্ত, নির্দিষ্ট বাংলা কীওয়ার্ড বা বাক্যাংশ দাও (২-৫টি শব্দ)। কীওয়ার্ডটি অবশ্যই লেখার মূল ঘটনা, ব্যক্তি, বস্তু, স্থান বা দৃশ্যের ওপর ভিত্তি করে হতে হবে এবং এমন দৃশ্য বর্ণনা করবে যা লেখার বিষয়কে সরাসরি তুলে ধরে। “খবর”, “বাংলাদেশ”, “মানুষ”, “ঘটনা”, “সামাজিক যোগাযোগমাধ্যম”, “নিউজ”–এর মতো সাধারণ বা কমন কীওয়ার্ড দেবে না, যদি না সেগুলোই লেখার নির্দিষ্ট মূল বিষয় হয়। লেখায় নির্দিষ্ট বিষয় থাকলে সেটিই ব্যবহার করবে; অনুমান করে অপ্রাসঙ্গিক বিষয় যোগ করবে না। শুধু কীওয়ার্ড দেবে, কোনো ব্যাখ্যা বা উদ্ধৃতি নয়।\n\nমূল লেখা: ${text}` }] }],
               generationConfig: { temperature: 0.2, maxOutputTokens: 30 }
             })
           });
