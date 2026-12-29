@@ -3395,9 +3395,9 @@
 
     function hitTestBacfont(pos) {
       if (!hasBacfontImage || !currentBacfontRect) return false;
-      // The Subject BG is visually masked above the top margin; it must also
+      // The Subject BG is visually masked above the middle margin; it must also
       // be transparent to pointer hit-testing there so text can be selected.
-      const visibleTop = getMargins().top;
+      const visibleTop = getMargins().mid;
       if (pos.y < visibleTop) return false;
       if (pos.x < currentBacfontRect.x || pos.x > currentBacfontRect.x + currentBacfontRect.w || pos.y < currentBacfontRect.y || pos.y > currentBacfontRect.y + currentBacfontRect.h) return false;
       const origX = Math.floor((pos.x - bacfontPos.x) / bacfontScale), origY = Math.floor((pos.y - bacfontPos.y) / bacfontScale);
@@ -3520,8 +3520,8 @@
       const subSize1 = parseInt(subSizeSlider.value, 10) || 28;
       const subSize2 = parseInt(subLine2Slider.value, 10) || 24;
       const subBgBox = getSubTextBgBox(left, right, bottom, subStartY, (isNewsMode() ? "" : subTextInput.value), subSize1, subSize2);
-      // Subject BG is clipped at the upper margin: anything above the top guide is masked.
-      const maskLimitY = Math.max(0, Math.min(CANVAS_H, top));
+      // Subject BG is clipped at the middle margin: anything above the middle guide is masked.
+      const maskLimitY = Math.max(0, Math.min(CANVAS_H, mid));
 
       currentBacfontRect = null;
       if (hasBacfontImage) {
