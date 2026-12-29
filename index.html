@@ -2906,8 +2906,10 @@
 
     function applyCanvasMode() {
       const news = isNewsMode();
-      quoteBox.style.display = news ? "none" : "";
-      newsMarginControls.style.display = news ? "flex" : "none";
+      quoteBox.style.display = "";
+      quoteToggleBtn.style.display = news ? "none" : "";
+      quoteBox.querySelector(".box-body").style.display = news ? "none" : "";
+      newsMarginControls.style.display = "none";
       newsShowMarginsChk.checked = showMarginsChk.checked;
       newsLockMarginsChk.checked = lockMarginsChk.checked;
       subTextFeatureBox.style.display = news ? "none" : "";
@@ -3049,13 +3051,13 @@
     lockMarginsChk.addEventListener("change", () => {
       pushUndoStep();
       newsLockMarginsChk.checked = lockMarginsChk.checked;
-      if (lockMarginsChk.checked && draggingGuide && (isNewsMode() || draggingGuide !== "mid")) draggingGuide = null;
+      if (lockMarginsChk.checked && draggingGuide && draggingGuide !== "mid") draggingGuide = null;
     });
     showMarginsChk.addEventListener("change", () => { newsShowMarginsChk.checked = showMarginsChk.checked; });
     newsLockMarginsChk.addEventListener("change", () => {
       pushUndoStep();
       lockMarginsChk.checked = newsLockMarginsChk.checked;
-      if (newsLockMarginsChk.checked) draggingGuide = null;
+      if (newsLockMarginsChk.checked && draggingGuide !== "mid") draggingGuide = null;
       render();
     });
     newsShowMarginsChk.addEventListener("change", () => {
@@ -3470,9 +3472,7 @@
           { name: "right", d: Math.abs(pos.x - (CANVAS_W - right)) }
         );
       }
-      if (isNewsMode()) {
-        if (!lockMarginsChk.checked) candidates.push({ name: "mid", d: Math.abs(pos.y - mid) });
-      } else candidates.push({ name: "mid", d: Math.abs(pos.y - mid) });
+      candidates.push({ name: "mid", d: Math.abs(pos.y - mid) });
       const matched = candidates.filter((c) => c.d <= 18);
       if (!matched.length) return null;
       matched.sort((a, b) => a.d - b.d);
@@ -4961,7 +4961,7 @@
         else if (draggingGuide === "bottom" && !lockMarginsChk.checked) marginsState.bottom = Math.max(0, Math.min(400, Math.round(CANVAS_H - pos.y)));
         else if (draggingGuide === "left" && !lockMarginsChk.checked) marginsState.left = Math.max(0, Math.min(350, Math.round(pos.x)));
         else if (draggingGuide === "right" && !lockMarginsChk.checked) marginsState.right = Math.max(0, Math.min(350, Math.round(CANVAS_W - pos.x)));
-        else if (draggingGuide === "mid" && (!isNewsMode() || !lockMarginsChk.checked)) marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
+        else if (draggingGuide === "mid") marginsState.mid = Math.max(80, Math.min(980, Math.round(pos.y)));
         saveMarginsAsDefault(); invalidateMainLayoutCache(); scheduleRender(); return;
       }
       if (canvasTextSelecting && cachedMainLayout) { canvasSelFocus = getCharIndexAtCanvasPoint(pos, cachedMainLayout); scheduleRender(); return; }
