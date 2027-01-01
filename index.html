@@ -2015,6 +2015,18 @@ body:not(.source-selecting) #videoLink{display:block!important;width:100%!import
 .layer-clip,.layer-clip *, .video-resize-handle{cursor:default!important}
 </style>
 
+
+<style id="disable-remote-video-import">
+/* Remote YouTube/Facebook URL import has been permanently removed. */
+#videoPanel, #videoLink, #videoHistory, #sourcePreview, #confirmVideo,
+#clipEditor, #importVideo, #closeVideo, #captureYouTubeFrame,
+#videoResizer, .video-import, .video-panel {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.source-selecting { overflow: auto !important; }
+</style>
 </body>
 
 <style>
